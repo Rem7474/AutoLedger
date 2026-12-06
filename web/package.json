@@ -16,7 +16,7 @@
     "chart.js": "^4.6.1",
     "pinia": "^4.1.0",
     "vue": "^3.5.45",
-    "vue-i18n": "^11.4.19",
+    "vue-i18n": "^11.4.26",
     "vue-router": "^5.5.0"
   },
   "devDependencies": {
