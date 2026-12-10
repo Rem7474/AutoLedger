@@ -36,7 +36,7 @@ describe('deletion rules', () => {
   it('asks a question only in the files that keep one', () => {
     const root = join(__dirname, '..')
     const asking = sources(root)
-      .map((file) => relative(root, file))
+      .map((file) => relative(root, file).replace(/\\/g, '/'))
       .filter((rel) => rel !== 'composables/useConfirm.ts')
       .filter((rel) => /\bshow(?:Confirm|Choice)\s*\(/.test(readFileSync(join(root, rel), 'utf8')))
     expect(asking.sort()).toEqual(Object.keys(QUESTIONS_KEPT).sort())
@@ -49,7 +49,7 @@ describe('deletion rules', () => {
     const offenders = sources(root)
       .filter((file) => file.endsWith('.vue'))
       .filter((file) => [...readFileSync(file, 'utf8').matchAll(/<template #actions>([\s\S]*?)<\/template>/g)].some((m) => /Trash2/.test(m[1])))
-      .map((file) => relative(root, file))
+      .map((file) => relative(root, file).replace(/\\/g, '/'))
     expect(offenders).toEqual([])
   })
 

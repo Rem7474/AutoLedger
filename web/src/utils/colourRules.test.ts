@@ -47,7 +47,7 @@ describe('colour rules', () => {
   it('keeps raw amber, emerald, red and sky classes out of new files', () => {
     const root = join(__dirname, '..')
     const found = sources(root)
-      .map((file) => relative(root, file))
+      .map((file) => relative(root, file).replace(/\\/g, '/'))
       .filter((rel) => !RAW_STATE_ALLOWLIST.has(rel) && RAW_STATE.test(readFileSync(join(root, rel), 'utf8')))
     expect(found).toEqual([])
   })
@@ -71,7 +71,7 @@ describe('colour rules', () => {
     const root = join(__dirname, '..')
     const found: string[] = []
     for (const file of sources(root)) {
-      const rel = relative(root, file)
+      const rel = relative(root, file).replace(/\\/g, '/')
       const hits = readFileSync(file, 'utf8').match(FORBIDDEN)
       if (hits) found.push(`${rel}: ${[...new Set(hits)].join(' ')}`)
     }
@@ -83,7 +83,7 @@ describe('colour rules', () => {
     const root = join(__dirname, '..')
     const found: string[] = []
     for (const file of sources(root)) {
-      const rel = relative(root, file)
+      const rel = relative(root, file).replace(/\\/g, '/')
       if (rel === 'components/ConfirmModal.vue') continue
       if (/<button[^>]*\bbg-success-[56]00\b(?!\/)/.test(readFileSync(file, 'utf8'))) found.push(rel)
     }
@@ -98,7 +98,7 @@ describe('colour rules', () => {
       const hits = readFileSync(file, 'utf8')
         .split('\n')
         .filter((line) => /<(?:a|router-link|RouterLink)\b/.test(line) && /text-(?:sky|info)-[34]00/.test(line))
-      if (hits.length) found.push(relative(root, file))
+      if (hits.length) found.push(relative(root, file).replace(/\\/g, '/'))
     }
     expect(found).toEqual([])
   })
@@ -109,7 +109,7 @@ describe('colour rules', () => {
     const found: string[] = []
     for (const file of sources(root)) {
       const hits = readFileSync(file, 'utf8').match(/\btext-hero\b|\btone="hero"/g) ?? []
-      if (hits.length > 1) found.push(`${relative(root, file)}: ${hits.length}`)
+      if (hits.length > 1) found.push(`${relative(root, file).replace(/\\/g, '/')}: ${hits.length}`)
     }
     expect(found).toEqual([])
     expect(readFileSync(join(root, 'assets/main.css'), 'utf8')).toMatch(/--color-hero:\s*var\(--color-rose-400\)/)

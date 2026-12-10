@@ -32,7 +32,7 @@ describe('typography rules', () => {
   it('uses font-mono only in the files that show a copyable identifier', () => {
     const root = join(__dirname, '..')
     const found = vueFiles(root)
-      .map((file) => relative(root, file))
+      .map((file) => relative(root, file).replace(/\\/g, '/'))
       .filter((rel) => /\bfont-mono\b/.test(readFileSync(join(root, rel), 'utf8')) && !MONOSPACE_FILES.includes(rel))
     expect(found).toEqual([])
   })

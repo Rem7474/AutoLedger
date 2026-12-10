@@ -31,7 +31,7 @@ const TABLISTS_KEPT = ['components/TabBar.vue', 'components/carpool/CarpoolPasse
 
 describe('disclosure rules', () => {
   const root = join(__dirname, '..')
-  const files = sources(root).map((file) => relative(root, file))
+  const files = sources(root).map((file) => relative(root, file).replace(/\\/g, '/'))
   const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
 
   it('uses <details> only in the files that keep one', () => {

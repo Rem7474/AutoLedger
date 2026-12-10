@@ -26,7 +26,7 @@ describe('currency literals', () => {
     const root = join(__dirname)
     const found = sources(root)
       .filter((file) => readFileSync(file, 'utf8').split('\n').some((line) => !/^\s*(\/\/|\*|\/\*)/.test(line) && /['"`]EUR['"`]/.test(line)))
-      .map((file) => relative(root, file))
+      .map((file) => relative(root, file).replace(/\\/g, '/'))
       .filter((file) => !ALLOWED.has(file))
     expect(found).toEqual([])
   })

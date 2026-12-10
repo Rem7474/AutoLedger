@@ -56,7 +56,7 @@ describe('modal rules', () => {
   it('draws a dialog only in the files that keep one', () => {
     const root = join(__dirname, '..')
     const dialogs = sources(root)
-      .map((file) => relative(root, file))
+      .map((file) => relative(root, file).replace(/\\/g, '/'))
       .filter((rel) => drawsDialog(readFileSync(join(root, rel), 'utf8')))
     expect(dialogs.sort()).toEqual(Object.keys(DIALOGS).sort())
   })

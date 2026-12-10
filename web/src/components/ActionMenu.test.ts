@@ -18,7 +18,7 @@ describe('ActionMenu', () => {
   it('is imported only by the files allowed to carry a card or page menu', () => {
     const root = join(__dirname, '..')
     const users = sources(root)
-      .map((file) => relative(root, file))
+      .map((file) => relative(root, file).replace(/\\/g, '/'))
       .filter((rel) => /components\/ActionMenu\.vue['"]/.test(readFileSync(join(root, rel), 'utf8')))
     expect(users.sort()).toEqual(ALLOWED)
   })
