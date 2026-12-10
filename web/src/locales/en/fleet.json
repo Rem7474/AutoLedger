@@ -43,7 +43,8 @@
     "footnote": "Cash paid covers energy, upkeep, insurance and financing, estimated energy included; full cost adds depreciation and amortized tires. Annual cost extrapolates the full cost over the observed history (three months minimum). Energy is charged energy at the plug. A vehicle under 60% completeness is shown but not ranked.",
     "energyCost": "Energy cost / 100 {unit}",
     "monthDistance": "Distance this month",
-    "monthCost": "Cost this month"
+    "monthCost": "Cost this month",
+    "openVehicle": "Open vehicle"
   },
   "today": {
     "spentIn": "Household spending in {month}",

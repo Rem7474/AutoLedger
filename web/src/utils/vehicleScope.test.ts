@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ALL_VEHICLES, currencyLines, scopeFromQuery, selectorValue } from '@/utils/vehicleScope'
+import { ALL_VEHICLES, currencyLines, isGlobalScope, scopeFromQuery, selectorValue } from '@/utils/vehicleScope'
 
 describe('scopeFromQuery', () => {
   it('asks for the household view with two vehicles or more', () => {
@@ -44,5 +44,20 @@ describe('currencyLines', () => {
   it('has no line without totals', () => {
     expect(currencyLines(null, 'EUR')).toEqual([])
     expect(currencyLines([], 'EUR')).toEqual([])
+  })
+})
+
+describe('isGlobalScope', () => {
+  it('returns true for household scope and account/garage routes', () => {
+    expect(isGlobalScope('dashboard', 'all')).toBe(true)
+    expect(isGlobalScope('vehicles', 'vehicle')).toBe(true)
+    expect(isGlobalScope('account', 'vehicle')).toBe(true)
+  })
+
+  it('returns false for single-vehicle pages', () => {
+    expect(isGlobalScope('dashboard', 'vehicle')).toBe(false)
+    expect(isGlobalScope('drives', 'vehicle')).toBe(false)
+    expect(isGlobalScope('costs', 'vehicle')).toBe(false)
+    expect(isGlobalScope('vehicle', 'vehicle')).toBe(false)
   })
 })

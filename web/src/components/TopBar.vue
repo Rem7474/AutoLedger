@@ -8,7 +8,7 @@ import { useOfflineStore } from '@/stores/offline'
 import { useRoute, useRouter } from 'vue-router'
 import { t } from '@/i18n'
 import { apiMessageText } from '@/services/apiError'
-import { ALL_VEHICLES, scopeFromQuery, selectorValue } from '@/utils/vehicleScope'
+import { ALL_VEHICLES, isGlobalScope, scopeFromQuery, selectorValue } from '@/utils/vehicleScope'
 
 const vehicleStore = useVehicleStore()
 const offlineStore = useOfflineStore()
@@ -17,6 +17,7 @@ const route = useRoute()
 // The household view is the home page with every vehicle; the selector shows it only there
 const scope = computed(() => (route.name === 'dashboard' ? scopeFromQuery(route.query.scope, vehicleStore.vehicles.length) : 'vehicle'))
 const selected = computed(() => selectorValue(scope.value, vehicleStore.activeVehicle?.id))
+const showVehicleControls = computed(() => !isGlobalScope(route.name, scope.value))
 
 const syncSummary = computed(() => {
   const res = vehicleStore.syncResult
@@ -75,10 +76,16 @@ const showAccount = ref(false)
           </select>
 
           <!-- Odometer pill -->
-          <div class="hidden min-[360px]:flex shrink-0 items-center gap-1.5 bg-slate-800/80 px-2 py-1 rounded-lg text-xs text-slate-300 border border-slate-700/50">
-            <Gauge class="w-3.5 h-3.5 text-rose-400 shrink-0" />
-            <span class="truncate max-w-[90px] sm:max-w-none">{{ formatDistance(vehicleStore.activeVehicle?.current_odometer || 0) }}</span>
-          </div>
+          <router-link
+            v-if="showVehicleControls"
+            to="/odometer"
+            class="hidden min-[360px]:flex min-h-11 sm:min-h-0 shrink-0 items-center gap-1.5 bg-slate-800/80 hover:bg-slate-700/80 px-2.5 py-1 rounded-lg text-xs text-slate-300 hover:text-white border border-slate-700/50 hover:border-slate-600 transition-colors"
+            :title="$t('shell.topBar.openOdometer')"
+            :aria-label="`${$t('shell.topBar.openOdometer')}: ${formatDistance(vehicleStore.activeVehicle?.current_odometer || 0)}`"
+          >
+            <Gauge class="w-3.5 h-3.5 text-rose-400 shrink-0" aria-hidden="true" />
+            <span class="truncate max-w-[90px] sm:max-w-none tabular-nums">{{ formatDistance(vehicleStore.activeVehicle?.current_odometer || 0) }}</span>
+          </router-link>
         </div>
 
         <div v-else-if="!vehicleStore.isInitialized || vehicleStore.isLoading" class="flex items-center gap-2">
@@ -114,7 +121,7 @@ const showAccount = ref(false)
         </div>
 
         <button
-          v-if="vehicleStore.capabilities.sync && vehicleStore.capabilities.write"
+          v-if="showVehicleControls && vehicleStore.capabilities.sync && vehicleStore.capabilities.write"
           @click="vehicleStore.syncActiveVehicle"
           :disabled="vehicleStore.isSyncing"
           class="flex min-h-11 min-w-11 items-center justify-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all sm:min-h-0 sm:min-w-0"

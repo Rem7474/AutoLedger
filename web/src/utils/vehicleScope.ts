@@ -12,6 +12,13 @@ export function scopeFromQuery(raw: unknown, vehicleCount: number): VehicleScope
   return value === ALL_VEHICLES && vehicleCount > 1 ? 'all' : 'vehicle'
 }
 
+const GLOBAL_ROUTES = new Set(['vehicles', 'account'])
+
+/** True when the current screen covers the whole account or household rather than a single active vehicle. */
+export function isGlobalScope(routeName: unknown, scope: VehicleScope): boolean {
+  return scope === 'all' || GLOBAL_ROUTES.has(String(routeName ?? ''))
+}
+
 /** The value the vehicle selector shows: the household entry in the household view, the active vehicle otherwise. */
 export function selectorValue(scope: VehicleScope, activeVehicleId: string | undefined): string {
   return scope === 'all' ? ALL_VEHICLES : (activeVehicleId ?? '')

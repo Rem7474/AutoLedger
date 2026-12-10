@@ -6,6 +6,7 @@
     "tabPending": "No cost",
     "tabCharge": "Charge",
     "tabExpense": "Expense",
+    "tabOdometer": "Odometer",
     "saved": "{message}: saved"
   },
   "quickChargeForm": {
@@ -73,9 +74,17 @@
     "cost": "Enter the cost (0 if the charge was free).",
     "fuelAmount": "Enter the amount of the fill-up.",
     "amount": "Enter the amount.",
+    "odometer": "Enter the odometer reading.",
     "hybridOdometer": "Enter the odometer: a hybrid needs it to tell its electric kilometres from its fuel ones.",
     "batteryRange": "A battery percentage is between 0 and 100.",
     "batteryOrder": "The battery must end the charge higher than it started."
+  },
+  "quickOdometerForm": {
+    "saveReading": "Save reading",
+    "notesPlaceholder": "Optional note",
+    "message": "Reading of {distance}",
+    "saveFailed": "Could not save the odometer reading.",
+    "offlineUnavailable": "Odometer readings require a network connection."
   },
   "quickFormShell": {
     "saving": "Saving…"

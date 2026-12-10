@@ -12,6 +12,7 @@ import type { PendingCharge, QuickKind } from '@/utils/quickAdd'
 import QuickChargeForm from './QuickChargeForm.vue'
 import QuickExpenseForm from './QuickExpenseForm.vue'
 import QuickFuelForm from './QuickFuelForm.vue'
+import QuickOdometerForm from './QuickOdometerForm.vue'
 import QuickPendingCosts from './QuickPendingCosts.vue'
 import { useEscapeToClose } from '@/composables/useEscapeToClose'
 import TabBar, { type TabItem } from '@/components/TabBar.vue'
@@ -40,6 +41,7 @@ const tabs = computed<TabItem[]>(() => {
   }
   if (vehicleStore.capabilities.refuels) list.push({ key: 'FUEL', label: t('quickadd.quickAddSheet.tabFuel') })
   list.push({ key: 'EXPENSE', label: t('quickadd.quickAddSheet.tabExpense') })
+  list.push({ key: 'ODOMETER', label: t('quickadd.quickAddSheet.tabOdometer') })
   return list
 })
 
@@ -102,6 +104,7 @@ function kindFromQuery(value: string): QuickKind | null {
   if (value === 'expense') return 'EXPENSE'
   if (value === 'charge') return 'CHARGE'
   if (value === 'fuel') return 'FUEL'
+  if (value === 'odometer') return 'ODOMETER'
   return null
 }
 
@@ -243,6 +246,7 @@ onBeforeUnmount(() => {
         />
         <QuickChargeForm v-else-if="activeKind === 'CHARGE'" :vehicle="vehicle" @saved="onSaved" />
         <QuickFuelForm v-else-if="activeKind === 'FUEL'" :vehicle="vehicle" @saved="onSaved" />
+        <QuickOdometerForm v-else-if="activeKind === 'ODOMETER'" :vehicle="vehicle" @saved="onSaved" />
         <QuickExpenseForm v-else :vehicle="vehicle" @saved="onSaved" />
       </div>
     </div>

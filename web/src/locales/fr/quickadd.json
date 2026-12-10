@@ -6,6 +6,7 @@
     "tabPending": "Sans coût",
     "tabCharge": "Recharge",
     "tabExpense": "Dépense",
+    "tabOdometer": "Odomètre",
     "saved": "{message} : enregistré"
   },
   "quickChargeForm": {
@@ -73,9 +74,17 @@
     "cost": "Indiquez le coût (0 si la recharge était gratuite).",
     "fuelAmount": "Indiquez le montant du plein.",
     "amount": "Indiquez le montant.",
+    "odometer": "Indiquez le relevé odomètre.",
     "hybridOdometer": "Indiquez le kilométrage : un hybride en a besoin pour distinguer ses kilomètres électriques de ses kilomètres au carburant.",
     "batteryRange": "Un pourcentage de batterie est compris entre 0 et 100.",
     "batteryOrder": "La batterie doit finir la recharge plus haut qu'elle n'a commencé."
+  },
+  "quickOdometerForm": {
+    "saveReading": "Enregistrer le relevé",
+    "notesPlaceholder": "Note optionnelle",
+    "message": "Relevé de {distance}",
+    "saveFailed": "Impossible d'enregistrer le relevé odomètre.",
+    "offlineUnavailable": "Les relevés odomètre nécessitent une connexion réseau."
   },
   "quickFormShell": {
     "saving": "Enregistrement…"

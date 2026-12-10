@@ -10,7 +10,9 @@ import { t, te } from '@/i18n'
 import DistanceInput from '@/components/DistanceInput.vue'
 import { distanceUnit, fuelConsumptionUnit, volumeUnitLabel } from '@/units'
 import { apiMessageText } from '@/services/apiError'
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { buildComparisonQuery, parseComparisonRoute } from '@/utils/comparisonRoute'
 import { useRefreshHandler } from '@/composables/usePullToRefresh'
 import ComparisonScenarioList from '@/components/comparison/ComparisonScenarioList.vue'
 import { useVehicleStore } from '@/stores/vehicle'
@@ -38,6 +40,24 @@ import {
 
 const vehicleStore = useVehicleStore()
 const { showAlert } = useConfirm()
+const route = useRoute()
+const router = useRouter()
+
+function syncRoute(state: { view: 'list' | 'edit' | 'result' | 'compare'; id?: string | null; ids?: string[] }, replace = false) {
+  const nextQuery = buildComparisonQuery(state)
+  const same =
+    (route.query.view ?? '') === (nextQuery.view ?? '') &&
+    (route.query.id ?? '') === (nextQuery.id ?? '') &&
+    (route.query.ids ?? '') === (nextQuery.ids ?? '')
+  if (same) return
+  if (replace) void router.replace({ query: nextQuery })
+  else void router.push({ query: nextQuery })
+}
+
+function goToList(replace = false) {
+  view.value = 'list'
+  syncRoute({ view: 'list' }, replace)
+}
 
 const scenarios = ref<any[]>([])
 const loading = ref(false)
@@ -128,7 +148,7 @@ function applyFuelDefaults() {
   form.ice.fuel_price = d.fuel_price
 }
 
-async function startNew(mode?: 'RETROSPECTIVE' | 'PROJECTION') {
+async function startNew(mode?: 'RETROSPECTIVE' | 'PROJECTION', fromRoute = false) {
   Object.assign(form, emptyForm())
   if (mode) form.mode = mode
   showAdvanced.value = false
@@ -136,6 +156,7 @@ async function startNew(mode?: 'RETROSPECTIVE' | 'PROJECTION') {
   formError.value = ''
   step.value = 1
   view.value = 'edit'
+  if (!fromRoute) syncRoute({ view: 'edit' })
   await loadDefaults()
   applyDefaultsToForm()
 }
@@ -149,13 +170,14 @@ async function onModeChange() {
   applyDefaultsToForm()
 }
 
-function editScenario(sc: any) {
+function editScenario(sc: any, fromRoute = false) {
   Object.assign(form, scenarioToForm(sc, canCompareTrackedVehicle.value))
   showAdvanced.value = hasAdvancedOptions(form)
   editingId.value = sc.id
   formError.value = ''
   step.value = 1
   view.value = 'edit'
+  if (!fromRoute) syncRoute({ view: 'edit', id: sc.id })
   void loadDefaults()
 }
 
@@ -176,7 +198,7 @@ async function saveAdjusted(adjusted: ComparisonForm, asNew: boolean) {
   } catch (err: any) {
     if (await explainStaleWrite(err)) {
       await loadScenarios(true)
-      view.value = 'list'
+      goToList(true)
       return
     }
     resultSaveError.value = err?.message || t('comparison.errors.saveFailed')
@@ -199,7 +221,7 @@ async function nextStep() {
 function prevStep() {
   formError.value = ''
   if (step.value > 1) step.value -= 1
-  else view.value = 'list'
+  else goToList()
 }
 
 async function saveAndCompute() {
@@ -214,7 +236,7 @@ async function saveAndCompute() {
   } catch (err: any) {
     if (await explainStaleWrite(err)) {
       await loadScenarios(true)
-      view.value = 'list'
+      goToList(true)
       return
     }
     formError.value = err?.message || t('comparison.errors.saveFailed')
@@ -223,7 +245,7 @@ async function saveAndCompute() {
   }
 }
 
-async function openResult(sc: any) {
+async function openResult(sc: any, fromRoute = false) {
   if (!comparisonCurrency(sc, vehicleStore.vehicles)) {
     editScenario(sc)
     formError.value = t('comparison.currency.legacy')
@@ -232,11 +254,12 @@ async function openResult(sc: any) {
   currentScenario.value = sc
   result.value = null
   view.value = 'result'
+  if (!fromRoute) syncRoute({ view: 'result', id: sc.id })
   try {
     result.value = await api.getComparisonResult(sc.id)
   } catch (err: any) {
     await showAlert(err?.message || t('comparison.errors.calcFailed'), t('comparison.comparisonView.title'), 'danger')
-    view.value = 'list'
+    goToList(true)
     return
   }
 }
@@ -260,7 +283,7 @@ function removeScenarios(items: any[]) {
 function removeOpenScenario() {
   const sc = currentScenario.value
   if (!sc) return
-  view.value = 'list'
+  goToList(true)
   removeScenarios([sc])
 }
 
@@ -272,23 +295,76 @@ function toggleSelected(id: string) {
   selectedIds.value = toggleSelection(selectedIds.value, id)
 }
 
-async function openCompare() {
-  const chosen = scenarios.value.filter((s) => selectedIds.value.includes(s.id))
+async function openCompare(idsToCompare?: string[], fromRoute = false) {
+  const ids = idsToCompare ?? selectedIds.value
+  const chosen = scenarios.value.filter((s) => ids.includes(s.id))
+  if (chosen.length < 2) {
+    goToList(true)
+    return
+  }
   if (!canCompareCurrencies(chosen, vehicleStore.vehicles)) {
     await showAlert(t('comparison.currency.same'), t('comparison.comparisonView.title'), 'warning')
+    if (fromRoute) goToList(true)
     return
   }
   try {
     const results = await Promise.all(chosen.map((s) => api.getComparisonResult(s.id)))
     compareItems.value = chosen.map((scenario, i) => ({ scenario, result: results[i] }))
     view.value = 'compare'
+    if (!fromRoute) syncRoute({ view: 'compare', ids: chosen.map((s) => s.id) })
   } catch (err: any) {
     await showAlert(err?.message || t('comparison.errors.compareFailed'), t('comparison.comparisonView.title'), 'danger')
+    if (fromRoute) goToList(true)
   }
 }
 
+async function applyRouteState() {
+  const state = parseComparisonRoute(route.query as Record<string, unknown>)
+  if (state.view === 'list') {
+    view.value = 'list'
+    return
+  }
+  if (state.view === 'edit') {
+    if (!state.id) {
+      if (view.value !== 'edit' || editingId.value !== null) await startNew(undefined, true)
+      return
+    }
+    const sc = scenarios.value.find((s) => s.id === state.id)
+    if (!sc) {
+      goToList(true)
+      return
+    }
+    if (view.value !== 'edit' || editingId.value !== sc.id) editScenario(sc, true)
+    return
+  }
+  if (state.view === 'result') {
+    const sc = scenarios.value.find((s) => s.id === state.id)
+    if (!sc) {
+      goToList(true)
+      return
+    }
+    if (view.value !== 'result' || currentScenario.value?.id !== sc.id) await openResult(sc, true)
+    return
+  }
+  if (state.view === 'compare') {
+    const currentCompareIds = compareItems.value.map((x) => x.scenario.id).join(',')
+    if (view.value !== 'compare' || currentCompareIds !== state.ids.join(',')) {
+      selectedIds.value = [...state.ids]
+      await openCompare(state.ids, true)
+    }
+  }
+}
+
+watch(
+  () => [route.query.view, route.query.id, route.query.ids],
+  () => {
+    if (!loading.value) void applyRouteState()
+  },
+)
+
 onMounted(async () => {
   await loadScenarios()
+  await applyRouteState()
 })
 useRefreshHandler(() => loadScenarios(true))
 </script>
@@ -329,7 +405,7 @@ useRefreshHandler(() => loadScenarios(true))
 
     <!-- Compare several scenarios -->
     <div v-else-if="view === 'compare'" class="space-y-5">
-      <button class="text-xs text-slate-400 hover:text-white flex items-center gap-1.5 no-print" @click="view = 'list'">
+      <button class="text-xs text-slate-400 hover:text-white flex items-center gap-1.5 no-print" @click="goToList()">
         <ArrowLeft class="w-4 h-4" /> {{ $t('comparison.comparisonView.myComparisons') }}
       </button>
       <ComparisonCompare :items="compareItems" />
@@ -479,7 +555,7 @@ useRefreshHandler(() => loadScenarios(true))
       :side="resultSide"
       :currency="currency"
       :reference-vehicle-id="vehicleStore.activeVehicle?.id"
-      @back="view = 'list'"
+      @back="goToList()"
       @edit="editScenario(currentScenario)"
       @delete="removeOpenScenario"
       :saving="resultSaving"

@@ -4,15 +4,16 @@ import { readBatteryLevels } from '@/utils/hybridForms'
 // Pure helpers of the quick entry sheet: payload builders, tariff memory and small numeric utilities.
 // Kept free of Vue and of the API layer so they can be unit tested.
 
-export type QuickKind = 'PENDING' | 'CHARGE' | 'FUEL' | 'EXPENSE'
+export type QuickKind = 'PENDING' | 'CHARGE' | 'FUEL' | 'EXPENSE' | 'ODOMETER'
 
 /**
  * The tab the quick entry opens on from a page: a charge or a fill-up on Consumption (whichever the vehicle takes), an
- * expense on Expenses and Maintenance. Anywhere else the sheet picks its own first tab (null).
+ * expense on Expenses and Maintenance, an odometer reading on Odometer. Anywhere else the sheet picks its own first tab (null).
  */
 export function quickKindForRoute(name: unknown, vehicle: { charges: boolean; refuels: boolean }): QuickKind | null {
   if (name === 'consumption') return vehicle.charges ? 'CHARGE' : vehicle.refuels ? 'FUEL' : null
   if (name === 'expenses' || name === 'maintenance') return 'EXPENSE'
+  if (name === 'odometer') return 'ODOMETER'
   return null
 }
 
@@ -192,6 +193,22 @@ export function buildExpensePayload(f: ExpenseFormValues, currency: string) {
     date: new Date(f.date).toISOString(),
     notes: clean(f.notes) ?? '',
     document_id: f.documentId || null,
+  }
+}
+
+export interface OdometerFormValues {
+  date: string // YYYY-MM-DD
+  odometer: string
+  notes: string
+}
+
+export function buildOdometerPayload(f: OdometerFormValues) {
+  const odometer = toNumber(f.odometer)
+  if (odometer === null || odometer <= 0) throw new Error(t('quickadd.errors.odometer'))
+  return {
+    date: f.date,
+    odometer,
+    notes: clean(f.notes) ?? undefined,
   }
 }
 
