@@ -17,6 +17,7 @@ function sources(dir: string): string[] {
 const DIALOGS: Record<string, string> = {
   // sheets of options and navigation
   'components/AccountSheet.vue': 'account sheet',
+  'components/VehiclePickerSheet.vue': 'vehicle and household scope picker',
   'components/BulkSelectionBar.vue': 'all the actions of a selection',
   'components/GlossaryTip.vue': 'the definition of a term',
   'components/ActionMenu.vue': 'actions of a card or of a page',
