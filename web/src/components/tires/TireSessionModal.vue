@@ -176,7 +176,7 @@ const handleSaveSession = () => runOnce(handleSaveSessionAction)
 
     <div class="pt-1">
       <label class="flex items-center gap-2 cursor-pointer text-slate-300">
-        <input type="checkbox" v-model="sessionForm.is_dismounted" class="rounded accent-rose-500" />
+        <input type="checkbox" v-model="sessionForm.is_dismounted" class="select-box" />
         <span>{{ $t('tires.tireSessionModal.thisSessionIsOverTire') }}</span>
       </label>
     </div>

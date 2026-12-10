@@ -1,5 +1,6 @@
 import { t } from '@/i18n'
 import { formatAmount } from '@/currency'
+import { formatDistance } from '@/units'
 import { formatQuantity } from '@/utils/numbers'
 // AutoLedger API Service
 import { newIdempotencyKey } from '@/services/offlineQueue'
@@ -215,7 +216,11 @@ export const api = {
   // Odometer Checkpoints
   getOdometerCheckpoints: (vehicleId: string) => request<any[]>(`/vehicles/${vehicleId}/odometer-checkpoints`),
   createOdometerCheckpoint: (vehicleId: string, data: any) =>
-    request<any>(`/vehicles/${vehicleId}/odometer-checkpoints`, { method: 'POST', body: JSON.stringify(data) }),
+    request<any>(
+      `/vehicles/${vehicleId}/odometer-checkpoints`,
+      { method: 'POST', body: JSON.stringify(data) },
+      t('shell.api.odometerReading', { distance: formatDistance(Number(data.odometer)) }),
+    ),
   updateOdometerCheckpoint: (vehicleId: string, checkpointId: string, data: any) =>
     request<any>(`/vehicles/${vehicleId}/odometer-checkpoints/${checkpointId}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteOdometerCheckpoint: (vehicleId: string, checkpointId: string) =>
