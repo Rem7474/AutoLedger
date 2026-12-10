@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useVehicleStore } from '@/stores/vehicle'
 import GlossaryTip from '@/components/GlossaryTip.vue'
 import ModalShell from '@/components/ModalShell.vue'
 import { Award, ChevronRight, TrendingDown } from '@/icons'
@@ -12,6 +14,14 @@ import { t } from '@/i18n'
 
 // The vehicles side by side: a row each on a phone (its figures open in a sheet), a table from md.
 const props = defineProps<{ summary: FleetSummaryResponse }>()
+const router = useRouter()
+const vehicleStore = useVehicleStore()
+
+function openVehicle(vehicleId: string) {
+  detailId.value = null
+  vehicleStore.setActiveVehicle(vehicleId)
+  void router.replace({ path: '/' })
+}
 
 const distanceUnitLabel = computed(() => currentDistanceUnit())
 const detailId = ref<string | null>(null)
@@ -114,6 +124,11 @@ function energyPer100(v: { kwh_per_100km: number | null; liters_per_100km: numbe
             <dd class="font-semibold tabular-nums" :class="completenessClass(detailVehicle.completeness_pct)">{{ formatPercent(detailVehicle.completeness_pct, 0) }}</dd>
           </div>
         </dl>
+        <template v-if="detailVehicle" #footer>
+          <button type="button" class="btn btn-lg btn-primary w-full" @click="openVehicle(detailVehicle.vehicle_id)">
+            {{ t('fleet.compare.openVehicle') }}
+          </button>
+        </template>
       </ModalShell>
     </Teleport>
     <div class="hidden overflow-x-auto md:block">
@@ -132,9 +147,15 @@ function energyPer100(v: { kwh_per_100km: number | null; liters_per_100km: numbe
           </tr>
         </thead>
         <tbody>
-          <tr v-for="v in rankedVehicles" :key="v.vehicle_id" class="border-t border-slate-800/60">
+          <tr v-for="v in rankedVehicles" :key="v.vehicle_id" class="border-t border-slate-800/60 hover:bg-slate-800/30 transition-colors">
             <td class="py-2 pr-4">
-              <span class="block font-semibold text-white">{{ v.name }}</span>
+              <button
+                type="button"
+                class="tap-text text-left font-semibold text-white hover:text-rose-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-400 rounded transition-colors cursor-pointer"
+                @click="openVehicle(v.vehicle_id)"
+              >
+                {{ v.name }}
+              </button>
               <span v-if="cheapestPerKmIdSet.has(v.vehicle_id)" class="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-success-400">
                 <Award class="w-3 h-3" />{{ t('fleet.compare.cheapest') }}
               </span>

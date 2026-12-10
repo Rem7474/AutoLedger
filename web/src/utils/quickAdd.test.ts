@@ -6,6 +6,7 @@ import {
   buildChargePayload,
   buildExpensePayload,
   buildFuelPayload,
+  buildOdometerPayload,
   buildPendingCostPayload,
   costFromTariff,
   totalFromUnitPrice,
@@ -340,9 +341,10 @@ describe('quickKindForRoute', () => {
     expect(quickKindForRoute('consumption', { charges: false, refuels: false })).toBeNull()
   })
 
-  it('opens on an expense from Expenses and Maintenance', () => {
+  it('opens on an expense from Expenses and Maintenance, and odometer on Odometer', () => {
     expect(quickKindForRoute('expenses', ev)).toBe('EXPENSE')
     expect(quickKindForRoute('maintenance', fuel)).toBe('EXPENSE')
+    expect(quickKindForRoute('odometer', ev)).toBe('ODOMETER')
   })
 
   it('leaves the choice to the sheet anywhere else', () => {
@@ -376,5 +378,26 @@ describe('hybrid forms', () => {
     expect(() => buildFuelPayload(fuel, { hybrid: true })).toThrow()
     expect(buildFuelPayload(fuel).odometer).toBeUndefined()
     expect(buildFuelPayload({ ...fuel, odometer: '12000' }, { hybrid: true }).odometer).toBe(12000)
+  })
+})
+
+describe('buildOdometerPayload', () => {
+  it('builds a clean odometer checkpoint payload', () => {
+    expect(buildOdometerPayload({ date: '2026-12-10', odometer: '27500', notes: '  winter check  ' })).toEqual({
+      date: '2026-12-10',
+      odometer: 27500,
+      notes: 'winter check',
+    })
+    expect(buildOdometerPayload({ date: '2026-12-10', odometer: '27500', notes: '   ' })).toEqual({
+      date: '2026-12-10',
+      odometer: 27500,
+      notes: undefined,
+    })
+  })
+
+  it('rejects empty or non-positive odometer values', () => {
+    expect(() => buildOdometerPayload({ date: '2026-12-10', odometer: '', notes: '' })).toThrow()
+    expect(() => buildOdometerPayload({ date: '2026-12-10', odometer: '0', notes: '' })).toThrow()
+    expect(() => buildOdometerPayload({ date: '2026-12-10', odometer: '-50', notes: '' })).toThrow()
   })
 })

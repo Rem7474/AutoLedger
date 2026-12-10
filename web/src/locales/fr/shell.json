@@ -24,7 +24,8 @@
     "upToDate": "À jour (aucun nouveau trajet)",
     "syncing": "Synchronisation...",
     "sync": "Synchroniser",
-    "account": "Compte"
+    "account": "Compte",
+    "openOdometer": "Ouvrir les relevés odomètre"
   },
   "appDropzone": {
     "removeThisFile": "Supprimer ce fichier",

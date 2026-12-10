@@ -24,7 +24,8 @@
     "upToDate": "Up to date (no new drive)",
     "syncing": "Syncing...",
     "sync": "Sync",
-    "account": "Account"
+    "account": "Account",
+    "openOdometer": "Open odometer readings"
   },
   "appDropzone": {
     "removeThisFile": "Remove this file",
