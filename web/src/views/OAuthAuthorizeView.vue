@@ -115,14 +115,14 @@ async function decide(decision: 'approve' | 'deny') {
         <fieldset v-if="asksToWrite" class="space-y-2 min-w-0">
           <legend class="text-xs font-semibold text-slate-400 mb-2">{{ t('oauth.authorize.writeTitle') }}</legend>
           <label class="flex items-start gap-2 text-sm text-slate-200">
-            <input v-model="allowWrite" type="checkbox" class="mt-1 shrink-0" />
+            <input v-model="allowWrite" type="checkbox" class="select-box mt-0.5 shrink-0" />
             <span>{{ t('oauth.authorize.writeAllow') }}</span>
           </label>
         </fieldset>
         <fieldset v-if="asksToRecord" class="space-y-2 min-w-0">
           <legend class="text-xs font-semibold text-slate-400 mb-2">{{ t('oauth.authorize.recordTitle') }}</legend>
           <label class="flex items-start gap-2 text-sm text-slate-200">
-            <input v-model="allowRecord" type="checkbox" class="mt-1 shrink-0" />
+            <input v-model="allowRecord" type="checkbox" class="select-box mt-0.5 shrink-0" />
             <span>{{ t('oauth.authorize.recordAllow') }}</span>
           </label>
         </fieldset>
@@ -139,7 +139,7 @@ async function decide(decision: 'approve' | 'deny') {
           <ul v-if="vehicleMode === 'some'" class="space-y-1 pl-6 min-w-0">
             <li v-for="v in choices" :key="v.id" class="min-w-0">
               <label class="flex items-center gap-2 text-sm text-slate-200 min-w-0">
-                <input type="checkbox" :checked="selected.has(v.id)" class="shrink-0" @change="selected = toggleVehicle(selected, v.id)" />
+                <input type="checkbox" :checked="selected.has(v.id)" class="select-box shrink-0" @change="selected = toggleVehicle(selected, v.id)" />
                 <span class="truncate" :title="v.name">{{ v.name }}</span>
                 <span class="text-xs text-slate-400 shrink-0">{{ t(`oauth.authorize.vehiclesRole.${v.role}`) }}</span>
               </label>

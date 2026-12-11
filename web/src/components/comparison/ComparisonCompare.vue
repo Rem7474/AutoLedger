@@ -272,7 +272,7 @@ onBeforeUnmount(() => {
         </div>
         <div v-if="limits">
           <label class="flex items-center gap-2 text-xs font-semibold text-slate-300 mt-5">
-            <input v-model="commonBasis" type="checkbox" data-testid="compare-common-basis" />
+            <input v-model="commonBasis" type="checkbox" class="select-box" data-testid="compare-common-basis" />
             {{ $t('comparison.comparisonCompare.commonBasis') }}
           </label>
         </div>

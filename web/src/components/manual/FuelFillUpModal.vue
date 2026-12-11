@@ -178,7 +178,7 @@ async function save() {
           </select>
         </div>
         <label for="fuel-full" class="flex items-center gap-2 text-xs text-slate-300 pb-2">
-          <input id="fuel-full" v-model="form.is_full_tank" type="checkbox" class="rounded border-slate-600 bg-slate-800" />
+          <input id="fuel-full" v-model="form.is_full_tank" type="checkbox" class="select-box" />
           {{ $t('manual.fuelLogsPanel.fullTank') }}
         </label>
       </div>
