@@ -83,7 +83,6 @@ const linkTone = (active: boolean) =>
             <li v-for="sub in vehicleShortcuts" :key="sub.name">
               <router-link
                 :to="sub.path"
-                :aria-current="currentRouteName === sub.name ? 'page' : undefined"
                 class="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors"
                 :class="currentRouteName === sub.name ? 'bg-rose-500/10 text-rose-400' : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200'"
               >
