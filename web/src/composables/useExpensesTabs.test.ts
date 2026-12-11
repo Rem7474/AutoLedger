@@ -24,9 +24,9 @@ describe('useExpensesTabs', () => {
     route.meta = { section: 'maintenance' }
     expect(keys(useExpensesTabs().tabs.value)).toEqual(['REMINDERS'])
     route.meta = { section: 'consumption' }
-    expect(keys(useExpensesTabs().tabs.value)).toEqual(['EFFICIENCY', 'ESTIMATE', 'CHARGES'])
+    expect(keys(useExpensesTabs().tabs.value)).toEqual(['EFFICIENCY', 'ESTIMATE', 'CHARGES', 'TARIFFS'])
     store.capabilities.refuels = true
-    expect(keys(useExpensesTabs().tabs.value)).toEqual(['EFFICIENCY', 'FUEL', 'CHARGES'])
+    expect(keys(useExpensesTabs().tabs.value)).toEqual(['EFFICIENCY', 'FUEL', 'CHARGES', 'TARIFFS'])
     store.capabilities.charges = false
     expect(keys(useExpensesTabs().tabs.value)).toEqual(['FUEL'])
   })

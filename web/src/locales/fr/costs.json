@@ -7,6 +7,10 @@
     "analysis": "Analyse"
   },
   "analysisEmpty": "Pas encore de chiffres par mois.",
+  "energyHub": {
+    "title": "Efficacité, tarifs et lieux de recharge",
+    "hint": "Consommation réelle, grilles tarifaires et répartition par lieu"
+  },
   "filtersLabel": "Thème de dépense",
   "filters": {
     "all": "Tout",

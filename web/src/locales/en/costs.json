@@ -7,6 +7,10 @@
     "analysis": "Analysis"
   },
   "analysisEmpty": "No monthly figures yet.",
+  "energyHub": {
+    "title": "Efficiency, tariffs & charging places",
+    "hint": "Real consumption, electricity rates and location breakdown"
+  },
   "filtersLabel": "Cost theme",
   "filters": {
     "all": "All",

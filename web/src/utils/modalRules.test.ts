@@ -44,7 +44,6 @@ const DIALOGS: Record<string, string> = {
   'components/carpool/CarpoolTripModal.vue': 'the legs table needs the width',
   'components/drives/AddToTripModal.vue': 'picker of a trip for the selected drives',
   'components/tariffs/TariffPlanModal.vue': 'opened from the tariff editor, itself a dialog',
-  'views/VehicleView.vue': 'tariff editor',
   'components/tires/TireSessionDetailModal.vue': 'a fitting, opened from the tire history',
 }
 

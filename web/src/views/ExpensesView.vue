@@ -20,13 +20,15 @@ import EstimatedEnergyPanel from '@/components/manual/EstimatedEnergyPanel.vue'
 import ExpensesHeaderActions from '@/components/expenses/ExpensesHeaderActions.vue'
 import DocumentsPanel from '@/components/expenses/DocumentsPanel.vue'
 import ChargeModal from '@/components/expenses/ChargeModal.vue'
+import ChargingPlacesModal from '@/components/expenses/ChargingPlacesModal.vue'
+import TariffPlansPanel from '@/components/tariffs/TariffPlansPanel.vue'
 import UploadDocumentModal from '@/components/expenses/UploadDocumentModal.vue'
 import ReminderModal from '@/components/expenses/ReminderModal.vue'
 import CompleteReminderModal from '@/components/expenses/CompleteReminderModal.vue'
 import WebhookModal from '@/components/expenses/WebhookModal.vue'
 import CSVImportModal from '@/components/CSVImportModal.vue'
 import QualifyChargesModal from '@/components/expenses/QualifyChargesModal.vue'
-import { ChevronRight, Zap, Eye } from '@/icons'
+import { ChevronRight, MapPin, Zap, Eye } from '@/icons'
 import { useRefreshHandler } from '@/composables/usePullToRefresh'
 
 // The page owns the lists, the active tab and which modal is open; each modal owns its form and its API
@@ -84,6 +86,7 @@ const documents = ref<ExpenseDocumentHeader[]>([])
 
 // Modals, with the item being edited (null when adding)
 const showChargeModal = ref(false)
+const showPlacesModal = ref(false)
 const editingCharge = ref<any | null>(null)
 const showUploadDocModal = ref(false)
 
@@ -367,6 +370,26 @@ function openUploadDocumentModal() {
       @delete="handleDeleteDocument"
       @view-document="viewOrDownloadDocument"
     />
+
+    <div v-if="activeTab === 'TARIFFS' && vehicleStore.capabilities.charges && vehicleStore.activeVehicle" class="space-y-4">
+      <div class="card flex flex-wrap items-center justify-between gap-3 p-4">
+        <div class="flex min-w-0 items-center gap-3">
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-slate-300">
+            <MapPin class="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-white">{{ $t('expenses.expensesView.chargingPlacesTitle') }}</p>
+            <p class="text-xs text-slate-400">{{ $t('expenses.expensesView.chargingPlacesHint') }}</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-secondary" @click="showPlacesModal = true">
+          {{ $t('expenses.expensesView.manageChargingPlaces') }}
+        </button>
+      </div>
+      <TariffPlansPanel />
+    </div>
+
+    <ChargingPlacesModal v-model:open="showPlacesModal" :vehicle-id="vehicleId" :can-edit="vehicleStore.canEdit" @changed="refreshData" />
 
     <ChargeModal
       v-model:open="showChargeModal"
