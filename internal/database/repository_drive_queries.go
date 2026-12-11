@@ -41,6 +41,44 @@ func (r *Repository) GetDriveByID(ctx context.Context, driveID, vehicleID string
 	return &d, nil
 }
 
+// GetDrivesByIDs loads the drives matching any of driveIDs for vehicleID in a single query.
+// Missing or upstream-deleted drives are omitted.
+func (r *Repository) GetDrivesByIDs(ctx context.Context, vehicleID string, driveIDs []string) ([]models.Drive, error) {
+	if len(driveIDs) == 0 {
+		return nil, nil
+	}
+	query := `
+		SELECT id, vehicle_id, teslamate_drive_id, start_time, end_time,
+		       start_odometer, end_odometer, distance_km, duration_min,
+		       speed_avg, speed_max, power_max, power_min, start_address, end_address, energy_consumed_kwh,
+		       consumption_kwh_100km, tags, is_manual, energy_estimated, electric_share, toll_reviewed_at, created_at, updated_at, version
+		FROM drives
+		WHERE vehicle_id = $1 AND id::text = ANY($2) AND deleted_upstream_at IS NULL
+		ORDER BY start_time ASC;
+	`
+	rows, err := r.pool.Query(ctx, query, vehicleID, driveIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var drives []models.Drive
+	for rows.Next() {
+		var d models.Drive
+		if err := rows.Scan(
+			&d.ID, &d.VehicleID, &d.TeslaMateDriveID, &d.StartTime, &d.EndTime,
+			&d.StartOdometer, &d.EndOdometer, &d.DistanceKm, &d.DurationMin,
+			&d.SpeedAvg, &d.SpeedMax, &d.PowerMax, &d.PowerMin,
+			&d.StartAddress, &d.EndAddress, &d.EnergyConsumedKwh,
+			&d.ConsumptionKwh100km, &d.Tags, &d.IsManual, &d.EnergyEstimated, &d.ElectricShare, &d.TollReviewedAt, &d.CreatedAt, &d.UpdatedAt, &d.Version,
+		); err != nil {
+			return nil, err
+		}
+		drives = append(drives, d)
+	}
+	return drives, rows.Err()
+}
+
 func (r *Repository) GetTripGroupDrives(ctx context.Context, vehicleID, tripGroupID string) ([]models.Drive, error) {
 	query := `
 		SELECT d.id, d.vehicle_id, d.teslamate_drive_id, d.start_time, d.end_time,

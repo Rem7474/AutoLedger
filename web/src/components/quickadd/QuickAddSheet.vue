@@ -59,14 +59,17 @@ async function loadPending() {
   }
 }
 
-watch(() => vehicle.value?.id, () => {
-  pending.value = []
-  pendingTotal.value = 0
-  void loadPending()
-}, { immediate: true })
-
-// A synchronization or a saved entry may have changed which charges lack a cost.
-watch(() => vehicleStore.lastSyncTimestamp, loadPending)
+watch(
+  [() => vehicle.value?.id, () => vehicleStore.lastSyncTimestamp],
+  ([id], [prevId] = [undefined, undefined]) => {
+    if (id !== prevId) {
+      pending.value = []
+      pendingTotal.value = 0
+    }
+    void loadPending()
+  },
+  { immediate: true },
+)
 
 // Where focus goes back to when the sheet closes.
 let previouslyFocused: HTMLElement | null = null

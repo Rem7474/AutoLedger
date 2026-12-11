@@ -2,7 +2,6 @@ package services
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"math"
 	"sort"
@@ -21,6 +20,7 @@ import (
 type carpoolStore interface {
 	GetVehicleOwnership(ctx context.Context, vehicleID string) (*models.VehicleOwnership, error)
 	GetDriveByID(ctx context.Context, driveID, vehicleID string) (*models.Drive, error)
+	GetDrivesByIDs(ctx context.Context, vehicleID string, driveIDs []string) ([]models.Drive, error)
 	GetTripGroupDrives(ctx context.Context, vehicleID, tripGroupID string) ([]models.Drive, error)
 	GetTollExpensesForDrives(ctx context.Context, vehicleID string, driveIDs []string) (map[string]money.Cents, error)
 	GetCarpoolTrip(ctx context.Context, id, vehicleID string) (*models.CarpoolTripWithPassengers, error)
@@ -315,12 +315,20 @@ func (s *CarpoolService) EstimateCosts(ctx context.Context, vehicleID string, dr
 			return nil, database.ErrNotFound
 		}
 	case len(driveIDs) > 0:
+		fetched, err := s.repo.GetDrivesByIDs(ctx, vehicleID, driveIDs)
+		if err != nil {
+			return nil, err
+		}
+		byID := make(map[string]models.Drive, len(fetched))
+		for _, d := range fetched {
+			byID[d.ID] = d
+		}
 		for _, did := range driveIDs {
-			d, err := s.repo.GetDriveByID(ctx, did, vehicleID)
-			if err != nil {
-				return nil, err
+			d, ok := byID[did]
+			if !ok {
+				return nil, database.ErrNotFound
 			}
-			drives = append(drives, *d)
+			drives = append(drives, d)
 		}
 	}
 
@@ -476,27 +484,23 @@ func (s *CarpoolService) driveCosts(ctx context.Context, vehicleID string, drive
 	return costs, nil
 }
 
-// linkedDrives loads the drives the legs refer to; a drive that is gone is left out.
+// linkedDrives loads the drives the legs refer to in a single query; a drive that is gone is left out.
 func (s *CarpoolService) linkedDrives(ctx context.Context, vehicleID string, legs [][]models.CarpoolLeg) ([]models.Drive, error) {
 	seen := map[string]bool{}
-	var drives []models.Drive
+	var ids []string
 	for _, trip := range legs {
 		for _, l := range trip {
 			if l.DriveID == nil || *l.DriveID == "" || seen[*l.DriveID] {
 				continue
 			}
 			seen[*l.DriveID] = true
-			d, err := s.repo.GetDriveByID(ctx, *l.DriveID, vehicleID)
-			if errors.Is(err, database.ErrNotFound) {
-				continue
-			}
-			if err != nil {
-				return nil, err
-			}
-			drives = append(drives, *d)
+			ids = append(ids, *l.DriveID)
 		}
 	}
-	return drives, nil
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	return s.repo.GetDrivesByIDs(ctx, vehicleID, ids)
 }
 
 // followDrive sets what a leg made from a drive shows: the drive's distance and costs, with the leg's overrides on

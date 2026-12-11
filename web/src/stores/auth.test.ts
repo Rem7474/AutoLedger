@@ -47,4 +47,17 @@ describe('account language sync', () => {
     const { syncAccountLanguage } = await import('./auth')
     expect(() => syncAccountLanguage({ language: 'en' })).not.toThrow()
   })
+
+  it('deduplicates concurrent init calls so /auth/me fires once on boot', async () => {
+    let resolveMe!: (v: unknown) => void
+    getMe.mockImplementation(() => new Promise((resolve) => { resolveMe = resolve }))
+    const { useAuthStore } = await import('./auth')
+    const store = useAuthStore()
+    const p1 = store.init()
+    const p2 = store.init()
+    resolveMe({ language: 'fr' })
+    await Promise.all([p1, p2])
+    expect(getMe).toHaveBeenCalledTimes(1)
+    expect(store.isAuthenticated).toBe(true)
+  })
 })
