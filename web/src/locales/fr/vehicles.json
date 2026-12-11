@@ -287,7 +287,16 @@
     "dataSources": "Sources de données",
     "sharing": "Partage et accès",
     "edit": "Modifier le véhicule",
-    "manage": "Gérer les véhicules"
+    "manage": "Gérer les véhicules",
+    "modules": "Modules optionnels",
+    "modulesAllActive": "Tous actifs",
+    "modulesDisabledCount": "{count} masqué | {count} masqués",
+    "modulesIntro": "Masquez les modules que vous n'utilisez pas pour ce véhicule. Les données existantes sont conservées.",
+    "moduleHints": {
+      "tires": "Trains de pneus, usure et permutations saisonnières",
+      "carpools": "Trajets partagés et répartition des coûts passagers",
+      "comparison": "Simulateur comparatif électrique / thermique"
+    }
   },
   "hybridShare": {
     "title": "Part électrique",

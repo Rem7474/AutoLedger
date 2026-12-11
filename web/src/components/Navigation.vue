@@ -3,11 +3,12 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useOfflineStore } from '@/stores/offline'
+import { usePreferencesStore } from '@/stores/preferences'
 import { useQuickAddStore } from '@/stores/quickAdd'
 import { useVehicleStore } from '@/stores/vehicle'
 import { LogOut, Zap, Plus, WifiOff } from '@/icons'
 import { APP_NAME } from '@/brand'
-import { activeDestination, activeSidebarEntry, GARAGE_DESTINATION, navDestinations } from '@/utils/navigation'
+import { activeDestination, activeSidebarEntry, GARAGE_DESTINATION, navDestinations, vehicleSidebarShortcuts } from '@/utils/navigation'
 import { quickKindForRoute } from '@/utils/quickAdd'
 import NavBarItem from '@/components/NavBarItem.vue'
 
@@ -16,10 +17,19 @@ const router = useRouter()
 const authStore = useAuthStore()
 const vehicleStore = useVehicleStore()
 const offlineStore = useOfflineStore()
+const prefs = usePreferencesStore()
 const quickAdd = useQuickAddStore()
 
 // One list of four destinations feeds the sidebar of a desktop and the bottom bar of a phone (see `navDestinations`).
 const destinations = computed(() => navDestinations(vehicleStore.capabilities.drives))
+const vehicleShortcuts = computed(() =>
+  vehicleSidebarShortcuts({
+    drives: vehicleStore.capabilities.drives,
+    charges: vehicleStore.capabilities.charges,
+    refuels: vehicleStore.capabilities.refuels,
+    disabledModules: prefs.disabledModulesFor(vehicleStore.activeVehicle?.id),
+  }),
+)
 const currentRouteName = computed(() => route.name)
 const openQuickAdd = () => quickAdd.open(quickKindForRoute(route.name, vehicleStore.capabilities))
 
@@ -69,6 +79,19 @@ const linkTone = (active: boolean) =>
             <component :is="item.icon" class="w-5 h-5" />
             {{ $t(item.labelKey) }}
           </router-link>
+          <ul v-if="item.name === 'vehicle' && vehicleShortcuts.length" class="mt-1 ml-5 space-y-0.5 border-l border-slate-800 pl-3">
+            <li v-for="sub in vehicleShortcuts" :key="sub.name">
+              <router-link
+                :to="sub.path"
+                :aria-current="currentRouteName === sub.name ? 'page' : undefined"
+                class="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors"
+                :class="currentRouteName === sub.name ? 'bg-rose-500/10 text-rose-400' : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200'"
+              >
+                <component :is="sub.icon" class="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span class="truncate">{{ $t(sub.labelKey) }}</span>
+              </router-link>
+            </li>
+          </ul>
         </li>
       </ul>
       <ul class="mt-4 space-y-0.5 border-t border-slate-800 pt-4">

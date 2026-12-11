@@ -15,7 +15,7 @@ describe('vehicle sheet groups', () => {
     expect(vehicleSheetGroups(base)).toEqual({
       follow: ['maintenance', 'consumption', 'tires', 'readings'],
       ownership: ['battery', 'resale', 'lease', 'totals', 'contract', 'comparison'],
-      settings: ['homeCharging', 'dataSources', 'sharing', 'edit', 'manage'],
+      settings: ['homeCharging', 'dataSources', 'sharing', 'modules', 'edit', 'manage'],
     })
   })
 
@@ -47,5 +47,12 @@ describe('vehicle sheet groups', () => {
 
   it('hides the vehicle manager for a single vehicle', () => {
     expect(vehicleSheetGroups({ ...base, vehicleCount: 1 }).settings).not.toContain('manage')
+  })
+
+  it('hides optional modules disabled for the vehicle', () => {
+    const g = vehicleSheetGroups({ ...base, disabledModules: ['tires', 'comparison'] })
+    expect(g.follow).not.toContain('tires')
+    expect(g.ownership).not.toContain('comparison')
+    expect(g.settings).toContain('modules')
   })
 })

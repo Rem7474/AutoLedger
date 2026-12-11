@@ -140,7 +140,22 @@ How to propose:
 
 ## Out of scope
 
-AutoLedger is a self-hosted ledger: it records what the user enters or pushes and computes costs from it. Do not build:
+AutoLedger is a self-hosted ledger: it records what the user enters or pushes and computes costs from it.
+
+### Feature admission rule
+
+Before adding a new screen or navigation entry, apply the first matching rule:
+1. Attribute of an existing collection → field or filter, no new screen.
+2. Actionable alert/signal → a row in Home's Upcoming or Check list.
+3. Analysis of an existing collection → the Analysis tab of its destination.
+4. Dated activity stream → a segment under Drives, gated by vehicle capabilities.
+5. Vehicle-specific follow-up → an optional module row on the Vehicle sheet (`disabled_modules` per vehicle).
+6. Household/cross-vehicle tool → Garage or the Household scope (`/?scope=all`).
+7. None of the above → API/MCP/Home Assistant only, or out of scope.
+
+Never add a 5th primary destination to the bottom bar / top-level navigation.
+
+Do not build:
 
 - Connectors that log into a manufacturer cloud, or that go through an aggregator (Enode, Smartcar, scrapers). Data comes from TeslaMate, CSV, the ingestion API, Home Assistant or manual entry.
 - Per-operator or per-brand parsers in the core (charging network exports, manufacturer CSV layouts). Mapping is done by the generic CSV importer and saved import profiles; a layout belongs in documentation or a shared profile.
