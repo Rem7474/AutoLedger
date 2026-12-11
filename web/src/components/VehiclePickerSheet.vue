@@ -31,6 +31,8 @@ function selectVehicle(id: string) {
   vehicleStore.setActiveVehicle(id)
   if (props.scope === 'all') {
     void router.replace({ path: '/' })
+  } else if (route.query.v) {
+    void router.replace({ query: { ...route.query, v: id } })
   } else {
     open.value = false
   }

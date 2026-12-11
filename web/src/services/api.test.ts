@@ -161,6 +161,19 @@ describe('offline mutations', () => {
     expect(queued.id).toBeTruthy()
   })
 
+  it('queues an odometer reading made while offline', async () => {
+    vi.stubGlobal('navigator', { onLine: false })
+    const result = await api.createOdometerCheckpoint('v1', { date: '2026-12-10', odometer: 27500 })
+    expect(result).toEqual({ queued: true })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(queue.mock.calls[0][0]).toMatchObject({
+      accountId: 'account-A',
+      method: 'POST',
+      endpoint: '/vehicles/v1/odometer-checkpoints',
+      body: JSON.stringify({ date: '2026-12-10', odometer: 27500 }),
+    })
+  })
+
   it('queues it when the network drops mid-request, but rethrows other failures', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('network'))
     expect(await api.updateCharge('v1', 'c1', {})).toEqual({ queued: true })

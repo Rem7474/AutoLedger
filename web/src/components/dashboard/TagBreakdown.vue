@@ -18,7 +18,10 @@ const hasSharedDrives = computed(() => (props.tco?.tag_breakdown ?? []).some((it
 
 <template>
   <div v-if="hasTags" class="card p-5 shadow-sm">
-    <h3 class="text-sm font-bold text-white">{{ $t('dashboard.tagBreakdown.breakdownByDriveCategoryWork') }}</h3>
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h3 class="text-sm font-bold text-white">{{ $t('dashboard.tagBreakdown.breakdownByDriveCategoryWork') }}</h3>
+      <span class="text-xs text-slate-400">{{ $t('dashboard.costBreakdownDonut.sincePurchase') }}</span>
+    </div>
     <p class="mt-0.5 mb-3 text-xs text-slate-400">{{ $t('dashboard.tagBreakdown.costBasis') }}</p>
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div

@@ -132,6 +132,7 @@
     "tollEdit": "Toll / parking edit",
     "expense": "Expense “{description}”",
     "chargeCost": "Charge cost",
+    "odometerReading": "Odometer reading ({distance})",
     "reminderCreated": "Reminder created",
     "reminderUpdated": "Reminder updated",
     "reminderDeleted": "Reminder deleted",

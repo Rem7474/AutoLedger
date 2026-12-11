@@ -7,6 +7,7 @@
     "depreciationMissing": "Dépréciation non renseignée : la part est manquante, pas nulle.",
     "fullCostBreakdownByCategory": "Répartition du coût complet par poste",
     "fullCostBreakdown": "Répartition du coût complet",
+    "sincePurchase": "Depuis l'achat",
     "noCost": "Aucun coût enregistré"
   },
   "dataQualityCard": {

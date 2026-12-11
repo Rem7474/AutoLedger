@@ -7,6 +7,7 @@
     "depreciationMissing": "Depreciation is not entered: the slice is missing, not zero.",
     "fullCostBreakdownByCategory": "Full cost breakdown by category",
     "fullCostBreakdown": "Full cost breakdown",
+    "sincePurchase": "Since purchase",
     "noCost": "No cost recorded yet"
   },
   "dataQualityCard": {

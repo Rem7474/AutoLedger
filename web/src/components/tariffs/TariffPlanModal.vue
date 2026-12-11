@@ -196,7 +196,7 @@ async function save() {
             <p class="mt-1 text-xs text-slate-400">{{ $t('tariffs.editor.standingChargeHint') }}</p>
           </div>
           <label class="flex items-start gap-2 text-sm text-slate-200 sm:self-center">
-            <input v-model="form.isDefault" type="checkbox" class="mt-0.5" />
+            <input v-model="form.isDefault" type="checkbox" class="select-box mt-0.5" />
             <span>{{ $t('tariffs.editor.isDefault') }}</span>
           </label>
         </section>

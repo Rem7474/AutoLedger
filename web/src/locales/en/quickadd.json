@@ -83,8 +83,7 @@
     "saveReading": "Save reading",
     "notesPlaceholder": "Optional note",
     "message": "Reading of {distance}",
-    "saveFailed": "Could not save the odometer reading.",
-    "offlineUnavailable": "Odometer readings require a network connection."
+    "saveFailed": "Could not save the odometer reading."
   },
   "quickFormShell": {
     "saving": "Saving…"

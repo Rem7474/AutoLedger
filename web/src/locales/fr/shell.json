@@ -132,6 +132,7 @@
     "tollEdit": "Modification de péage / parking",
     "expense": "Dépense « {description} »",
     "chargeCost": "Coût de recharge",
+    "odometerReading": "Relevé odomètre ({distance})",
     "reminderCreated": "Rappel créé",
     "reminderUpdated": "Rappel mis à jour",
     "reminderDeleted": "Rappel supprimé",
