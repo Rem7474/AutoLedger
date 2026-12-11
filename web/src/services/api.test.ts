@@ -470,6 +470,8 @@ describe('endpoint contract', () => {
     ['deletePendingCharge', () => api.deletePendingCharge('c1'), 'DELETE', '/pending-charges/c1'],
     ['getFleetSummary', () => api.getFleetSummary(), 'GET', '/fleet/summary'],
     ['setFleetBudget', () => api.setFleetBudget(null), 'PUT', '/fleet/budget', { amount: null }],
+    ['getVehicleSheet', () => api.getVehicleSheet('v1'), 'GET', '/vehicles/v1/sheet'],
+    ['getVehicleSheet without tires', () => api.getVehicleSheet('v1', { includeTires: false }), 'GET', '/vehicles/v1/sheet?include_tires=false'],
   ]
 
   it.each(cases)('%s', async (_name, call, method, path, body) => {

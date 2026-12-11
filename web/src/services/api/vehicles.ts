@@ -2,7 +2,7 @@ import { t } from '@/i18n'
 import { formatAmount } from '@/currency'
 import { formatDistance } from '@/units'
 import { request, SESSION_CHECK } from './client'
-import type { AuthConfig, FleetSummaryResponse, VehiclePerson } from './types'
+import type { AuthConfig, FleetSummaryResponse, VehiclePerson, VehicleSheetResponse } from './types'
 
 export const vehiclesApi = {
   // Auth
@@ -23,6 +23,10 @@ export const vehiclesApi = {
 
   // Vehicles
   getVehicles: () => request<any[]>('/vehicles'),
+  getVehicleSheet: (id: string, opts?: { includeTires?: boolean }) => {
+    const query = opts?.includeTires === false ? '?include_tires=false' : ''
+    return request<VehicleSheetResponse>(`/vehicles/${id}/sheet${query}`)
+  },
   createVehicle: (data: any) => request<any>('/vehicles', { method: 'POST', body: JSON.stringify(data) }),
   updateVehicle: (id: string, data: any) => request<any>(`/vehicles/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteVehicle: (id: string) => request<any>(`/vehicles/${id}`, { method: 'DELETE' }),

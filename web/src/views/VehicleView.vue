@@ -25,7 +25,6 @@ import { distanceUnit, formatFuelConsumptionValue, fuelConsumptionUnit, perDista
 import { fuelConsumptionFigures } from '@/utils/fuelConsumption'
 import { hybridShareHint, sharePercent, type HybridShare } from '@/utils/hybridShare'
 import { summarizeFittedTires, wearAndRemaining } from '@/utils/tires'
-import { useTireList } from '@/composables/useTireList'
 import { nextDueReminder } from '@/utils/dashboard'
 import { vehicleSheetGroups, type VehicleSheetEntry } from '@/utils/vehicleSheet'
 import { useRefreshHandler } from '@/composables/usePullToRefresh'
@@ -51,37 +50,37 @@ const batteryPercent = ref<number | null>(null)
 const resaleValue = ref<number | null>(null)
 // The electric share of a hybrid, for the line that opens its card
 const hybridShare = ref<HybridShare | null>(null)
-const isHybrid = computed(() => vehicleStore.capabilities.charges && vehicleStore.capabilities.refuels)
 // Bumped when a battery reading changes: the resale estimate depends on the health
 const resaleRefresh = ref(0)
-const { mountedTires, hasMountedTires, loadTires } = useTireList()
+const sheetTires = ref<any[]>([])
+const mountedTires = computed(() => {
+  const map: Record<string, any> = { FL: null, FR: null, RL: null, RR: null }
+  for (const item of sheetTires.value) {
+    const pos = item?.tire?.current_position
+    if (pos in map) map[pos] = item
+  }
+  return map
+})
+const hasMountedTires = computed(() => Object.values(mountedTires.value).some(Boolean))
+
 async function load() {
   const v = vehicle.value
   if (!v) return
-  if (prefs.isModuleEnabled(v.id, 'tires')) void loadTires(true)
-  const [r, o, c, health, residual, energy, fuel, share] = await Promise.all([
-    api.getReminders(v.id).catch(() => []),
-    isOwner.value ? api.getOwnership(v.id).catch(() => null) : Promise.resolve(null),
-    api.getTCO(v.id).catch(() => null),
-    vehicleStore.capabilities.charges ? api.getBatteryHealth(v.id).catch(() => null) : Promise.resolve(null),
-    api.getResidualValue(v.id, { km_share: 0.5, health_weight: 1 }).catch(() => null),
-    vehicleStore.capabilities.charges ? api.getEnergyStats(v.id).catch(() => null) : Promise.resolve(null),
-    !vehicleStore.capabilities.charges && vehicleStore.capabilities.refuels ? api.getFuelLogs(v.id).catch(() => null) : Promise.resolve(null),
-    isHybrid.value ? api.getHybridShare(v.id).catch(() => null) : Promise.resolve(null),
-  ])
-  if (v.id !== vehicle.value?.id) return
-  reminders.value = r
-  ownership.value = o
-  tco.value = c
-  const kwh100 = perUnit(energy?.summary?.consumption_kwh_100km)
+  const sheet = await api.getVehicleSheet(v.id, { includeTires: prefs.isModuleEnabled(v.id, 'tires') }).catch(() => null)
+  if (v.id !== vehicle.value?.id || !sheet) return
+  reminders.value = sheet.reminders ?? []
+  ownership.value = sheet.ownership ?? null
+  tco.value = sheet.tco ?? null
+  const kwh100 = perUnit(sheet.consumption_kwh_100km)
   consumption.value = typeof kwh100 === 'number' && kwh100 > 0 ? kwh100 : null
-  fuelFigures.value = fuelConsumptionFigures(fuel)
-  hybridShare.value = share
-  batteryPercent.value = typeof health?.health_percent === 'number' ? health.health_percent : null
-  resaleValue.value = typeof residual?.current_value === 'number' ? residual.current_value : null
+  fuelFigures.value = fuelConsumptionFigures(sheet.fuel_stats)
+  hybridShare.value = sheet.hybrid_share ?? null
+  batteryPercent.value = typeof sheet.battery_health_percent === 'number' ? sheet.battery_health_percent : null
+  resaleValue.value = typeof sheet.resale_value === 'number' ? sheet.resale_value : null
+  sheetTires.value = sheet.tires ?? []
 }
 onMounted(load)
-watch([() => vehicle.value?.id, resaleRefresh], load)
+watch([() => vehicle.value?.id, resaleRefresh, () => prefs.isModuleEnabled(vehicle.value?.id, 'tires')], load)
 useRefreshHandler(async () => {
   await vehicleStore.fetchVehicles()
   await load()
