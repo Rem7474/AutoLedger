@@ -16,26 +16,31 @@ const router = useRouter()
 const route = useRoute()
 const vehicleStore = useVehicleStore()
 
+// The sheet closes when the route changes, so the system Back guard is replaced by the navigation, not undone by it.
 watch(() => route.fullPath, () => (open.value = false))
 
 function selectAll() {
-  open.value = false
+  if (props.scope === 'all') {
+    open.value = false
+    return
+  }
   void router.push({ path: '/', query: { scope: ALL_VEHICLES } })
 }
 
 function selectVehicle(id: string) {
-  open.value = false
   vehicleStore.setActiveVehicle(id)
-  if (props.scope === 'all') void router.replace({ path: '/' })
+  if (props.scope === 'all') {
+    void router.replace({ path: '/' })
+  } else {
+    open.value = false
+  }
 }
 
 function manageVehicles() {
-  open.value = false
   void router.push('/vehicles')
 }
 
 function addVehicle() {
-  open.value = false
   void router.push({ path: '/vehicles', query: { add: '1' } })
 }
 </script>
