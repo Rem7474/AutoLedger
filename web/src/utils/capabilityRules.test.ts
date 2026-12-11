@@ -30,7 +30,7 @@ describe('capability rules', () => {
   const root = join(__dirname, '..')
   const scanned = ['components', 'views', 'composables', 'stores', 'utils']
     .flatMap((dir) => sources(join(root, dir)))
-    .map((file) => relative(root, file))
+    .map((file) => relative(root, file).replace(/\\/g, '/'))
   const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
 
   it('reads no powertrain or connection test outside the closed list', () => {
