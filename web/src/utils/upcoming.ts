@@ -59,7 +59,7 @@ export function upcomingItems(reminders: MaintenanceReminder[], tires: TireSetSu
     items.push({ key: 'lease', kind: 'lease', tone: lease.remainingMonths <= LEASE_SOON_MONTHS ? 'soon' : 'plain', to: '/vehicle', leaseEnd: lease.endDate, months: lease.remainingMonths })
   }
   if ((extras.carpoolOwed ?? 0) >= 0.005) {
-    items.push({ key: 'carpool', kind: 'carpool', tone: 'plain', to: '/carpools', amount: extras.carpoolOwed! })
+    items.push({ key: 'carpool', kind: 'carpool', tone: 'plain', to: '/drives?tab=CARPOOLS', amount: extras.carpoolOwed! })
   }
   const undated = undatedReminders(reminders)
   if (undated.length) {

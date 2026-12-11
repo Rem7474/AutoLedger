@@ -219,7 +219,7 @@ onBeforeUnmount(() => {
         </h3>
         <p class="mt-0.5 text-xs text-slate-400">{{ $t('dashboard.energyEfficiencyPanel.whatTheCarUsesAnd') }}</p>
       </div>
-      <router-link v-if="showLink && !summary" to="/energy" class="tap-text text-xs font-semibold text-slate-100 underline">
+      <router-link v-if="showLink && !summary" to="/consumption" class="tap-text text-xs font-semibold text-slate-100 underline">
         {{ $t('dashboard.energyEfficiencyPanel.seeEnergy') }}
       </router-link>
       <span v-if="summary" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-300">
@@ -310,7 +310,7 @@ onBeforeUnmount(() => {
       <EnergyBatterySection v-if="basis?.battery !== 'unavailable'" :stats="stats" :grafana-url="grafanaUrl" />
     </template>
 
-    <router-link v-if="summary" to="/energy" class="tap-text inline-block text-xs font-semibold text-slate-100 underline">
+    <router-link v-if="summary" to="/consumption" class="tap-text inline-block text-xs font-semibold text-slate-100 underline">
       {{ $t('dashboard.energyEfficiencyPanel.seeEnergy') }}
     </router-link>
   </component>

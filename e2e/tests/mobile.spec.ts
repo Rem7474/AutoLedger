@@ -317,7 +317,7 @@ test('the vehicle sheet lists the screens of the vehicle, each opens and Back re
   await expect(bar.getByRole('link', { name: 'Vehicle' })).toHaveAttribute('aria-current', 'page')
   // Carpooling is a segment of the trips page, no longer a line of the sheet
   await expect(main.getByRole('link', { name: 'Carpooling' })).toHaveCount(0)
-  await page.goto('/carpools?open=none')
+  await page.goto('/drives?tab=CARPOOLS&open=none')
   await expect(page).toHaveURL(/\/drives\?tab=CARPOOLS/)
   await expect(page.getByRole('tab', { name: 'Carpools' })).toHaveAttribute('aria-selected', 'true')
   await expect(bar.getByRole('link', { name: 'Drives' })).toHaveAttribute('aria-current', 'page')
@@ -1234,22 +1234,16 @@ test('the month detail is titled by its month alone and a swipe moves between mo
   await expect(title).toHaveText(last)
 })
 
-test('the old addresses of the lists land on the costs page, and the tool pages keep their tabs', async ({ page }) => {
-  await useVehicle(page, ev.id, '/expenses?tab=TOLLS')
+test('the canonical costs and tool pages keep their filters and tabs', async ({ page }) => {
+  await useVehicle(page, ev.id, '/costs?theme=tolls')
   await expect(page).toHaveURL(/\/costs\?theme=tolls/)
   await expect(page.getByTestId('costs-filter-tolls')).toHaveAttribute('aria-pressed', 'true')
-
-  await page.goto('/maintenance')
-  await expect(page).toHaveURL(/\/costs\?theme=maintenance/)
 
   await page.goto('/maintenance?tab=REMINDERS')
   await expect(page).toHaveURL(/\/maintenance\?tab=REMINDERS$/)
   await expect(page.getByRole('heading', { name: 'Reminders' })).toBeVisible()
 
-  await page.goto('/energy')
-  await expect(page).toHaveURL(/\/costs\?theme=energy/)
-
-  await page.goto('/energy?tab=CHARGES')
+  await page.goto('/consumption?tab=CHARGES')
   await expect(page).toHaveURL(/\/consumption\?tab=CHARGES/)
   await page.getByTestId('charges-list-link').click()
   await expect(page).toHaveURL(/\/costs\?theme=energy/)

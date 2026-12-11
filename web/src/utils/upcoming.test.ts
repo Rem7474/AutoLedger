@@ -57,7 +57,7 @@ describe('upcoming extras', () => {
 
   it('lists what the passengers still owe, and nothing once it is settled', () => {
     const [item] = upcomingItems([], null, { carpoolOwed: 24.5 })
-    expect([item.kind, item.amount, item.to, item.tone]).toEqual(['carpool', 24.5, '/carpools', 'plain'])
+    expect([item.kind, item.amount, item.to, item.tone]).toEqual(['carpool', 24.5, '/drives?tab=CARPOOLS', 'plain'])
     expect(upcomingItems([], null, { carpoolOwed: 0 })).toEqual([])
     expect(upcomingItems([], null, { carpoolOwed: null })).toEqual([])
   })
