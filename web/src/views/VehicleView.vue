@@ -7,8 +7,6 @@ import SheetRow from '@/components/SheetRow.vue'
 import BatteryHealthCard from '@/components/dashboard/BatteryHealthCard.vue'
 import ResaleValueCard from '@/components/dashboard/ResaleValueCard.vue'
 import HybridShareCard from '@/components/vehicle/HybridShareCard.vue'
-import ModalShell from '@/components/ModalShell.vue'
-import TariffPlansPanel from '@/components/tariffs/TariffPlansPanel.vue'
 import LeaseContractCard from '@/components/dashboard/LeaseContractCard.vue'
 import TcoDetailsList from '@/components/dashboard/TcoDetailsList.vue'
 import VehicleFormModal from '@/components/vehicles/VehicleFormModal.vue'
@@ -129,7 +127,6 @@ const shown = computed(() => {
 })
 const shows = (entry: VehicleSheetEntry) => shown.value.has(entry)
 
-const showTariffs = ref(false)
 const showEdit = ref(false)
 const showOwnership = ref(false)
 const showMembers = ref(false)
@@ -184,7 +181,7 @@ async function onSaved() {
       <section aria-labelledby="vehicle-group-settings" class="space-y-2 lg:col-span-2">
         <h2 id="vehicle-group-settings" class="px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">{{ $t('vehicles.vehicleView.groups.settings') }}</h2>
         <div class="grid items-start gap-2 lg:grid-cols-2">
-          <VehicleTile v-if="shows('homeCharging')" :icon="Zap" :title="$t('vehicles.vehicleView.homeCharging')" :detail="$t('vehicles.vehicleView.homeChargingHint')" @click="showTariffs = true" />
+          <VehicleTile v-if="shows('homeCharging')" :icon="Zap" :title="$t('vehicles.vehicleView.homeCharging')" :detail="$t('vehicles.vehicleView.homeChargingHint')" to="/consumption?tab=TARIFFS" />
           <VehicleTile v-if="shows('dataSources')" :icon="Plug" :title="$t('vehicles.vehicleView.dataSources')" @click="showSources = true" />
           <VehicleTile v-if="shows('sharing')" :icon="Users" :title="$t('vehicles.vehicleView.sharing')" @click="showMembers = true" />
           <VehicleTile v-if="shows('edit')" :icon="Pencil" :title="$t('vehicles.vehicleView.edit')" @click="showEdit = true" />
@@ -193,9 +190,6 @@ async function onSaved() {
       </section>
     </div>
 
-    <ModalShell v-model:open="showTariffs" :title="$t('tariffs.editor.title')" :icon="Zap" size="lg">
-      <TariffPlansPanel />
-    </ModalShell>
     <VehicleFormModal v-model:open="showEdit" :editing="vehicle" @saved="onSaved" />
     <OwnershipWizardModal v-model:open="showOwnership" :vehicle="vehicle" :ownership="ownership" @saved="(o: any) => { ownership = o; vehicleStore.lastSyncTimestamp = Date.now() }" @deleted="() => { ownership = null; vehicleStore.lastSyncTimestamp = Date.now() }" />
     <VehicleMembersModal v-model:open="showMembers" :vehicle="vehicle" />

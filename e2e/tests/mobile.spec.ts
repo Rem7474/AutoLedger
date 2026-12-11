@@ -269,17 +269,17 @@ test('the consumption is a tile of the vehicle sheet that opens the consumption 
 
 test('the tariff plans are a row of the vehicle sheet for a vehicle that charges, no longer on the account page', async ({ page, request }) => {
   await useVehicle(page, ev.id, '/vehicle')
-  await page.getByRole('main').getByRole('button', { name: /Home charging/ }).click()
-  const sheet = page.getByRole('dialog', { name: 'Electricity tariff plans' })
-  await expect(sheet.getByRole('button', { name: 'New plan' })).toBeVisible()
+  await page.getByRole('main').getByRole('link', { name: /Home charging/ }).click()
+  await expect(page).toHaveURL(/\/consumption\?tab=TARIFFS/)
+  await expect(page.getByRole('main').getByRole('button', { name: 'New plan' })).toBeVisible()
   await page.goBack()
-  await expect(sheet).toHaveCount(0)
+  await expect(page).toHaveURL(/\/vehicle$/)
   await page.goto('/account')
   await expect(page.getByRole('main').getByText('Electricity tariff plans')).toHaveCount(0)
   const ice = (await vehicles(request)).find((v) => v.powertrain === 'ICE')
   if (ice) {
     await useVehicle(page, ice.id, '/vehicle')
-    await expect(page.getByRole('main').getByRole('button', { name: /Home charging/ })).toHaveCount(0)
+    await expect(page.getByRole('main').getByRole('link', { name: /Home charging/ })).toHaveCount(0)
   }
 })
 
@@ -292,12 +292,12 @@ test('the vehicle sheet is split in three labelled groups, the comparison simula
   await expect(follow.getByRole('link', { name: 'Tires' })).toBeVisible()
   await expect(ownership.getByRole('link', { name: 'Comparison' })).toHaveAttribute('href', '/comparison')
   await expect(follow.getByRole('link', { name: 'Comparison' })).toHaveCount(0)
-  await expect(settings.getByRole('button', { name: /Home charging/ })).toBeVisible()
+  await expect(settings.getByRole('link', { name: /Home charging/ })).toBeVisible()
   const ice = (await vehicles(request)).find((v) => v.powertrain === 'ICE')
   if (ice) {
     await useVehicle(page, ice.id, '/vehicle')
     await expect(main.getByRole('region', { name: 'Ownership' }).getByRole('button', { name: /Battery health/ })).toHaveCount(0)
-    await expect(main.getByRole('region', { name: 'Settings' }).getByRole('button', { name: /Home charging/ })).toHaveCount(0)
+    await expect(main.getByRole('region', { name: 'Settings' }).getByRole('link', { name: /Home charging/ })).toHaveCount(0)
   }
 })
 

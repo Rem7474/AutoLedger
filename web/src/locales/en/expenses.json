@@ -32,7 +32,11 @@
     "efficiency": "Efficiency",
     "estimate": "Estimate",
     "consumptionTitle": "Consumption",
-    "consumptionSubtitle": "How the vehicle uses energy, fill-ups and charges to complete",
+    "consumptionSubtitle": "How the vehicle uses energy, fill-ups, charges, tariffs and places",
+    "tariffsAndPlaces": "Tariffs & places",
+    "chargingPlacesTitle": "Charging places",
+    "chargingPlacesHint": "Group your charging sessions by location (home, work, public)",
+    "manageChargingPlaces": "Manage places",
     "fixedCosts": "Fixed costs",
     "fillUps": "Fill-ups",
     "chargesDeleted": "{count} charges deleted"

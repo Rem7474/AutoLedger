@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ChartColumn, List, Wallet } from '@/icons'
+import { ChartColumn, ChevronRight, List, Wallet } from '@/icons'
 import PageHeader from '@/components/PageHeader.vue'
 import TabBar, { type TabItem } from '@/components/TabBar.vue'
 import PeriodBar from '@/components/period/PeriodBar.vue'
@@ -285,18 +285,42 @@ const chipClass = (key: CostFilterKey) => {
           <TagBreakdown v-if="prefs.proPersoEnabled" :tco="tco" />
         </template>
       </template>
-      <ChargingInsights
-        v-else
-        :vehicle-id="vehicleStore.activeVehicle.id"
-        :currency="currency"
-        :has-charges="(summary?.count ?? 0) > 0"
-        :sync-key="insightsKey"
-        :with-period="false"
-        @manage-places="showPlaces = true"
-      />
+      <template v-else>
+        <ChargingInsights
+          :vehicle-id="vehicleStore.activeVehicle.id"
+          :currency="currency"
+          :has-charges="(summary?.count ?? 0) > 0"
+          :sync-key="insightsKey"
+          :with-period="false"
+          @manage-places="showPlaces = true"
+        />
+        <router-link
+          to="/consumption"
+          class="card flex items-center justify-between gap-3 px-4 py-3"
+          data-testid="costs-energy-hub-link"
+        >
+          <span class="min-w-0">
+            <span class="block text-sm font-semibold text-white">{{ $t('costs.energyHub.title') }}</span>
+            <span class="block text-xs text-slate-400">{{ $t('costs.energyHub.hint') }}</span>
+          </span>
+          <ChevronRight class="size-5 shrink-0 text-slate-400" aria-hidden="true" />
+        </router-link>
+      </template>
     </template>
 
     <template v-else>
+      <router-link
+        v-if="filter === 'energy'"
+        to="/consumption"
+        class="card flex items-center justify-between gap-3 px-4 py-3"
+        data-testid="costs-energy-hub-link"
+      >
+        <span class="min-w-0">
+          <span class="block text-sm font-semibold text-white">{{ $t('costs.energyHub.title') }}</span>
+          <span class="block text-xs text-slate-400">{{ $t('costs.energyHub.hint') }}</span>
+        </span>
+        <ChevronRight class="size-5 shrink-0 text-slate-400" aria-hidden="true" />
+      </router-link>
       <TollInvoicesCard
         v-if="filter === 'tolls'"
         :vehicle-id="vehicleStore.activeVehicle.id"

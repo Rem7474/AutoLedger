@@ -32,7 +32,11 @@
     "efficiency": "Efficacité",
     "estimate": "Estimation",
     "consumptionTitle": "Consommation",
-    "consumptionSubtitle": "Comment le véhicule utilise l'énergie, pleins et recharges à compléter",
+    "consumptionSubtitle": "Comment le véhicule utilise l'énergie, pleins, recharges, tarifs et lieux",
+    "tariffsAndPlaces": "Tarifs et lieux",
+    "chargingPlacesTitle": "Lieux de recharge",
+    "chargingPlacesHint": "Regroupez vos recharges par lieu (domicile, travail, public)",
+    "manageChargingPlaces": "Gérer les lieux",
     "fixedCosts": "Frais fixes",
     "fillUps": "Pleins",
     "chargesDeleted": "{count} recharges supprimées"

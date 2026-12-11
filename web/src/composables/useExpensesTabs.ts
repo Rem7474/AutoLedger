@@ -3,9 +3,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { t } from '@/i18n'
 import { useVehicleStore } from '@/stores/vehicle'
 import type { TabItem } from '@/components/TabBar.vue'
-import { Receipt, Fuel, Wrench, Zap, Activity, Gauge, Calculator, Paperclip, Bell } from '@/icons'
+import { Receipt, Fuel, Wrench, Zap, Activity, Gauge, Calculator, Paperclip, Bell, SlidersHorizontal } from '@/icons'
 
-export type ExpensesTab = 'REMINDERS' | 'CHARGES' | 'FUEL' | 'DOCUMENTS' | 'EFFICIENCY' | 'ESTIMATE'
+export type ExpensesTab = 'REMINDERS' | 'CHARGES' | 'FUEL' | 'DOCUMENTS' | 'EFFICIENCY' | 'ESTIMATE' | 'TARIFFS'
 
 // One view, three entries, the tools next to the lists of the Costs page: /expenses (receipts), /maintenance
 // (reminders) and /consumption (efficiency, estimate, fill-ups, charges to complete). Owns the section, the tab list and
@@ -22,7 +22,7 @@ export function useExpensesTabs() {
   // The page opens on how the vehicle consumes; the charges to complete come last.
   function consumptionTabs(): ExpensesTab[] {
     if (!vehicleStore.capabilities.charges) return ['FUEL']
-    return vehicleStore.capabilities.refuels ? ['EFFICIENCY', 'FUEL', 'CHARGES'] : ['EFFICIENCY', 'ESTIMATE', 'CHARGES']
+    return vehicleStore.capabilities.refuels ? ['EFFICIENCY', 'FUEL', 'CHARGES', 'TARIFFS'] : ['EFFICIENCY', 'ESTIMATE', 'CHARGES', 'TARIFFS']
   }
   const sectionTabs = computed<ExpensesTab[]>(() => {
     if (isMaintenanceSection.value) return ['REMINDERS']
@@ -65,7 +65,8 @@ export function useExpensesTabs() {
       const charges: TabItem = { key: 'CHARGES', label: t('expenses.expensesView.charges'), icon: Zap }
       const efficiency: TabItem = { key: 'EFFICIENCY', label: t('expenses.expensesView.efficiency'), icon: Gauge }
       const second: TabItem = vehicleStore.capabilities.refuels ? fuel : { key: 'ESTIMATE', label: t('expenses.expensesView.estimate'), icon: Calculator }
-      return [efficiency, second, charges]
+      const tariffs: TabItem = { key: 'TARIFFS', label: t('expenses.expensesView.tariffsAndPlaces'), icon: SlidersHorizontal }
+      return [efficiency, second, charges, tariffs]
     }
     return [
       { key: 'DOCUMENTS', label: t('expenses.expensesView.receipts'), icon: Paperclip },
