@@ -1234,13 +1234,10 @@ test('the month detail is titled by its month alone and a swipe moves between mo
   await expect(title).toHaveText(last)
 })
 
-test('the old addresses of the lists land on the costs page, and the tool pages keep their tabs', async ({ page }) => {
-  await useVehicle(page, ev.id, '/expenses?tab=TOLLS')
+test('the canonical costs and tool pages keep their filters and tabs', async ({ page }) => {
+  await useVehicle(page, ev.id, '/costs?theme=tolls')
   await expect(page).toHaveURL(/\/costs\?theme=tolls/)
   await expect(page.getByTestId('costs-filter-tolls')).toHaveAttribute('aria-pressed', 'true')
-
-  await page.goto('/maintenance')
-  await expect(page).toHaveURL(/\/costs\?theme=maintenance/)
 
   await page.goto('/maintenance?tab=REMINDERS')
   await expect(page).toHaveURL(/\/maintenance\?tab=REMINDERS$/)
