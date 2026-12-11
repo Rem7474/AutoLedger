@@ -14,7 +14,7 @@ function sources(dir: string): string[] {
 
 describe('icon rules', () => {
   const root = join(__dirname, '..')
-  const files = sources(root).map((file) => relative(root, file))
+  const files = sources(root).map((file) => relative(root, file).replace(/\\/g, '/'))
   const importing = (pattern: RegExp, allowed: (rel: string) => boolean) =>
     files.filter((rel) => !allowed(rel) && pattern.test(readFileSync(join(root, rel), 'utf8')))
 

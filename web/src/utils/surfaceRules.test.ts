@@ -41,13 +41,13 @@ function sources(dir: string): string[] {
 describe('surface rules', () => {
   it('writes an inset as slate-800, not as an outlined translucent slate-950 well', () => {
     const root = join(__dirname, '..')
-    const found = sources(root).filter((file) => outlinedWells(readFileSync(file, 'utf8')) > 0).map((file) => relative(root, file))
+    const found = sources(root).filter((file) => outlinedWells(readFileSync(file, 'utf8')) > 0).map((file) => relative(root, file).replace(/\\/g, '/'))
     expect(found).toEqual([])
   })
 
   it('writes a card as .card, not as its three utilities', () => {
     const root = join(__dirname, '..')
-    const found = sources(root).filter((file) => handWrittenCards(readFileSync(file, 'utf8')) > 0).map((file) => relative(root, file))
+    const found = sources(root).filter((file) => handWrittenCards(readFileSync(file, 'utf8')) > 0).map((file) => relative(root, file).replace(/\\/g, '/'))
     expect(found).toEqual([])
   })
 })
