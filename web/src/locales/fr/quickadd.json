@@ -83,8 +83,7 @@
     "saveReading": "Enregistrer le relevé",
     "notesPlaceholder": "Note optionnelle",
     "message": "Relevé de {distance}",
-    "saveFailed": "Impossible d'enregistrer le relevé odomètre.",
-    "offlineUnavailable": "Les relevés odomètre nécessitent une connexion réseau."
+    "saveFailed": "Impossible d'enregistrer le relevé odomètre."
   },
   "quickFormShell": {
     "saving": "Enregistrement…"

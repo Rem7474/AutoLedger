@@ -108,7 +108,7 @@ async function submit() {
 
     <label class="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-800 px-4 text-sm font-semibold text-white">
       {{ $t('quickadd.quickFuelForm.fullTank') }}
-      <input v-model="form.fullTank" type="checkbox" class="h-6 w-6 accent-rose-500" />
+      <input v-model="form.fullTank" type="checkbox" class="select-box" />
     </label>
 
     <QuickDateLine id="qf-date" v-model="form.date" />

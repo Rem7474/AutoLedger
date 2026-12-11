@@ -25,11 +25,14 @@ const rows = computed(() =>
 
 <template>
   <div :class="{ 'card p-5 shadow-sm': !bare }">
-    <div class="flex items-center justify-between gap-2 mb-4">
-      <h3 class="min-w-0 text-sm font-bold text-white">
-        {{ $t(mode === 'full' ? 'dashboard.costBreakdownDonut.fullCostBreakdown' : 'dashboard.donut.cashTitle') }}
-        <GlossaryTip :term="mode === 'full' ? 'donutFull' : 'donutCash'" />
-      </h3>
+    <div class="flex items-start justify-between gap-2 mb-4">
+      <div class="min-w-0">
+        <h3 class="text-sm font-bold text-white">
+          {{ $t(mode === 'full' ? 'dashboard.costBreakdownDonut.fullCostBreakdown' : 'dashboard.donut.cashTitle') }}
+          <GlossaryTip :term="mode === 'full' ? 'donutFull' : 'donutCash'" />
+        </h3>
+        <p class="mt-0.5 text-xs text-slate-400">{{ $t('dashboard.costBreakdownDonut.sincePurchase') }}</p>
+      </div>
       <SegmentedControl
         v-model="mode"
         class="shrink-0 whitespace-nowrap"

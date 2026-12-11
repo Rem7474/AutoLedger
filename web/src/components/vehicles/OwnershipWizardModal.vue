@@ -402,15 +402,15 @@ async function deleteOwnershipAction() {
           <div class="text-xs font-semibold text-slate-300">{{ $t('vehicles.ownershipWizardModal.servicesIncludedInTheContract') }}</div>
           <div class="flex flex-wrap gap-x-6 gap-y-2">
             <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-300 hover:text-white">
-              <input id="own-incl-maintenance" v-model="ownershipForm.lease_includes_maintenance" type="checkbox" class="rounded border-slate-700 bg-slate-800 text-sky-500 focus:ring-0" />
+              <input id="own-incl-maintenance" v-model="ownershipForm.lease_includes_maintenance" type="checkbox" class="select-box" />
               <span>{{ $t('vehicles.ownershipWizardModal.maintenanceIncluded') }}</span>
             </label>
             <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-300 hover:text-white">
-              <input id="own-incl-insurance" v-model="ownershipForm.lease_includes_insurance" type="checkbox" class="rounded border-slate-700 bg-slate-800 text-sky-500 focus:ring-0" />
+              <input id="own-incl-insurance" v-model="ownershipForm.lease_includes_insurance" type="checkbox" class="select-box" />
               <span>{{ $t('vehicles.ownershipWizardModal.insuranceIncluded') }}</span>
             </label>
             <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-300 hover:text-white">
-              <input id="own-incl-tires" v-model="ownershipForm.lease_includes_tires" type="checkbox" class="rounded border-slate-700 bg-slate-800 text-sky-500 focus:ring-0" />
+              <input id="own-incl-tires" v-model="ownershipForm.lease_includes_tires" type="checkbox" class="select-box" />
               <span>{{ $t('vehicles.ownershipWizardModal.tiresIncluded') }}</span>
             </label>
           </div>
