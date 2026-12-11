@@ -3,6 +3,7 @@ import { watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Car, Check, Garage, Plus, Users } from '@/icons'
 import ModalShell from '@/components/ModalShell.vue'
+import { releaseBackEntry } from '@/composables/useEscapeToClose'
 import { useVehicleStore } from '@/stores/vehicle'
 import { formatDistance } from '@/units'
 import { ALL_VEHICLES, type VehicleScope } from '@/utils/vehicleScope'
@@ -16,8 +17,12 @@ const router = useRouter()
 const route = useRoute()
 const vehicleStore = useVehicleStore()
 
-// The sheet closes when the route changes, so the system Back guard is replaced by the navigation, not undone by it.
-watch(() => route.fullPath, () => (open.value = false))
+// The sheet closes when the route changes, releasing the held Back entry first so query-only changes (`/?scope=all`) are not undone by history.back().
+watch(() => route.fullPath, () => {
+  if (!open.value) return
+  releaseBackEntry()
+  open.value = false
+})
 
 function selectAll() {
   if (props.scope === 'all') {
