@@ -41,7 +41,7 @@ const money = (n: number) => `${n.toLocaleString()} ${cur.value}`
 
     <p v-if="canTrack" class="text-xs text-slate-400">
       {{ $t('comparison.emptyState.dataHint') }}
-      <router-link to="/energy" class="underline">{{ $t('comparison.emptyState.energyLink') }}</router-link> ·
+      <router-link to="/consumption" class="underline">{{ $t('comparison.emptyState.energyLink') }}</router-link> ·
       <router-link to="/odometer" class="underline">{{ $t('comparison.emptyState.odometerLink') }}</router-link>
     </p>
 

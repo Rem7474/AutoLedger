@@ -166,8 +166,8 @@ test('quick-add records a fill-up on a combustion vehicle', async ({ page }) => 
   await expect(toast(page)).toContainText('72')
 })
 
-test('consumption tabs follow the powertrain and the legacy fuel URL redirects', async ({ page }) => {
-  await useVehicle(page, ice.id, '/manual?tab=FUEL')
+test('consumption tabs follow the powertrain', async ({ page }) => {
+  await useVehicle(page, ice.id, '/consumption?tab=FUEL')
   await expect(page).toHaveURL(/\/consumption\?tab=FUEL/)
   await expect(page.getByRole('button', { name: 'New fill-up' })).toBeVisible()
   await expect(page.getByRole('tab', { name: 'Charges' })).toHaveCount(0)
@@ -336,7 +336,7 @@ test('the old fleet address lands on the home page with every vehicle, one line 
     const now = new Date().toISOString()
     const charge = await request.post(`/api/vehicles/${pound.id}/charges`, { headers, data: { date: now, kwh_added: 10, cost: 2, currency: 'GBP' } })
     expect(charge.ok()).toBeTruthy()
-    await useVehicle(page, ev.id, '/fleet')
+    await useVehicle(page, ev.id, '/?scope=all')
     await expect(page).toHaveURL(/\/\?scope=all$/)
     await expect(page.getByRole('heading', { name: 'All vehicles' })).toBeVisible()
     const totals = page.getByTestId('fleet-currency-total')

@@ -317,7 +317,7 @@ test('the vehicle sheet lists the screens of the vehicle, each opens and Back re
   await expect(bar.getByRole('link', { name: 'Vehicle' })).toHaveAttribute('aria-current', 'page')
   // Carpooling is a segment of the trips page, no longer a line of the sheet
   await expect(main.getByRole('link', { name: 'Carpooling' })).toHaveCount(0)
-  await page.goto('/carpools?open=none')
+  await page.goto('/drives?tab=CARPOOLS&open=none')
   await expect(page).toHaveURL(/\/drives\?tab=CARPOOLS/)
   await expect(page.getByRole('tab', { name: 'Carpools' })).toHaveAttribute('aria-selected', 'true')
   await expect(bar.getByRole('link', { name: 'Drives' })).toHaveAttribute('aria-current', 'page')
@@ -1246,10 +1246,7 @@ test('the old addresses of the lists land on the costs page, and the tool pages 
   await expect(page).toHaveURL(/\/maintenance\?tab=REMINDERS$/)
   await expect(page.getByRole('heading', { name: 'Reminders' })).toBeVisible()
 
-  await page.goto('/energy')
-  await expect(page).toHaveURL(/\/costs\?theme=energy/)
-
-  await page.goto('/energy?tab=CHARGES')
+  await page.goto('/consumption?tab=CHARGES')
   await expect(page).toHaveURL(/\/consumption\?tab=CHARGES/)
   await page.getByTestId('charges-list-link').click()
   await expect(page).toHaveURL(/\/costs\?theme=energy/)

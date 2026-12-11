@@ -58,7 +58,7 @@ const leadingIcon = computed(() => driveGlyph(props.d, !!carpoolSummary.value, p
 // One carpool opens it directly; several open the drive's cost breakdown, which lists them
 function openCarpool() {
   const refs = props.d.carpools || []
-  if (refs.length === 1) router.push({ path: '/carpools', query: { open: refs[0].id } })
+  if (refs.length === 1) router.push({ path: '/drives', query: { tab: 'CARPOOLS', open: refs[0].id } })
   else emit('open', props.d)
 }
 // The drive waits for its toll: two taps, enter it or confirm there is none

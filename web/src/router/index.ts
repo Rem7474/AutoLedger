@@ -5,7 +5,6 @@ import { installViewTransitions } from '@/utils/viewTransition'
 import { backEntryHeld, releaseBackEntry } from '@/composables/useEscapeToClose'
 import { replaceOverHeldEntry } from '@/utils/backEntryNavigation'
 import { installScrollMemory } from '@/utils/scrollMemory'
-import { energyRedirect, listRedirect } from '@/utils/listRedirects'
 import { useVehicleStore } from '@/stores/vehicle'
 import { capabilityRedirect } from '@/utils/capabilityRoutes'
 import { resolveQueryVehicleId } from '@/utils/vehicleQuery'
@@ -32,62 +31,22 @@ const router = createRouter({
       component: () => import('@/views/OAuthAuthorizeView.vue'),
       meta: { requiresAuth: true, resumeAfterLogin: true, bare: true },
     },
-    // Former address of the household fleet page: it is the home page with every vehicle
-    { path: '/fleet', redirect: { path: '/', query: { scope: 'all' } } },
     authRoute('/drives', 'drives', () => import('@/views/DrivesView.vue'), true),
-    // Former address of the carpools: a segment of the trips page
-    { path: '/carpools', redirect: (to) => ({ path: '/drives', query: { ...to.query, tab: 'CARPOOLS' } }) },
     authRoute('/odometer', 'odometer', () => import('@/views/ManualTrackingView.vue'), true),
-    {
-      // Former address of the odometer page; the energy estimate and the fill-ups moved to the consumption page
-      path: '/manual',
-      redirect: (to) => {
-        const tab = String(to.query.tab ?? '').toUpperCase()
-        if (tab === 'ENERGY') return { path: '/consumption', query: { tab: 'ESTIMATE' } }
-        if (tab === 'FUEL') return { path: '/consumption', query: { tab: 'FUEL' } }
-        return { path: '/odometer' }
-      },
-    },
     authRoute('/comparison', 'comparison', () => import('@/views/ComparisonView.vue'), true),
     authRoute('/tires', 'tires', () => import('@/views/TiresView.vue'), true),
-    {
-      path: '/expenses',
-      name: 'expenses',
-      component: () => import('@/views/ExpensesView.vue'),
-      meta: { requiresAuth: true, needsVehicle: true },
-      // Maintenance and reminders moved to their own menu entry
-      beforeEnter: (to) => {
-        const tab = String(to.query.tab ?? '').toUpperCase()
-        if (tab === 'MAINTENANCE' || tab === 'REMINDERS') return { name: 'maintenance', query: to.query, replace: true }
-        if (tab === 'CHARGES') return { name: 'consumption', query: to.query, replace: true }
-        const list = listRedirect('expenses', to.query.tab)
-        if (list) return { ...list, replace: true }
-      },
-    },
+    authRoute('/expenses', 'expenses', () => import('@/views/ExpensesView.vue'), true),
     {
       path: '/maintenance',
       name: 'maintenance',
       component: () => import('@/views/ExpensesView.vue'),
       meta: { requiresAuth: true, needsVehicle: true, section: 'maintenance' },
-      beforeEnter: (to) => {
-        const tab = String(to.query.tab ?? '').toUpperCase()
-        if (['TOLLS', 'DOCUMENTS'].includes(tab)) return { name: 'expenses', query: to.query, replace: true }
-        if (['CHARGES', 'EFFICIENCY', 'ESTIMATE', 'FUEL'].includes(tab)) return { name: 'consumption', query: to.query, replace: true }
-        // The maintenance list is read on the Costs page; `add` (the quick entry) goes with it
-        const list = listRedirect('maintenance', to.query.tab)
-        if (list) return { ...list, query: { ...list.query, ...(to.query.add ? { add: to.query.add } : {}) }, replace: true }
-      },
     },
     {
       path: '/consumption',
       name: 'consumption',
       component: () => import('@/views/ExpensesView.vue'),
       meta: { requiresAuth: true, needsVehicle: true, section: 'consumption' },
-    },
-    // Former address of the energy page: its tools moved to the consumption page, its lists to the Costs page
-    {
-      path: '/energy',
-      redirect: (to) => energyRedirect(to.query),
     },
     authRoute('/costs', 'costs', () => import('@/views/CostsView.vue'), true),
     authRoute('/vehicle', 'vehicle', () => import('@/views/VehicleView.vue'), true),
