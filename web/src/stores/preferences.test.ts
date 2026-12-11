@@ -44,4 +44,22 @@ describe('preferences store', () => {
     prefs.setProPersoEnabled(false)
     expect(prefs.proPersoEnabled).toBe(false)
   })
+
+  it('toggles optional modules per vehicle and persists across reloads', async () => {
+    const storage = fakeStorage()
+    vi.stubGlobal('localStorage', storage)
+    const { usePreferencesStore } = await import('./preferences')
+    const prefs = usePreferencesStore()
+    expect(prefs.isModuleEnabled('v1', 'tires')).toBe(true)
+    prefs.setModuleEnabled('v1', 'tires', false)
+    expect(prefs.isModuleEnabled('v1', 'tires')).toBe(false)
+    expect(prefs.isModuleEnabled('v2', 'tires')).toBe(true)
+
+    setActivePinia(createPinia())
+    vi.resetModules()
+    const reloaded = await import('./preferences')
+    expect(reloaded.usePreferencesStore().disabledModulesFor('v1')).toEqual(['tires'])
+    reloaded.usePreferencesStore().setModuleEnabled('v1', 'tires', true)
+    expect(reloaded.usePreferencesStore().disabledModulesFor('v1')).toEqual([])
+  })
 })

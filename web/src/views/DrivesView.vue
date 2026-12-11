@@ -403,8 +403,10 @@ function openTollEntry(d: any) {
 const viewTabs = computed<TabItem[]>(() => [
   { key: 'DRIVES', label: t('drives.drivesView.drives'), icon: List },
   { key: 'TRIPS', label: t('drives.drivesView.trips'), icon: Layers },
-  // Carpooling applies to any vehicle that has drives
-  ...(vehicleStore.capabilities.drives ? [{ key: 'CARPOOLS', label: t('drives.drivesView.carpools'), icon: Users }] : []),
+  // Carpooling applies to any vehicle that has drives, unless disabled in optional modules
+  ...(vehicleStore.capabilities.drives && prefs.isModuleEnabled(vehicleId.value, 'carpools')
+    ? [{ key: 'CARPOOLS', label: t('drives.drivesView.carpools'), icon: Users }]
+    : []),
 ])
 
 function switchView(mode: DrivesTab) {

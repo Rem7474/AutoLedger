@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeDestination, activeSidebarEntry, GARAGE_DESTINATION, NAV_DESTINATIONS, navDestinations } from './navigation'
+import { activeDestination, activeSidebarEntry, GARAGE_DESTINATION, NAV_DESTINATIONS, navDestinations, vehicleSidebarShortcuts } from './navigation'
 
 describe('navDestinations', () => {
   it('has four destinations, the second one the trips of a vehicle that has some and the consumption of one that has none', () => {
@@ -45,5 +45,30 @@ describe('activeSidebarEntry', () => {
     expect(activeSidebarEntry(d, 'vehicles')).toBe('vehicles')
     expect(activeSidebarEntry(d, 'tires')).toBe('vehicle')
     expect(activeSidebarEntry(d, 'account')).toBeUndefined()
+  })
+})
+
+describe('vehicleSidebarShortcuts', () => {
+  it('lists maintenance, consumption, tires, and comparison for a connected EV', () => {
+    expect(vehicleSidebarShortcuts({ drives: true, charges: true, refuels: false }).map((s) => s.name)).toEqual([
+      'maintenance',
+      'consumption',
+      'tires',
+      'comparison',
+    ])
+  })
+
+  it('omits consumption when it is already a top-level destination (no drives)', () => {
+    expect(vehicleSidebarShortcuts({ drives: false, charges: false, refuels: true }).map((s) => s.name)).toEqual([
+      'maintenance',
+      'tires',
+      'comparison',
+    ])
+  })
+
+  it('omits disabled optional modules', () => {
+    expect(
+      vehicleSidebarShortcuts({ drives: true, charges: true, refuels: false, disabledModules: ['tires', 'comparison'] }).map((s) => s.name),
+    ).toEqual(['maintenance', 'consumption'])
   })
 })

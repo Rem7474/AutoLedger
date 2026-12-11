@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Bell, BatteryCharging, ClipboardList, Coins, Disc, FileText, Gauge, Pencil, Plug, Scale, TrendingDown, Users, Zap, Activity, Car } from '@/icons'
+import { Bell, BatteryCharging, ClipboardList, Coins, Disc, FileText, Gauge, Pencil, Plug, Scale, SlidersHorizontal, TrendingDown, Users, Zap, Activity, Car } from '@/icons'
 import { computed, onMounted, ref, watch } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 import VehicleTile from '@/components/vehicle/VehicleTile.vue'
@@ -14,6 +14,7 @@ import OwnershipWizardModal from '@/components/vehicles/OwnershipWizardModal.vue
 import VehicleMembersModal from '@/components/vehicles/VehicleMembersModal.vue'
 import VehicleDataSourcesModal from '@/components/vehicles/VehicleDataSourcesModal.vue'
 import { useVehicleStore } from '@/stores/vehicle'
+import { OPTIONAL_MODULES, usePreferencesStore } from '@/stores/preferences'
 import { api } from '@/services/api'
 import { t } from '@/i18n'
 import { formatDistance } from '@/units'
@@ -32,7 +33,13 @@ import { useRefreshHandler } from '@/composables/usePullToRefresh'
 // The sheet of the active vehicle: its odometer on top, then what is recorded about it, one line each. Each line opens
 // the screen that already exists at its own address, and the system Back comes back here.
 const vehicleStore = useVehicleStore()
+const prefs = usePreferencesStore()
 const vehicle = computed(() => vehicleStore.activeVehicle)
+const disabledModules = computed(() => prefs.disabledModulesFor(vehicle.value?.id))
+const modulesHint = computed(() => {
+  const count = disabledModules.value.length
+  return count > 0 ? t('vehicles.vehicleView.modulesDisabledCount', { count }, count) : t('vehicles.vehicleView.modulesAllActive')
+})
 const isOwner = computed(() => !vehicle.value?.role || vehicle.value.role === 'OWNER')
 
 const reminders = ref<any[]>([])
@@ -51,7 +58,7 @@ const { mountedTires, hasMountedTires, loadTires } = useTireList()
 async function load() {
   const v = vehicle.value
   if (!v) return
-  void loadTires(true)
+  if (prefs.isModuleEnabled(v.id, 'tires')) void loadTires(true)
   const [r, o, c, health, residual, energy, fuel, share] = await Promise.all([
     api.getReminders(v.id).catch(() => []),
     isOwner.value ? api.getOwnership(v.id).catch(() => null) : Promise.resolve(null),
@@ -122,6 +129,7 @@ const shown = computed(() => {
     isOwner: isOwner.value,
     hasTco: !!tco.value,
     vehicleCount: vehicleStore.vehicles.length,
+    disabledModules: disabledModules.value,
   })
   return new Set<VehicleSheetEntry>([...g.follow, ...g.ownership, ...g.settings])
 })
@@ -184,6 +192,28 @@ async function onSaved() {
           <VehicleTile v-if="shows('homeCharging')" :icon="Zap" :title="$t('vehicles.vehicleView.homeCharging')" :detail="$t('vehicles.vehicleView.homeChargingHint')" to="/consumption?tab=TARIFFS" />
           <VehicleTile v-if="shows('dataSources')" :icon="Plug" :title="$t('vehicles.vehicleView.dataSources')" @click="showSources = true" />
           <VehicleTile v-if="shows('sharing')" :icon="Users" :title="$t('vehicles.vehicleView.sharing')" @click="showMembers = true" />
+          <SheetRow v-if="shows('modules')" :title="$t('vehicles.vehicleView.modules')" :hint="modulesHint" :icon="SlidersHorizontal">
+            <div class="space-y-3">
+              <p class="text-xs text-slate-400">{{ $t('vehicles.vehicleView.modulesIntro') }}</p>
+              <label
+                v-for="mod in OPTIONAL_MODULES"
+                :key="mod"
+                class="flex min-h-12 cursor-pointer items-center justify-between gap-4 rounded-xl bg-slate-800 px-3.5 py-2.5"
+              >
+                <span class="min-w-0">
+                  <span class="block text-sm font-medium text-white">{{ $t(`shell.nav.${mod}`) }}</span>
+                  <span class="block text-xs text-slate-400">{{ $t(`vehicles.vehicleView.moduleHints.${mod}`) }}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  class="h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-slate-700 transition-colors checked:bg-rose-500 relative before:absolute before:left-0.5 before:top-0.5 before:h-4 before:w-4 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4"
+                  :checked="prefs.isModuleEnabled(vehicle.id, mod)"
+                  @change="prefs.setModuleEnabled(vehicle.id, mod, ($event.target as HTMLInputElement).checked)"
+                />
+              </label>
+            </div>
+          </SheetRow>
           <VehicleTile v-if="shows('edit')" :icon="Pencil" :title="$t('vehicles.vehicleView.edit')" @click="showEdit = true" />
           <VehicleTile v-if="shows('manage')" :icon="Car" :title="$t('vehicles.vehicleView.manage')" to="/vehicles" />
         </div>

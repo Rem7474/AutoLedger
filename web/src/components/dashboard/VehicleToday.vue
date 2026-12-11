@@ -4,6 +4,7 @@ import { Car, ChevronRight } from '@/icons'
 import { useRefreshHandler } from '@/composables/usePullToRefresh'
 import { ref, onMounted, watch, computed } from 'vue'
 import { useVehicleStore } from '@/stores/vehicle'
+import { usePreferencesStore } from '@/stores/preferences'
 import { api, type MaintenanceReminder } from '@/services/api'
 import { useTireList } from '@/composables/useTireList'
 
@@ -24,13 +25,16 @@ import { t } from '@/i18n'
 // The page of the present: what the month costs so far, what is coming up, what needs a look. The charts, the
 // breakdown and the history are in the journal of costs, the battery, the resale value and the contract on the vehicle sheet.
 const vehicleStore = useVehicleStore()
+const prefs = usePreferencesStore()
 const vehicleId = computed(() => vehicleStore.activeVehicle?.id ?? '')
+const tiresEnabled = computed(() => prefs.isModuleEnabled(vehicleId.value, 'tires'))
+const carpoolsEnabled = computed(() => prefs.isModuleEnabled(vehicleId.value, 'carpools'))
 const tco = ref<any | null>(null)
 const loading = ref(true)
 const loadError = ref<string | null>(null)
 const reminders = ref<MaintenanceReminder[]>([])
 const { mountedTires, loadTires } = useTireList()
-const tireSummary = computed(() => summarizeFittedTires(mountedTires.value))
+const tireSummary = computed(() => (tiresEnabled.value ? summarizeFittedTires(mountedTires.value) : summarizeFittedTires({})))
 const hero = computed(() => {
   const month = currentMonthStats(tco.value?.monthly_costs, new Date(), tco.value?.current_month)
   return todayHero(month?.raw, vehicleStore.currency, tco.value?.monthly_costs)
@@ -49,7 +53,7 @@ const upcomingExtras = computed(() => {
 const batteryPercent = ref<number | null>(null)
 const resaleValue = ref<number | null>(null)
 
-useRefreshHandler(() => Promise.all([loadTCO(true), loadRowFigures(), loadTires(true)]))
+useRefreshHandler(() => Promise.all([loadTCO(true), loadRowFigures(), tiresEnabled.value ? loadTires(true) : Promise.resolve()]))
 
 async function loadRowFigures() {
   batteryPercent.value = null
@@ -60,7 +64,7 @@ async function loadRowFigures() {
   const [health, residual, carpools] = await Promise.all([
     vehicleStore.capabilities.charges ? api.getBatteryHealth(id).catch(() => null) : null,
     api.getResidualValue(id, { km_share: 0.5, health_weight: 1 }).catch(() => null),
-    api.getCarpoolSummary(id).catch(() => null),
+    carpoolsEnabled.value ? api.getCarpoolSummary(id).catch(() => null) : null,
   ])
   if (id !== vehicleId.value) return
   carpoolSummary.value = carpools
@@ -102,13 +106,13 @@ watch(
   () => [vehicleStore.activeVehicle?.id, vehicleStore.lastSyncTimestamp],
   () => {
     void loadTCO()
-    void loadTires(true)
+    if (tiresEnabled.value) void loadTires(true)
   },
 )
 
 onMounted(() => {
   void loadTCO()
-  void loadTires()
+  if (tiresEnabled.value) void loadTires()
 })
 </script>
 

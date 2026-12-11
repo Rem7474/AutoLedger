@@ -1,5 +1,6 @@
 import type { Component } from 'vue'
-import { Activity, Car, Garage, LayoutDashboard, Navigation as NavIcon, Receipt } from '@/icons'
+import { Activity, Bell, Car, Disc, Garage, LayoutDashboard, Navigation as NavIcon, Receipt, Scale } from '@/icons'
+import type { OptionalModule } from '@/stores/preferences'
 
 /**
  * A main destination of the app. The bottom bar of a phone and the sidebar of a desktop are both drawn from this list;
@@ -63,4 +64,37 @@ export function activeDestination(destinations: NavDestination[], routeName: unk
  */
 export function activeSidebarEntry(destinations: NavDestination[], routeName: unknown): string | undefined {
   return routeName === GARAGE_DESTINATION.name ? GARAGE_DESTINATION.name : activeDestination(destinations, routeName)
+}
+
+export interface VehicleShortcut {
+  name: string
+  labelKey: string
+  path: string
+  icon: Component
+}
+
+/**
+ * Direct desktop sidebar sub-links under the Vehicle destination: saves a click for frequent screens without adding
+ * top-level destinations or changing the 4-tab phone bottom bar.
+ */
+export function vehicleSidebarShortcuts(opts: {
+  drives: boolean
+  charges: boolean
+  refuels: boolean
+  disabledModules?: readonly OptionalModule[]
+}): VehicleShortcut[] {
+  const disabled = new Set(opts.disabledModules ?? [])
+  const list: VehicleShortcut[] = [
+    { name: 'maintenance', labelKey: 'shell.nav.maintenance', path: '/maintenance?tab=REMINDERS', icon: Bell },
+  ]
+  if (opts.drives && (opts.charges || opts.refuels)) {
+    list.push({ name: 'consumption', labelKey: 'shell.nav.consumption', path: '/consumption', icon: Activity })
+  }
+  if (!disabled.has('tires')) {
+    list.push({ name: 'tires', labelKey: 'shell.nav.tires', path: '/tires', icon: Disc })
+  }
+  if (!disabled.has('comparison')) {
+    list.push({ name: 'comparison', labelKey: 'shell.nav.comparison', path: '/comparison', icon: Scale })
+  }
+  return list
 }

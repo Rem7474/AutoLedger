@@ -287,7 +287,16 @@
     "dataSources": "Data sources",
     "sharing": "Sharing and access",
     "edit": "Edit the vehicle",
-    "manage": "Manage vehicles"
+    "manage": "Manage vehicles",
+    "modules": "Optional modules",
+    "modulesAllActive": "All enabled",
+    "modulesDisabledCount": "{count} hidden | {count} hidden",
+    "modulesIntro": "Hide modules you do not use for this vehicle. Existing data is kept.",
+    "moduleHints": {
+      "tires": "Tire sets, tread wear and seasonal swaps",
+      "carpools": "Shared trips and passenger cost splitting",
+      "comparison": "What-if EV vs combustion simulator"
+    }
   },
   "hybridShare": {
     "title": "Electric share",
