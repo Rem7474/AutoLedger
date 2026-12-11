@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertCircle, AlertTriangle, X, CheckCircle2, WifiOff, CloudUpload, RefreshCw, UserRound, Car, Gauge, Plus } from '@/icons'
+import { AlertCircle, AlertTriangle, X, CheckCircle2, WifiOff, CloudUpload, RefreshCw, UserRound, Car, Gauge, Plus, ChevronDown } from '@/icons'
 import { computed, ref } from 'vue'
 import { formatDistance } from '@/units'
 import { intlLocale } from '@/i18n'
@@ -8,7 +8,9 @@ import { useOfflineStore } from '@/stores/offline'
 import { useRoute, useRouter } from 'vue-router'
 import { t } from '@/i18n'
 import { apiMessageText } from '@/services/apiError'
-import { ALL_VEHICLES, isGlobalScope, scopeFromQuery, selectorValue } from '@/utils/vehicleScope'
+import { isGlobalScope, scopeFromQuery } from '@/utils/vehicleScope'
+import AccountSheet from '@/components/AccountSheet.vue'
+import VehiclePickerSheet from '@/components/VehiclePickerSheet.vue'
 
 const vehicleStore = useVehicleStore()
 const offlineStore = useOfflineStore()
@@ -16,8 +18,10 @@ const router = useRouter()
 const route = useRoute()
 // The household view is the home page with every vehicle; the selector shows it only there
 const scope = computed(() => (route.name === 'dashboard' ? scopeFromQuery(route.query.scope, vehicleStore.vehicles.length) : 'vehicle'))
-const selected = computed(() => selectorValue(scope.value, vehicleStore.activeVehicle?.id))
+const activeLabel = computed(() => (scope.value === 'all' ? t('fleet.today.allVehicles') : (vehicleStore.activeVehicle?.name ?? '')))
 const showVehicleControls = computed(() => !isGlobalScope(route.name, scope.value))
+const showAccount = ref(false)
+const showVehiclePicker = ref(false)
 
 const syncSummary = computed(() => {
   const res = vehicleStore.syncResult
@@ -32,27 +36,6 @@ const syncSummary = computed(() => {
   }
   return t('shell.topBar.upToDate')
 })
-
-function onVehicleChange(event: Event) {
-  const target = event.target as HTMLSelectElement
-  if (target.value === 'new') {
-    router.push({ path: '/vehicles', query: { add: '1' } })
-  } else if (target.value === 'manage') {
-    router.push('/vehicles')
-  } else if (target.value === ALL_VEHICLES) {
-    router.push({ path: '/', query: { scope: ALL_VEHICLES } })
-  } else {
-    vehicleStore.setActiveVehicle(target.value)
-    if (scope.value === 'all') {
-      void router.replace({ path: '/' })
-    } else if (route.query.v) {
-      void router.replace({ query: { ...route.query, v: target.value } })
-    }
-  }
-}
-import AccountSheet from '@/components/AccountSheet.vue'
-
-const showAccount = ref(false)
 </script>
 
 <template>
@@ -65,19 +48,20 @@ const showAccount = ref(false)
         </div>
 
         <div v-if="vehicleStore.vehicles.length" class="flex min-w-0 flex-1 items-center gap-2">
-          <label for="topbar-active-vehicle" class="sr-only">{{ $t('shell.topBar.activeVehicle') }}</label>
-          <select id="topbar-active-vehicle"
-            :value="selected"
-            @change="onVehicleChange"
-            class="field font-semibold flex-1 sm:flex-none max-w-[220px] md:max-w-xs truncate"
+          <button
+            id="topbar-active-vehicle"
+            type="button"
+            aria-haspopup="dialog"
+            :aria-expanded="showVehiclePicker"
+            :aria-label="`${$t('shell.topBar.activeVehicle')}: ${activeLabel}`"
+            :title="activeLabel"
+            data-testid="vehicle-picker-button"
+            class="flex min-h-11 sm:min-h-0 min-w-0 flex-1 sm:flex-none max-w-[220px] md:max-w-xs items-center justify-between gap-2 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-700/80 transition-colors"
+            @click="showVehiclePicker = true"
           >
-            <option v-if="vehicleStore.vehicles.length > 1" :value="ALL_VEHICLES">{{ $t('fleet.today.allVehicles') }}</option>
-            <option v-for="v in vehicleStore.vehicles" :key="v.id" :value="v.id">
-              {{ v.name }}
-            </option>
-            <option v-if="vehicleStore.vehicles.length > 1" value="manage">{{ $t('vehicles.vehicleView.manage') }}</option>
-            <option value="new">{{ $t('shell.topBar.addAVehicle2') }}</option>
-          </select>
+            <span class="truncate">{{ activeLabel }}</span>
+            <ChevronDown class="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+          </button>
 
           <!-- Odometer pill -->
           <router-link
@@ -167,6 +151,7 @@ const showAccount = ref(false)
       </div>
     </header>
     <AccountSheet v-model:open="showAccount" />
+    <VehiclePickerSheet v-model:open="showVehiclePicker" :scope="scope" />
 
     <!-- Offline confirmation -->
     <div

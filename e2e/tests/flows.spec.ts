@@ -353,19 +353,21 @@ test('the old fleet address lands on the home page with every vehicle, one line 
 
 test('the vehicle selector opens the household view and a vehicle leaves it', async ({ page }) => {
   await useVehicle(page, ev.id, '/')
-  const select = page.getByLabel('Active vehicle')
-  await select.selectOption({ label: 'All vehicles' })
+  const picker = page.getByTestId('vehicle-picker-button')
+  await picker.click()
+  await page.getByRole('dialog', { name: 'Active vehicle' }).getByRole('button', { name: 'All vehicles' }).click()
   await expect(page).toHaveURL(/\/\?scope=all$/)
   await expect(page.getByTestId('fleet-overview')).toBeVisible()
   await page.reload()
   await expect(page.getByTestId('fleet-overview')).toBeVisible()
-  await expect(select).toHaveValue('all')
-  await select.selectOption(ev.id)
+  await expect(picker).toContainText('All vehicles')
+  await picker.click()
+  await page.getByRole('dialog', { name: 'Active vehicle' }).getByRole('button', { name: new RegExp(ev.name) }).click()
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByTestId('today-hero')).toBeVisible()
   // Another page shows the vehicle, never the household entry
   await useVehicle(page, ev.id, '/drives')
-  await expect(select).toHaveValue(ev.id)
+  await expect(picker).toContainText(ev.name)
 })
 
 test('the odometer page lists the mileage typed on fill-ups, read-only', async ({ page }) => {
