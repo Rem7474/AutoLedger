@@ -43,7 +43,11 @@ function onVehicleChange(event: Event) {
     router.push({ path: '/', query: { scope: ALL_VEHICLES } })
   } else {
     vehicleStore.setActiveVehicle(target.value)
-    if (scope.value === 'all') void router.replace({ path: '/' })
+    if (scope.value === 'all') {
+      void router.replace({ path: '/' })
+    } else if (route.query.v) {
+      void router.replace({ query: { ...route.query, v: target.value } })
+    }
   }
 }
 import AccountSheet from '@/components/AccountSheet.vue'

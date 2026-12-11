@@ -8,6 +8,7 @@ import { installScrollMemory } from '@/utils/scrollMemory'
 import { energyRedirect, listRedirect } from '@/utils/listRedirects'
 import { useVehicleStore } from '@/stores/vehicle'
 import { capabilityRedirect } from '@/utils/capabilityRoutes'
+import { resolveQueryVehicleId } from '@/utils/vehicleQuery'
 
 // Every view is its own chunk, loaded on first navigation: the sign-in page does not download the whole app.
 // A page that needs a signed-in session; `needsVehicle` marks the pages about a vehicle: without one the shell shows a
@@ -179,6 +180,11 @@ router.beforeEach(async (to) => {
   if (!authStore.isAuthenticated || !to.meta.needsVehicle) return
   const vehicleStore = useVehicleStore()
   await vehicleStore.ensureVehicles()
+  // Deep link to a specific vehicle (`?v=<id>`): select it before capability checks run
+  const queryVehicleId = resolveQueryVehicleId(to.query.v, vehicleStore.vehicles)
+  if (queryVehicleId && vehicleStore.activeVehicleId !== queryVehicleId) {
+    vehicleStore.setActiveVehicle(queryVehicleId)
+  }
   const target = capabilityRedirect(to.name, vehicleStore.capabilities)
   if (target) return { path: target, replace: true }
 })
