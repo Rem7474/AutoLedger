@@ -54,7 +54,7 @@ test('the sidebar is a named landmark with four destinations and marks the curre
   // The tires page belongs to the vehicle: one entry is lit
   await expect(nav.locator('a[aria-current="page"]')).toHaveCount(1)
   await expect(nav.locator('a[aria-current="page"]')).toHaveAttribute('href', '/vehicle')
-  await expect(nav.getByRole('link')).toHaveText(['Dashboard', 'Drives', 'Expenses', 'Vehicle', 'Garage'])
+  await expect(nav.getByRole('link')).toHaveText(['Dashboard', 'Drives', 'Expenses', 'Vehicle', 'Maintenance', 'Consumption', 'Tires', 'Comparison', 'Garage'])
   await expect(page.getByRole('complementary').getByRole('link', { name: /Account/ })).toBeVisible()
 })
 
@@ -96,7 +96,7 @@ test('a combustion vehicle sidebar has the same four destinations and a drives p
   await page.setViewportSize({ width: 1280, height: 900 })
   await useVehicle(page, ice.id, '/odometer')
   const nav = page.getByRole('navigation', { name: 'Main navigation' }).first()
-  await expect(nav.getByRole('link')).toHaveText(['Dashboard', 'Drives', 'Expenses', 'Vehicle', 'Garage'])
+  await expect(nav.getByRole('link')).toHaveText(['Dashboard', 'Drives', 'Expenses', 'Vehicle', 'Maintenance', 'Consumption', 'Tires', 'Comparison', 'Garage'])
   await expect(nav.locator('a[aria-current="page"]')).toHaveAttribute('href', '/vehicle')
 })
 
