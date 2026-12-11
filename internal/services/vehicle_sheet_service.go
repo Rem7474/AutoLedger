@@ -226,23 +226,31 @@ func (s *VehicleSheetService) GetSheet(ctx context.Context, v *models.Vehicle, i
 	return sheet
 }
 
-func (s *VehicleSheetService) computeFuelStats(ctx context.Context, v *models.Vehicle) *FuelSheetStats {
-	logs, err := s.repo.ListFuelLogs(ctx, v.ID)
+func (s *VehicleSheetService) loadFuelAndOdometerRefs(ctx context.Context, vehicleID string) ([]models.FuelLog, []OdometerRef, bool) {
+	logs, err := s.repo.ListFuelLogs(ctx, vehicleID)
 	if err != nil {
-		slog.Warn("vehicle sheet: fuel logs unavailable", "vehicle_id", v.ID, "error", err)
-		return nil
+		slog.Warn("vehicle sheet: fuel logs unavailable", "vehicle_id", vehicleID, "error", err)
+		return nil, nil, false
 	}
-	readings, err := s.repo.ListOdometerCheckpoints(ctx, v.ID)
+	readings, err := s.repo.ListOdometerCheckpoints(ctx, vehicleID)
 	if err != nil {
-		slog.Warn("vehicle sheet: fuel odometer checkpoints unavailable", "vehicle_id", v.ID, "error", err)
-		return nil
+		slog.Warn("vehicle sheet: odometer checkpoints unavailable", "vehicle_id", vehicleID, "error", err)
+		return nil, nil, false
 	}
-	ownership, err := s.repo.GetVehicleOwnership(ctx, v.ID)
+	ownership, err := s.repo.GetVehicleOwnership(ctx, vehicleID)
 	if err != nil && !errors.Is(err, database.ErrNotFound) {
-		slog.Warn("vehicle sheet: fuel ownership unavailable", "vehicle_id", v.ID, "error", err)
+		slog.Warn("vehicle sheet: ownership unavailable for refs", "vehicle_id", vehicleID, "error", err)
+		return nil, nil, false
+	}
+	return logs, BuildOdometerRefs(readings, ownership), true
+}
+
+func (s *VehicleSheetService) computeFuelStats(ctx context.Context, v *models.Vehicle) *FuelSheetStats {
+	logs, refs, ok := s.loadFuelAndOdometerRefs(ctx, v.ID)
+	if !ok {
 		return nil
 	}
-	stats := ComputeFuelStats(logs, BuildOdometerRefs(readings, ownership))
+	stats := ComputeFuelStats(logs, refs)
 	return &FuelSheetStats{
 		ConsumptionL100:  stats.ConsumptionL100,
 		AvgPricePerLiter: stats.AvgPricePerLiter,
@@ -250,9 +258,8 @@ func (s *VehicleSheetService) computeFuelStats(ctx context.Context, v *models.Ve
 }
 
 func (s *VehicleSheetService) computeHybridShare(ctx context.Context, v *models.Vehicle) *HybridShareSummary {
-	fuel, err := s.repo.ListFuelLogs(ctx, v.ID)
-	if err != nil {
-		slog.Warn("vehicle sheet: hybrid fuel logs unavailable", "vehicle_id", v.ID, "error", err)
+	fuel, refs, ok := s.loadFuelAndOdometerRefs(ctx, v.ID)
+	if !ok {
 		return nil
 	}
 	charges, _, err := s.repo.ListCharges(ctx, v.ID, false, hybridSheetChargeLimit, 0)
@@ -260,20 +267,10 @@ func (s *VehicleSheetService) computeHybridShare(ctx context.Context, v *models.
 		slog.Warn("vehicle sheet: hybrid charges unavailable", "vehicle_id", v.ID, "error", err)
 		return nil
 	}
-	readings, err := s.repo.ListOdometerCheckpoints(ctx, v.ID)
-	if err != nil {
-		slog.Warn("vehicle sheet: hybrid odometer checkpoints unavailable", "vehicle_id", v.ID, "error", err)
-		return nil
-	}
-	ownership, err := s.repo.GetVehicleOwnership(ctx, v.ID)
-	if err != nil && !errors.Is(err, database.ErrNotFound) {
-		slog.Warn("vehicle sheet: hybrid ownership unavailable", "vehicle_id", v.ID, "error", err)
-		return nil
-	}
 	result := ComputeHybridShare(HybridShareInput{
 		Fuel:            fuel,
 		Charges:         charges,
-		Refs:            BuildOdometerRefs(readings, ownership),
+		Refs:            refs,
 		ReferenceKwh100: v.EstimatedKwh100km,
 		BatteryKwh:      v.BatteryUsableKwh,
 		Now:             s.now(),
