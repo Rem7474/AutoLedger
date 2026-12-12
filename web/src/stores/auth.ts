@@ -20,22 +20,29 @@ export const useAuthStore = defineStore('auth', () => {
   const status = ref<AuthStatus>('unknown')
   const user = ref<any | null>(null)
   const isAuthenticated = computed(() => status.value === 'authenticated')
+  let initPromise: Promise<void> | null = null
 
   // Resolves the session status once by asking the API (cookies are sent automatically).
-  // Safe to call multiple times: only the first call (per page load) actually hits the network.
+  // Safe to call concurrently (router guard + App mount): shares the in-flight request so /auth/me fires once.
   async function init() {
     if (status.value !== 'unknown') return
-    try {
-      user.value = await api.getMe()
-      setDistanceUnit(user.value?.distance_unit)
-      setVolumeUnit(user.value?.volume_unit)
-      setReportingTimezone(user.value?.reporting_timezone)
-      status.value = 'authenticated'
-      syncAccountLanguage(user.value)
-    } catch {
-      user.value = null
-      status.value = 'unauthenticated'
-    }
+    if (initPromise) return initPromise
+    initPromise = (async () => {
+      try {
+        user.value = await api.getMe()
+        setDistanceUnit(user.value?.distance_unit)
+        setVolumeUnit(user.value?.volume_unit)
+        setReportingTimezone(user.value?.reporting_timezone)
+        status.value = 'authenticated'
+        syncAccountLanguage(user.value)
+      } catch {
+        user.value = null
+        status.value = 'unauthenticated'
+      } finally {
+        initPromise = null
+      }
+    })()
+    return initPromise
   }
 
   async function login(credentials: { email: string; password: string }) {
