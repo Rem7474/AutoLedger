@@ -31,6 +31,7 @@ type appServices struct {
 type apiHandlers struct {
 	auth            *handlers.AuthHandler
 	vehicle         *handlers.VehicleHandler
+	vehicleSheet    *handlers.VehicleSheetHandler
 	drive           *handlers.DriveHandler
 	tire            *handlers.TireHandler
 	expense         *handlers.ExpenseHandler
@@ -98,10 +99,13 @@ func newAPIHandlers(cfg *config.Config, repo *database.Repository, encryptor *cr
 	}
 	mileageService := services.NewMileageService(repo, cfg.ReportingTimezone)
 	tariffService := services.NewTariffServiceIn(cfg.ReportingTimezone)
+	residualService := services.NewResidualService(repo, svc.energyStats)
+	vehicleSheetService := services.NewVehicleSheetService(repo, svc.tco, svc.energyStats, residualService, svc.tireWear)
 
 	h := &apiHandlers{
 		auth:            handlers.NewAuthHandler(repo, cfg, oidcService),
 		vehicle:         handlers.NewVehicleHandler(repo, encryptor, svc.sync),
+		vehicleSheet:    handlers.NewVehicleSheetHandler(repo, vehicleSheetService),
 		drive:           handlers.NewDriveHandler(repo, svc.carpool, tollDetectionService),
 		tire:            handlers.NewTireHandler(repo, svc.tireWear),
 		expense:         handlers.NewExpenseHandler(repo, storageService),
@@ -119,7 +123,7 @@ func newAPIHandlers(cfg *config.Config, repo *database.Repository, encryptor *cr
 		csvImport:       handlers.NewImportHandler(repo, services.NewCSVImportService(repo, cfg.ReportingTimezone)),
 		importProfile:   handlers.NewImportProfileHandler(repo),
 		mileage:         handlers.NewMileageHandler(repo, mileageService),
-		residual:        handlers.NewResidualHandler(repo, services.NewResidualService(repo, svc.energyStats)),
+		residual:        handlers.NewResidualHandler(repo, residualService),
 		serviceBook:     handlers.NewServiceBookHandler(repo, services.NewServiceBookService(repo, storageService.Read)),
 		export:          handlers.NewExportHandler(repo, services.NewExportService(repo).WithMileage(mileageService)),
 		token:           handlers.NewTokenHandler(repo),

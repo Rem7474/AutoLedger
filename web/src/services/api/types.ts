@@ -367,3 +367,15 @@ export interface CostEntriesResponse {
   entries: CostEntryLine[]
   next_offset: number | null
 }
+
+export interface VehicleSheetResponse {
+  reminders: MaintenanceReminder[]
+  ownership: any | null
+  tco: any | null
+  battery_health_percent: number | null
+  resale_value: number | null
+  consumption_kwh_100km: number | null
+  fuel_stats?: { consumption_l_100km?: number | null; avg_price_per_liter?: number | null } | null
+  hybrid_share?: any | null
+  tires?: any[]
+}
