@@ -19,7 +19,7 @@ describe('activeDestination', () => {
   it('lights the destination a page belongs to', () => {
     expect(activeDestination(withDrives, 'dashboard')).toBe('dashboard')
     expect(activeDestination(withDrives, 'drives')).toBe('drives')
-    expect(activeDestination(withDrives, 'expenses')).toBe('costs')
+    expect(activeDestination(withDrives, 'costs')).toBe('costs')
   })
 
   it('lights the vehicle for every page reached from its sheet, the maintenance included', () => {
