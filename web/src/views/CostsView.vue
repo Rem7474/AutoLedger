@@ -244,10 +244,6 @@ const chipClass = (key: CostFilterKey) => {
           {{ $t('costs.headline.paidLine', { amount: formatAmount(paid, currency) }) }} · {{ $t('costs.headline.receivedLine', { amount: formatAmount(received, currency) }) }}
         </p>
       </div>
-      <!-- The one chart of the first level: the cost month by month, for the whole cost only (a theme is a subset of it) -->
-      <template v-if="filter === 'all' && tab === 'JOURNAL' && monthlyCosts && monthlyCosts.length">
-        <MonthlyCostChart :monthly-costs="monthlyCosts" @open-month="selectedMonth = $event" />
-      </template>
     </div>
 
     <!-- The theme chips and, under them, the tabs of the page: one block, the journal starts right under it -->
@@ -279,6 +275,7 @@ const chipClass = (key: CostFilterKey) => {
         <ListSkeleton v-if="monthlyCosts === null" :rows="3" />
         <p v-else-if="monthlyCosts.length === 0" class="px-1 py-6 text-center text-sm text-slate-400">{{ $t('costs.analysisEmpty') }}</p>
         <template v-else>
+          <MonthlyCostChart :monthly-costs="monthlyCosts" card @open-month="selectedMonth = $event" />
           <CostBreakdownDonut :tco="tco" />
           <MileageCostChart :monthly-costs="monthlyCosts" @open-month="selectedMonth = $event" />
           <!-- Shows itself only once a drive carries a tag -->

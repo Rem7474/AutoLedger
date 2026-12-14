@@ -17,6 +17,7 @@ import { todayHero } from '@/utils/todayHero'
 import { yearOverview } from '@/utils/yearOverview'
 import { monthKey } from '@/utils/reportingTime'
 import YearOverview from '@/components/dashboard/YearOverview.vue'
+import MonthDetailModal from '@/components/dashboard/MonthDetailModal.vue'
 import { summarizeFittedTires } from '@/utils/tires'
 import { formatAmount } from '@/currency'
 import { formatPercent } from '@/utils/numbers'
@@ -30,6 +31,7 @@ const vehicleId = computed(() => vehicleStore.activeVehicle?.id ?? '')
 const tiresEnabled = computed(() => prefs.isModuleEnabled(vehicleId.value, 'tires'))
 const carpoolsEnabled = computed(() => prefs.isModuleEnabled(vehicleId.value, 'carpools'))
 const tco = ref<any | null>(null)
+const selectedMonth = ref<any | null>(null)
 const loading = ref(true)
 const loadError = ref<string | null>(null)
 const reminders = ref<MaintenanceReminder[]>([])
@@ -144,7 +146,7 @@ onMounted(() => {
     <div v-else class="space-y-4 sm:space-y-6 lg:grid lg:grid-cols-5 lg:items-start lg:gap-6 lg:space-y-0">
       <div class="space-y-4 sm:space-y-6 lg:col-span-3" data-testid="today-figures">
         <TodayHero v-if="hero" :hero="hero" />
-        <YearOverview v-if="year" :overview="year" />
+        <YearOverview v-if="year" :overview="year" :monthly-costs="tco?.monthly_costs || []" @open-month="selectedMonth = $event" />
       </div>
       <div class="space-y-4 sm:space-y-6 lg:col-span-2" data-testid="today-side">
         <UpcomingList :reminders="reminders" :tires="tireSummary" :extras="upcomingExtras" :can-edit="vehicleStore.canEdit" />
@@ -161,5 +163,7 @@ onMounted(() => {
         </router-link>
       </div>
     </div>
+
+    <MonthDetailModal v-model:month="selectedMonth" :monthly-costs="tco?.monthly_costs || []" />
   </div>
 </template>
