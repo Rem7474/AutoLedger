@@ -20,6 +20,7 @@ import EstimatedEnergyPanel from '@/components/manual/EstimatedEnergyPanel.vue'
 import ExpensesHeaderActions from '@/components/expenses/ExpensesHeaderActions.vue'
 import DocumentsPanel from '@/components/expenses/DocumentsPanel.vue'
 import ChargeModal from '@/components/expenses/ChargeModal.vue'
+import ChargingInsights from '@/components/expenses/ChargingInsights.vue'
 import ChargingPlacesModal from '@/components/expenses/ChargingPlacesModal.vue'
 import TariffPlansPanel from '@/components/tariffs/TariffPlansPanel.vue'
 import UploadDocumentModal from '@/components/expenses/UploadDocumentModal.vue'
@@ -309,13 +310,22 @@ function openUploadDocumentModal() {
       </button>
     </div>
 
-    <EnergyEfficiencyPanel
-      v-if="activeTab === 'EFFICIENCY' && vehicleStore.activeVehicle"
-      :vehicle-id="vehicleStore.activeVehicle.id"
-      :grafana-url="vehicleStore.activeVehicle.teslamate_grafana_url"
-      :sync-key="vehicleStore.lastSyncTimestamp"
-      show-empty
-    />
+    <div v-if="activeTab === 'EFFICIENCY' && vehicleStore.activeVehicle" class="space-y-6">
+      <EnergyEfficiencyPanel
+        :vehicle-id="vehicleStore.activeVehicle.id"
+        :grafana-url="vehicleStore.activeVehicle.teslamate_grafana_url"
+        :sync-key="vehicleStore.lastSyncTimestamp"
+        show-empty
+      />
+      <ChargingInsights
+        v-if="vehicleStore.capabilities.charges"
+        :vehicle-id="vehicleStore.activeVehicle.id"
+        :currency="vehicleStore.currency"
+        :has-charges="true"
+        :sync-key="vehicleStore.lastSyncTimestamp"
+        @manage-places="showPlacesModal = true"
+      />
+    </div>
 
     <EstimatedEnergyPanel
       v-if="activeTab === 'ESTIMATE' && vehicleStore.activeVehicle"

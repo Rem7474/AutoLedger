@@ -1181,18 +1181,17 @@ test('a line of the costs page opens the form of its record, read from the serve
   await expect(dialog).toBeHidden()
 })
 
-test('the energy theme of the costs page adds the figures by month and by place, under the one period bar', async ({ page }) => {
+test('the energy theme of the costs page links to the consumption hub where charging by place lives', async ({ page }) => {
   await useVehicle(page, ev.id, '/costs')
-  await expect(page.getByRole('heading', { name: 'Charging by place' })).toHaveCount(0)
   await page.getByTestId('costs-filter-energy').click()
-  // The journal comes first; the figures by month and by place are behind the Analysis tab
+  await expect(page.getByRole('tab', { name: 'Analysis' })).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Charging by place' })).toHaveCount(0)
-  await page.getByRole('tab', { name: 'Analysis' }).click()
-  await expect(page).toHaveURL(/tab=ANALYSIS/)
+  await expect(page.getByTestId('costs-energy-hub-link')).toHaveAttribute('href', '/consumption')
+
+  await page.getByTestId('costs-energy-hub-link').click()
+  await expect(page).toHaveURL(/\/consumption/)
   const analysis = page.getByRole('region', { name: 'Charging by place' })
   await expect(analysis).toBeVisible()
-  // The period is the bar of the page, not a second control in the analysis
-  await expect(analysis.getByRole('button', { name: /month|Last|Current/i })).toHaveCount(0)
   await analysis.getByRole('button', { name: 'Places', exact: true }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.keyboard.press('Escape')
