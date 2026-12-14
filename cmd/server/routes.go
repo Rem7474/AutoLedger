@@ -48,6 +48,7 @@ func newRouter(cfg *config.Config, trustedProxies []netip.Prefix) *chi.Mux {
 	r.Use(chiMiddleware.Logger)
 	r.Use(chiMiddleware.Recoverer)
 	r.Use(chiMiddleware.Timeout(60 * time.Second))
+	r.Use(chiMiddleware.Compress(5, "application/json"))
 	if cfg.SecurityHeaders {
 		r.Use(appMiddleware.SecurityHeaders(contentSecurityPolicy(cfg)))
 	}

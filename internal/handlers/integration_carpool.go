@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -145,15 +146,18 @@ func integrationCarpoolTrip(t models.CarpoolTripWithPassengers, currency string)
 	return item
 }
 
-func buildIntegrationCarpool(vehicleID, currency string, trips []models.CarpoolTripWithPassengers, sum models.CarpoolSummary, limit int) IntegrationCarpool {
-	// The fair shares of the summary add up the ones of every trip
+func buildIntegrationCarpool(vehicleID, currency string, trips []models.CarpoolTripWithPassengers, sum models.CarpoolSummary, total, limit int) IntegrationCarpool {
+	computeShares := sum.TotalDriverShare == 0 && sum.TotalPassengersShare == 0
 	for i := range trips {
 		trips[i].DriverCostShare, trips[i].PassengersCostShare = services.AllocateCarpoolCosts(trips[i].Legs, trips[i].Passengers)
-		sum.TotalDriverShare += trips[i].DriverCostShare
-		sum.TotalPassengersShare += trips[i].PassengersCostShare
+		if computeShares {
+			sum.TotalDriverShare += trips[i].DriverCostShare
+			sum.TotalPassengersShare += trips[i].PassengersCostShare
+		}
 	}
+	truncated := total > len(trips) || len(trips) > limit
 	out := IntegrationCarpool{
-		VehicleID: vehicleID, Currency: currency, Trips: []IntegrationCarpoolTrip{}, Truncated: len(trips) > limit,
+		VehicleID: vehicleID, Currency: currency, Trips: []IntegrationCarpoolTrip{}, Truncated: truncated,
 		Summary: IntegrationCarpoolSummary{
 			Trips: sum.TotalTrips, Passengers: sum.TotalPassengers, Distance: kilometres(sum.TotalDistanceKm),
 			RealCost: amountOf(sum.TotalRealCost, currency), Revenue: amountOf(sum.TotalRevenue, currency), NetCost: amountOf(sum.TotalNetCost, currency),
@@ -198,12 +202,27 @@ func (h *IntegrationReadHandler) CarpoolWhere(ctx context.Context, userID, vehic
 		return nil, err
 	}
 	filter := database.CarpoolFilter{From: start, To: end}
-	trips, _, err := h.repo.ListCarpoolTripsPage(ctx, vehicle.ID, filter, 0, 0)
-	if err != nil {
-		return nil, err
+	var (
+		trips []models.CarpoolTripWithPassengers
+		total int
+	)
+	if carpoolID != "" {
+		trip, err := h.repo.GetCarpoolTrip(ctx, carpoolID, vehicle.ID)
+		if err != nil && !errors.Is(err, database.ErrNotFound) {
+			return nil, err
+		}
+		if trip != nil && (start == nil || !trip.Date.Before(*start)) && (end == nil || !trip.Date.After(*end)) {
+			trips = []models.CarpoolTripWithPassengers{*trip}
+			total = 1
+		}
+	} else {
+		trips, total, err = h.repo.ListCarpoolTripsPage(ctx, vehicle.ID, filter, limit, 0)
+		if err != nil {
+			return nil, err
+		}
 	}
-	if h.carpool != nil {
-		// Before the summary, which sums the stored amounts
+	if h.carpool != nil && len(trips) > 0 {
+		// Refresh the fetched page before reading the period summary
 		if err := h.carpool.RefreshLinkedCosts(ctx, vehicle.ID, trips); err != nil {
 			return nil, err
 		}
@@ -212,16 +231,12 @@ func (h *IntegrationReadHandler) CarpoolWhere(ctx context.Context, userID, vehic
 	if err != nil {
 		return nil, err
 	}
-	if carpoolID != "" {
-		kept := trips[:0]
-		for _, t := range trips {
-			if t.ID == carpoolID {
-				kept = append(kept, t)
-			}
-		}
-		trips = kept
+	inputs, err := h.repo.CarpoolShareInputs(ctx, vehicle.ID, filter)
+	if err != nil {
+		return nil, err
 	}
-	out := buildIntegrationCarpool(vehicle.ID, vehicle.Currency, trips, *sum, limit)
+	sum.TotalDriverShare, sum.TotalPassengersShare = services.CarpoolShareTotals(inputs)
+	out := buildIntegrationCarpool(vehicle.ID, vehicle.Currency, trips, *sum, total, limit)
 	return &out, nil
 }
 
