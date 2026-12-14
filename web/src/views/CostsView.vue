@@ -6,6 +6,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import TabBar, { type TabItem } from '@/components/TabBar.vue'
 import PeriodBar from '@/components/period/PeriodBar.vue'
 import CostEntryRow from '@/components/costs/CostEntryRow.vue'
+import RecurringExpensesCard from '@/components/costs/RecurringExpensesCard.vue'
 import SwipeToDelete from '@/components/SwipeToDelete.vue'
 import TollModal from '@/components/expenses/TollModal.vue'
 import TollInvoiceModal from '@/components/expenses/TollInvoiceModal.vue'
@@ -37,6 +38,7 @@ import { useDocumentPreview } from '@/composables/useDocumentPreview'
 import { useConfirm } from '@/composables/useConfirm'
 import { deleteWithUndo } from '@/composables/useUndoableDelete'
 import { COST_FILTERS, amountValue, categoriesOfFilter, costPerKm, entryKey, entryTarget, isCostFilterKey, type CostFilterKey } from '@/utils/costEntries'
+import { defaultCategoryForFilter, recurringForFilter } from '@/utils/recurringExpenses'
 import { costsTabQuery, parseCostsTab, type CostsTab } from '@/utils/costsTab'
 import { dayLabel, groupByDay, groupDaysByMonth, monthHeader } from '@/utils/dayGroups'
 import { dayKey } from '@/utils/dates'
@@ -123,6 +125,38 @@ const actions = useCostEntryActions({
   restoreInvoiceMonth: (m) => (hiddenInvoiceMonths.value = hiddenInvoiceMonths.value.filter((x) => x !== m)),
 })
 const { showTollInvoice, invoiceRow, openInvoice, removeInvoice, showToll, showMaintenance, showCharge, showFuel, removeOpenedFuel, removeOpenedCharge, editing, documents, maintenanceExpenses, onDocumentAdded } = actions
+
+const allMaintenance = ref<any[]>([])
+async function loadRecurring() {
+  const vehicle = vehicleStore.activeVehicle
+  if (!vehicle) return
+  try {
+    const res = await api.getMaintenance(vehicle.id)
+    if (vehicle.id === vehicleStore.activeVehicle?.id) allMaintenance.value = res ?? []
+  } catch {
+    // Non-blocking: journal remains usable even if recurring list fails
+  }
+}
+const recurringItems = computed(() => recurringForFilter(allMaintenance.value, filter.value))
+const defaultMaintCategory = computed(() => defaultCategoryForFilter(filter.value))
+
+function addForActiveFilter() {
+  if (filter.value === 'tolls') {
+    actions.addToll()
+    return
+  }
+  if (filter.value === 'energy') {
+    if (vehicleStore.capabilities.charges) actions.addCharge()
+    else if (vehicleStore.capabilities.refuels) actions.addFuel()
+    return
+  }
+  void actions.addMaintenance()
+}
+
+function onMaintenanceSaved() {
+  void load(true)
+  void loadRecurring()
+}
 // An invoice saved changes the journal (its line) and the card (its gap)
 function onInvoiceSaved() {
   invoiceSync.value++
@@ -200,8 +234,14 @@ async function loadTco() {
     console.error('Failed to load the monthly costs', err)
   }
 }
-onMounted(() => void loadTco())
-watch([() => vehicleStore.activeVehicle?.id, () => vehicleStore.lastSyncTimestamp], () => void loadTco())
+onMounted(() => {
+  void loadTco()
+  void loadRecurring()
+})
+watch([() => vehicleStore.activeVehicle?.id, () => vehicleStore.lastSyncTimestamp], () => {
+  void loadTco()
+  void loadRecurring()
+})
 
 const currentOdometer = computed(() => vehicleStore.activeVehicle?.current_odometer || 0)
 const swipeable = (e: { source: string; source_id: string }) => vehicleStore.canEdit && entryTarget(e).type === 'edit'
@@ -275,10 +315,14 @@ const chipClass = (key: CostFilterKey) => {
   <div v-if="vehicleStore.activeVehicle" class="space-y-4">
     <PageHeader :title="$t('costs.title')" :icon="Wallet">
       {{ $t('costs.subtitle') }}
-      <template v-if="tab === 'DOCUMENTS' && vehicleStore.canEdit" #actions>
-        <button type="button" class="btn btn-lg btn-primary" @click="showUploadDocModal = true">
-          <Plus class="w-3.5 h-3.5" aria-hidden="true" />
+      <template v-if="vehicleStore.canEdit" #actions>
+        <button v-if="tab === 'DOCUMENTS'" type="button" class="btn btn-lg btn-primary" @click="showUploadDocModal = true">
+          <Plus class="size-4" aria-hidden="true" />
           {{ $t('expenses.expensesView.addAReceipt') }}
+        </button>
+        <button v-else type="button" class="btn btn-lg btn-primary" data-testid="costs-add-btn" @click="addForActiveFilter">
+          <Plus class="size-4" aria-hidden="true" />
+          {{ $t('costs.addExpense') }}
         </button>
       </template>
     </PageHeader>
@@ -371,6 +415,13 @@ const chipClass = (key: CostFilterKey) => {
         :hidden-months="hiddenInvoiceMonths"
         @edit="openInvoice"
       />
+      <RecurringExpensesCard
+        v-if="recurringItems.length"
+        :items="recurringItems"
+        :currency="currency"
+        :can-edit="vehicleStore.canEdit"
+        @edit="actions.openMaintenanceRecord"
+      />
       <ListSkeleton v-if="loading" :rows="6" />
       <LoadError v-else-if="error !== null" :message="error" @retry="load()" />
       <EmptyState v-else-if="!items.length" :icon="Wallet" :title="$t('costs.empty.title')">{{ $t('costs.empty.body') }}</EmptyState>
@@ -398,8 +449,8 @@ const chipClass = (key: CostFilterKey) => {
       :documents="documents"
       :maintenance-expenses="maintenanceExpenses"
       :current-odometer="currentOdometer"
-      default-category="MAINTENANCE"
-      @saved="load(true)"
+      :default-category="defaultMaintCategory"
+      @saved="onMaintenanceSaved"
       @document-added="onDocumentAdded"
       @view-document="viewOrDownloadDocument"
     />
