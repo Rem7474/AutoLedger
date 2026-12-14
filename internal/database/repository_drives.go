@@ -135,7 +135,7 @@ func tollDrivePredicate(sourceCond string) string {
 	)`
 }
 
-func (r *Repository) ListDrives(ctx context.Context, vehicleID string, filter DriveFilter, limit, offset int) ([]models.Drive, int, error) {
+func driveFilterWhere(vehicleID string, filter DriveFilter) (string, []any, int) {
 	var conditions []string
 	var args []any
 	argIdx := 1
@@ -204,7 +204,35 @@ func (r *Repository) ListDrives(ctx context.Context, vehicleID string, filter Dr
 		argIdx++
 	}
 
-	whereClause := strings.Join(conditions, " AND ")
+	return strings.Join(conditions, " AND "), args, argIdx
+}
+
+// ListDriveMileageRows reads only the columns required to compute a mileage report (no COUNT(*) or unused text columns).
+func (r *Repository) ListDriveMileageRows(ctx context.Context, vehicleID string, filter DriveFilter) ([]models.Drive, error) {
+	whereClause, args, _ := driveFilterWhere(vehicleID, filter)
+	query := `
+		SELECT id, start_time, start_odometer, end_odometer, distance_km, tags
+		FROM drives
+		WHERE ` + whereClause + ` ORDER BY start_time DESC;`
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []models.Drive
+	for rows.Next() {
+		var d models.Drive
+		if err := rows.Scan(&d.ID, &d.StartTime, &d.StartOdometer, &d.EndOdometer, &d.DistanceKm, &d.Tags); err != nil {
+			return nil, err
+		}
+		list = append(list, d)
+	}
+	return list, rows.Err()
+}
+
+func (r *Repository) ListDrives(ctx context.Context, vehicleID string, filter DriveFilter, limit, offset int) ([]models.Drive, int, error) {
+	whereClause, args, argIdx := driveFilterWhere(vehicleID, filter)
 
 	var total int
 	countQuery := "SELECT COUNT(*) FROM drives WHERE " + whereClause

@@ -162,10 +162,20 @@ func optString(v *string) any {
 	return *v
 }
 
+// exportBatchSize bounds each page read when exporting charges or drives.
+const exportBatchSize = 1000
+
 func (s *ExportService) charges(ctx context.Context, v *models.Vehicle, o ExportOptions) (*exportTable, error) {
-	list, _, err := s.repo.ListCharges(ctx, v.ID, false, math.MaxInt32, 0)
-	if err != nil {
-		return nil, err
+	var list []models.ChargeLog
+	for offset := 0; ; offset += exportBatchSize {
+		page, _, err := s.repo.ListCharges(ctx, v.ID, false, exportBatchSize, offset)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, page...)
+		if len(page) < exportBatchSize {
+			break
+		}
 	}
 	t := &exportTable{headers: []string{"date", "kwh", "cost", "currency", "fx_rate", distanceHeader("odometer", o.Unit), "location"}}
 	for i := len(list) - 1; i >= 0; i-- {
@@ -189,9 +199,16 @@ func (s *ExportService) charges(ctx context.Context, v *models.Vehicle, o Export
 
 func (s *ExportService) drives(ctx context.Context, v *models.Vehicle, o ExportOptions) (*exportTable, error) {
 	filter := database.DriveFilter{Tag: o.Tag, From: o.From, To: o.To}
-	list, _, err := s.repo.ListDrives(ctx, v.ID, filter, math.MaxInt32, 0)
-	if err != nil {
-		return nil, err
+	var list []models.Drive
+	for offset := 0; ; offset += exportBatchSize {
+		page, _, err := s.repo.ListDrives(ctx, v.ID, filter, exportBatchSize, offset)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, page...)
+		if len(page) < exportBatchSize {
+			break
+		}
 	}
 	t := &exportTable{headers: []string{"start_time", "end_time", distanceHeader("distance", o.Unit), "kwh", "start_address", "end_address", "tag"}}
 	for i := len(list) - 1; i >= 0; i-- {
