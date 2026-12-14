@@ -2,7 +2,7 @@
   "title": "Dépenses",
   "subtitle": "Tout ce que le véhicule a coûté sur la période",
   "addExpense": "Ajouter",
-  "recurring": {
+  "recurringCard": {
     "title": "Dépenses récurrentes",
     "monthly": "Tous les mois",
     "yearly": "Tous les ans",

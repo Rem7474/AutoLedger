@@ -2,7 +2,7 @@
   "title": "Costs",
   "subtitle": "Everything the vehicle cost over the period",
   "addExpense": "Add",
-  "recurring": {
+  "recurringCard": {
     "title": "Recurring expenses",
     "monthly": "Every month",
     "yearly": "Every year",

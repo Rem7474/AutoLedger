@@ -14,9 +14,9 @@ const emit = defineEmits<{ edit: [expense: any] }>()
 
 function frequencyLabel(months: number | null | undefined): string {
   const n = Number(months) || 1
-  if (n === 1) return t('costs.recurring.monthly')
-  if (n === 12) return t('costs.recurring.yearly')
-  return t('costs.recurring.everyNMonths', { count: n })
+  if (n === 1) return t('costs.recurringCard.monthly')
+  if (n === 12) return t('costs.recurringCard.yearly')
+  return t('costs.recurringCard.everyNMonths', { count: n })
 }
 </script>
 
@@ -25,7 +25,7 @@ function frequencyLabel(months: number | null | undefined): string {
     <header class="flex items-center justify-between gap-2">
       <h2 class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
         <RefreshCw class="size-3.5 text-slate-400" aria-hidden="true" />
-        {{ $t('costs.recurring.title') }}
+        {{ $t('costs.recurringCard.title') }}
       </h2>
       <span class="text-xs text-slate-500">{{ items.length }}</span>
     </header>
@@ -42,9 +42,9 @@ function frequencyLabel(months: number | null | undefined): string {
             <span class="block truncate text-sm font-semibold text-white">{{ item.description }}</span>
             <span class="block text-xs text-slate-400">
               {{ frequencyLabel(item.recurrence_interval_months) }}
-              · {{ $t('costs.recurring.since', { date: formatDate(item.date) }) }}
+              · {{ $t('costs.recurringCard.since', { date: formatDate(item.date) }) }}
               <template v-if="item.recurrence_end_date">
-                · {{ $t('costs.recurring.until', { date: formatDate(item.recurrence_end_date) }) }}
+                · {{ $t('costs.recurringCard.until', { date: formatDate(item.recurrence_end_date) }) }}
               </template>
             </span>
           </span>
