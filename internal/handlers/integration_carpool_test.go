@@ -21,7 +21,7 @@ func TestIntegrationCarpoolNamesThePassengersAndTheirStops(t *testing.T) {
 		},
 	}
 	rate := 60.0
-	out := buildIntegrationCarpool("v1", "CHF", []models.CarpoolTripWithPassengers{trip, trip}, models.CarpoolSummary{TotalTrips: 2, TotalPassengers: 4, TotalDistanceKm: 600, TotalRealCost: 6000, TotalRevenue: 3600, TotalNetCost: 2400, CoverageRatePct: &rate, NetCostPerKm: 4}, 1)
+	out := buildIntegrationCarpool("v1", "CHF", []models.CarpoolTripWithPassengers{trip, trip}, models.CarpoolSummary{TotalTrips: 2, TotalPassengers: 4, TotalDistanceKm: 600, TotalRealCost: 6000, TotalRevenue: 3600, TotalNetCost: 2400, CoverageRatePct: &rate, NetCostPerKm: 4}, 2, 1)
 
 	if !out.Truncated || len(out.Trips) != 1 || out.Summary.Trips != 2 || out.Summary.Revenue.Amount != "36.00" || out.Summary.NetCostPerKm == nil {
 		t.Fatalf("summary and cap: %+v", out)
@@ -43,8 +43,28 @@ func TestIntegrationCarpoolNamesThePassengersAndTheirStops(t *testing.T) {
 }
 
 func TestIntegrationCarpoolWithoutTripsIsEmptyNotNull(t *testing.T) {
-	out := buildIntegrationCarpool("v1", "CHF", nil, models.CarpoolSummary{}, 10)
+	out := buildIntegrationCarpool("v1", "CHF", nil, models.CarpoolSummary{}, 0, 10)
 	if out.Trips == nil || out.Truncated || out.Summary.NetCostPerKm != nil || out.Summary.CoverageRatePct != nil {
 		t.Errorf("no carpool: %+v", out)
+	}
+}
+
+func TestIntegrationCarpoolSQLPagedPreservesTotalSharesAndTruncation(t *testing.T) {
+	trip := models.CarpoolTripWithPassengers{
+		CarpoolTrip: models.CarpoolTrip{ID: "c1", Title: "Trip 1"},
+		Legs:        []models.CarpoolLeg{{TotalCost: 1000}},
+		Passengers:  []models.CarpoolPassenger{{Seats: 1, AmountPaid: 500}},
+	}
+	sum := models.CarpoolSummary{
+		TotalTrips:           25,
+		TotalDriverShare:     12000,
+		TotalPassengersShare: 13000,
+	}
+	out := buildIntegrationCarpool("v1", "CHF", []models.CarpoolTripWithPassengers{trip}, sum, 25, 10)
+	if !out.Truncated {
+		t.Fatalf("expected Truncated=true when total(25) > len(trips)(1)")
+	}
+	if out.Summary.DriverShare.Amount != "120.00" || out.Summary.PassengersShare.Amount != "130.00" {
+		t.Fatalf("expected pre-aggregated summary shares to be preserved, got driver=%s passengers=%s", out.Summary.DriverShare.Amount, out.Summary.PassengersShare.Amount)
 	}
 }

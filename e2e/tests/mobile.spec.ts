@@ -1143,23 +1143,21 @@ test('the costs page lists the cost lines of the period under their figures, and
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 
-test('the costs page starts with the journal under the monthly chart and keeps the other charts behind an Analysis tab in the address', async ({ page }) => {
+test('the costs page starts with the journal alone and keeps the charts behind an Analysis tab in the address', async ({ page }) => {
   await useVehicle(page, ev.id, '/costs?period=12M')
   const first = page.getByTestId('cost-entry').first()
   await expect(first).toBeVisible()
-  // The monthly chart is the only chart of the first level, in the headline card, and the first line is on the first screen
-  await expect(page.getByTestId('costs-headline').getByRole('heading', { name: /Monthly expense trend/ })).toBeVisible()
-  await expect(page.locator('main canvas')).toHaveCount(1)
+  // The journal stays clean with no chart above it, so the first entry is immediately visible
+  await expect(page.locator('main canvas')).toHaveCount(0)
   expect((await first.boundingBox())!.y).toBeLessThan(844)
-  // The chart opens on what was paid
-  await expect(page.getByRole('radio', { name: 'Cash paid' }).first()).toBeChecked()
 
   await page.getByRole('tab', { name: 'Analysis' }).click()
   await expect(page).toHaveURL(/tab=ANALYSIS/)
-  // The breakdown and the mileage with its cost per distance (one chart) replace the journal; the monthly chart is not repeated
+  // The monthly chart, breakdown, and mileage with cost per distance replace the journal
+  await expect(page.getByRole('heading', { name: /Monthly expense trend/ })).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'Cash paid' }).first()).toBeChecked()
   await expect(page.getByRole('heading', { name: /Full cost breakdown/ })).toBeVisible()
   await expect(page.getByRole('heading', { name: /Monthly mileage and cost per/ })).toBeVisible()
-  await expect(page.getByRole('heading', { name: /Monthly expense trend/ })).toHaveCount(0)
   await expect(page.getByTestId('cost-entry')).toHaveCount(0)
 
   // A theme without an analysis is the journal alone
@@ -1198,8 +1196,8 @@ test('the energy theme of the costs page links to the consumption hub where char
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 
-test('the costs page draws the monthly chart for the whole cost, and only for the whole cost', async ({ page }) => {
-  await useVehicle(page, ev.id, '/costs')
+test('the costs page draws the monthly chart in Analysis for the whole cost, and only for the whole cost', async ({ page }) => {
+  await useVehicle(page, ev.id, '/costs?tab=ANALYSIS')
   await expect(page.getByRole('heading', { name: /Monthly expense trend/ })).toBeVisible()
   // A theme is a subset of the cost: the charts of the whole cost are not shown under it
   await page.getByTestId('costs-filter-tolls').click()

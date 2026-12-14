@@ -1,7 +1,9 @@
 package main
 
 import (
+	"compress/gzip"
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -488,5 +490,34 @@ func TestEveryUpdateRouteIsVersionedOrListed(t *testing.T) {
 		if !seen[l] {
 			t.Errorf("%s is listed but is not a route any more: remove it", l)
 		}
+	}
+}
+
+func TestRouterCompressesJSONResponses(t *testing.T) {
+	r := newRouter(&config.Config{AppBaseURL: "http://localhost:8080"}, nil)
+	registerSystemRoutes(r, nil)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/version", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+	if got := rec.Header().Get("Content-Encoding"); got != "gzip" {
+		t.Fatalf("expected Content-Encoding: gzip, got %q", got)
+	}
+	gz, err := gzip.NewReader(rec.Body)
+	if err != nil {
+		t.Fatalf("failed to open gzip reader: %v", err)
+	}
+	defer gz.Close()
+	body, err := io.ReadAll(gz)
+	if err != nil {
+		t.Fatalf("failed to read gzip body: %v", err)
+	}
+	if !strings.Contains(string(body), `"version"`) {
+		t.Fatalf("unexpected uncompressed JSON body: %s", string(body))
 	}
 }
