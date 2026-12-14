@@ -56,6 +56,42 @@ export function useCostEntryActions(hooks: { hide: (id: string) => void; restore
     }
   }
 
+  /** Opens an existing maintenance / recurring record directly for editing. */
+  function openMaintenanceRecord(record: any) {
+    const vehicle = vehicleStore.activeVehicle
+    if (!vehicle) return
+    editing.value = record
+    showMaintenance.value = true
+    void loadDocuments(vehicle.id)
+  }
+
+  /** Opens the toll/parking/ferry form empty, for a new entry. */
+  function addToll() {
+    const vehicle = vehicleStore.activeVehicle
+    if (!vehicle) return
+    editing.value = null
+    showToll.value = true
+    void loadDocuments(vehicle.id)
+  }
+
+  /** Opens the charge form empty, for a new entry. */
+  function addCharge() {
+    const vehicle = vehicleStore.activeVehicle
+    if (!vehicle) return
+    editing.value = null
+    chargeEntryId = ''
+    showCharge.value = true
+    void loadDocuments(vehicle.id)
+  }
+
+  /** Opens the fuel fill-up form empty, for a new entry. */
+  function addFuel() {
+    if (!vehicleStore.activeVehicle) return
+    editing.value = null
+    fuelEntryId = ''
+    showFuel.value = true
+  }
+
   /** There is no read of one fill-up: it is found in the vehicle's fill-ups, which carry its version. */
   async function readFuelLog(vehicleId: string, id: string) {
     const res = await api.getFuelLogs(vehicleId)
@@ -180,5 +216,5 @@ export function useCostEntryActions(hooks: { hide: (id: string) => void; restore
     documents.value.unshift(doc)
   }
 
-  return { showTollInvoice, invoiceRow, openInvoice, removeInvoice, showToll, showMaintenance, showCharge, showFuel, removeOpenedFuel, removeOpenedCharge, editing, documents, maintenanceExpenses, open, addMaintenance, remove, onDocumentAdded }
+  return { showTollInvoice, invoiceRow, openInvoice, removeInvoice, showToll, showMaintenance, showCharge, showFuel, removeOpenedFuel, removeOpenedCharge, editing, documents, maintenanceExpenses, open, openMaintenanceRecord, addMaintenance, addToll, addCharge, addFuel, remove, onDocumentAdded }
 }

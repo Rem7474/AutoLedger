@@ -1,6 +1,15 @@
 {
   "title": "Dépenses",
   "subtitle": "Tout ce que le véhicule a coûté sur la période",
+  "addExpense": "Ajouter",
+  "recurring": {
+    "title": "Dépenses récurrentes",
+    "monthly": "Tous les mois",
+    "yearly": "Tous les ans",
+    "everyNMonths": "Tous les {count} mois",
+    "since": "depuis le {date}",
+    "until": "jusqu'au {date}"
+  },
   "tabsLabel": "Vue des dépenses",
   "tabs": {
     "journal": "Journal",

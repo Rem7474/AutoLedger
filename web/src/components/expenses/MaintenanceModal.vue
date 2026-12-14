@@ -10,10 +10,11 @@ import { useConfirm } from '@/composables/useConfirm'
 import { useDocumentAttach } from '@/composables/useDocumentAttach'
 import { useVehicleStore } from '@/stores/vehicle'
 import { currencySymbol, formatAmount } from '@/currency'
-import { ChevronDown, Wrench, X, Paperclip, FileText, Eye } from '@/icons'
+import { AlertTriangle, ChevronDown, Wrench, X, Paperclip, FileText, Eye } from '@/icons'
 import AppDatePicker from '@/components/AppDatePicker.vue'
 import AppDropzone from '@/components/AppDropzone.vue'
 import { currencyPayload, isSmoothable, findCloseCandidate, formatDate, recentDescriptions } from '@/utils/expenses'
+import { dayBeforeIso } from '@/utils/recurringExpenses'
 import { todayIso } from '@/utils/dates'
 import { distanceUnit, formatDistanceValue } from '@/units'
 import { useSubmit } from '@/composables/useSubmit'
@@ -42,6 +43,9 @@ const { isUploadingDocument, onSelectExistingDoc, onDropzoneDirectUpload } = use
 
 const { explainStaleWrite } = useStaleWrite()
 const editingMaintId = computed(() => props.editing?.id ?? null)
+const isEditingRecurring = computed(() => Boolean(editingMaintId.value && props.editing?.is_recurring))
+const changeRateFromDate = ref(false)
+const effectiveFromDate = ref(todayIso())
 const vehicleStore = useVehicleStore()
 const baseCurrency = computed(() => vehicleStore.currency)
 
@@ -130,6 +134,8 @@ watch(open, (isOpen) => {
   if (!isOpen) return
   const m = props.editing
   detectedOdometer.value = null
+  changeRateFromDate.value = false
+  effectiveFromDate.value = todayIso()
   showAdvanced.value = Boolean(m && m.amortization_mode && m.amortization_mode !== 'NONE')
   if (!m) {
     shouldClosePrevious.value = false
@@ -215,7 +221,38 @@ async function handleCreateMaintAction() {
           : null,
       document_id: maintForm.value.document_id || null,
     }
-    if (editingMaintId.value) {
+    if (editingMaintId.value && isEditingRecurring.value && changeRateFromDate.value) {
+      const m = props.editing
+      const originalStart = new Date(m.date).toISOString().substring(0, 10)
+      if (!effectiveFromDate.value || effectiveFromDate.value <= originalStart) {
+        void showAlert(t('expenses.maintenanceModal.effectiveDateAfterStart', { date: formatDate(originalStart) }), t('common.requiredField'), 'warning')
+        return
+      }
+      const closeDate = dayBeforeIso(effectiveFromDate.value)
+      await api.updateMaintenance(props.vehicleId, editingMaintId.value, {
+        category: m.category,
+        description: m.description,
+        amount: Number(m.amount),
+        currency: m.currency || baseCurrency.value,
+        fx_rate: m.fx_rate ? Number(m.fx_rate) : null,
+        date: new Date(m.date).toISOString(),
+        odometer: m.odometer ?? null,
+        is_recurring: true,
+        recurrence_interval_months: m.recurrence_interval_months || 12,
+        recurrence_end_date: new Date(closeDate).toISOString(),
+        amortization_mode: m.amortization_mode || 'NONE',
+        coverage_km: m.coverage_km ?? null,
+        coverage_months: m.coverage_months ?? null,
+        closes_maintenance_id: m.closes_maintenance_id ?? null,
+        document_id: m.document_id ?? null,
+        expected_version: m.version,
+      })
+      await api.createMaintenance(props.vehicleId, {
+        ...payload,
+        is_recurring: true,
+        date: new Date(effectiveFromDate.value).toISOString(),
+      })
+    } else if (editingMaintId.value) {
       await api.updateMaintenance(props.vehicleId, editingMaintId.value, { ...payload, expected_version: props.editing?.version })
     } else {
       await api.createMaintenance(props.vehicleId, payload)
@@ -430,7 +467,26 @@ const handleCreateMaint = () => runOnce(handleCreateMaintAction)
           <input v-model="maintForm.is_recurring" type="checkbox" id="rec" class="select-box" />
           <label for="rec" class="text-xs text-slate-300 font-medium">{{ $t('expenses.maintenanceModal.recurringExpense') }}</label>
         </div>
-        <div v-if="maintForm.is_recurring" class="pt-1 grid grid-cols-2 gap-3">
+        <div v-if="isEditingRecurring" class="rounded-xl border border-warning-500/20 bg-warning-500/10 p-3 space-y-2.5 text-xs">
+          <p class="flex items-start gap-2 text-warning-200 leading-snug">
+            <AlertTriangle class="size-4 shrink-0 mt-0.5 text-warning-400" aria-hidden="true" />
+            <span>{{ $t('expenses.maintenanceModal.recurringEditWarning') }}</span>
+          </p>
+          <div class="flex items-center gap-2">
+            <input id="maint-change-rate" v-model="changeRateFromDate" type="checkbox" class="select-box" />
+            <label for="maint-change-rate" class="text-xs font-medium text-white cursor-pointer">
+              {{ $t('expenses.maintenanceModal.changeRateFromDate') }}
+            </label>
+          </div>
+          <div v-if="changeRateFromDate" class="space-y-1">
+            <label for="maint-effective-date" class="block text-xs font-semibold text-slate-200">
+              {{ $t('expenses.maintenanceModal.effectiveFromDate') }}
+            </label>
+            <AppDatePicker id="maint-effective-date" v-model="effectiveFromDate" required size="sm" />
+            <p class="text-xs text-slate-300">{{ $t('expenses.maintenanceModal.changeRateHint') }}</p>
+          </div>
+        </div>
+        <div v-if="maintForm.is_recurring && !changeRateFromDate" class="pt-1 grid grid-cols-2 gap-3">
           <div>
             <label for="maint-form-recurrence-interval-months" class="block text-xs font-semibold text-slate-300 mb-1">{{ $t('expenses.maintenanceModal.intervalMonths') }}</label>
             <input id="maint-form-recurrence-interval-months" v-model.number="maintForm.recurrence_interval_months" type="number" inputmode="numeric" min="1" max="120" required class="field" />

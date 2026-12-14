@@ -1,6 +1,15 @@
 {
   "title": "Costs",
   "subtitle": "Everything the vehicle cost over the period",
+  "addExpense": "Add",
+  "recurring": {
+    "title": "Recurring expenses",
+    "monthly": "Every month",
+    "yearly": "Every year",
+    "everyNMonths": "Every {count} months",
+    "since": "since {date}",
+    "until": "until {date}"
+  },
   "tabsLabel": "Costs view",
   "tabs": {
     "journal": "Journal",
