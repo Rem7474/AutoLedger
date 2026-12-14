@@ -19,8 +19,6 @@ import TagBreakdown from '@/components/dashboard/TagBreakdown.vue'
 import { usePreferencesStore } from '@/stores/preferences'
 import MileageCostChart from '@/components/dashboard/MileageCostChart.vue'
 import MonthDetailModal from '@/components/dashboard/MonthDetailModal.vue'
-import ChargingInsights from '@/components/expenses/ChargingInsights.vue'
-import ChargingPlacesModal from '@/components/expenses/ChargingPlacesModal.vue'
 import DocumentPreviewModal from '@/components/expenses/DocumentPreviewModal.vue'
 import DocumentsPanel from '@/components/expenses/DocumentsPanel.vue'
 import UploadDocumentModal from '@/components/expenses/UploadDocumentModal.vue'
@@ -205,14 +203,6 @@ async function loadTco() {
 onMounted(() => void loadTco())
 watch([() => vehicleStore.activeVehicle?.id, () => vehicleStore.lastSyncTimestamp], () => void loadTco())
 
-// The energy theme adds the figures by month and by place; managing the places changes both them and the lines
-const showPlaces = ref(false)
-const placesVersion = ref(0)
-const insightsKey = computed(() => `${vehicleStore.lastSyncTimestamp}|${summary.value?.count ?? 0}|${placesVersion.value}`)
-const onPlacesChanged = () => {
-  placesVersion.value++
-  void load(true)
-}
 const currentOdometer = computed(() => vehicleStore.activeVehicle?.current_odometer || 0)
 const swipeable = (e: { source: string; source_id: string }) => vehicleStore.canEdit && entryTarget(e).type === 'edit'
 
@@ -243,8 +233,9 @@ const perKm = computed(() => costPerKm(headline.value, summary.value?.distance_k
 const headlineLabel = computed(() => (filter.value === 'all' ? t('costs.headline.net') : t('costs.headline.paidTheme', { theme: t(`costs.filters.${filter.value}`) })))
 const showBreakdown = computed(() => filter.value === 'all' && received.value > 0)
 // Journal first, charts behind Analysis (`?tab=ANALYSIS`), and receipts behind Receipts (`?tab=DOCUMENTS`).
+// Only the whole cost has an analysis here; energy analysis lives on the Consumption hub (`/consumption`).
 const requestedTab = ref<CostsTab>(parseCostsTab(route.query.tab))
-const hasAnalysis = computed(() => filter.value === 'all' || (filter.value === 'energy' && vehicleStore.capabilities.charges))
+const hasAnalysis = computed(() => filter.value === 'all')
 const tab = computed<CostsTab>(() => {
   if (requestedTab.value === 'DOCUMENTS') return 'DOCUMENTS'
   if (requestedTab.value === 'ANALYSIS' && hasAnalysis.value) return 'ANALYSIS'
@@ -345,39 +336,16 @@ const chipClass = (key: CostFilterKey) => {
       @view-document="viewOrDownloadDocument"
     />
 
-    <!-- Analysis: the month-by-month charts for the whole cost, the places for the energy theme -->
+    <!-- Analysis: the month-by-month charts for the whole cost -->
     <template v-else-if="tab === 'ANALYSIS'">
-      <template v-if="filter === 'all'">
-        <ListSkeleton v-if="monthlyCosts === null" :rows="3" />
-        <p v-else-if="monthlyCosts.length === 0" class="px-1 py-6 text-center text-sm text-slate-400">{{ $t('costs.analysisEmpty') }}</p>
-        <template v-else>
-          <MonthlyCostChart :monthly-costs="monthlyCosts" card @open-month="selectedMonth = $event" />
-          <CostBreakdownDonut :tco="tco" />
-          <MileageCostChart :monthly-costs="monthlyCosts" @open-month="selectedMonth = $event" />
-          <!-- Shows itself only once a drive carries a tag -->
-          <TagBreakdown v-if="prefs.proPersoEnabled" :tco="tco" />
-        </template>
-      </template>
+      <ListSkeleton v-if="monthlyCosts === null" :rows="3" />
+      <p v-else-if="monthlyCosts.length === 0" class="px-1 py-6 text-center text-sm text-slate-400">{{ $t('costs.analysisEmpty') }}</p>
       <template v-else>
-        <ChargingInsights
-          :vehicle-id="vehicleStore.activeVehicle.id"
-          :currency="currency"
-          :has-charges="(summary?.count ?? 0) > 0"
-          :sync-key="insightsKey"
-          :with-period="false"
-          @manage-places="showPlaces = true"
-        />
-        <router-link
-          to="/consumption"
-          class="card flex items-center justify-between gap-3 px-4 py-3"
-          data-testid="costs-energy-hub-link"
-        >
-          <span class="min-w-0">
-            <span class="block text-sm font-semibold text-white">{{ $t('costs.energyHub.title') }}</span>
-            <span class="block text-xs text-slate-400">{{ $t('costs.energyHub.hint') }}</span>
-          </span>
-          <ChevronRight class="size-5 shrink-0 text-slate-400" aria-hidden="true" />
-        </router-link>
+        <MonthlyCostChart :monthly-costs="monthlyCosts" card @open-month="selectedMonth = $event" />
+        <CostBreakdownDonut :tco="tco" />
+        <MileageCostChart :monthly-costs="monthlyCosts" @open-month="selectedMonth = $event" />
+        <!-- Shows itself only once a drive carries a tag -->
+        <TagBreakdown v-if="prefs.proPersoEnabled" :tco="tco" />
       </template>
     </template>
 
@@ -438,7 +406,6 @@ const chipClass = (key: CostFilterKey) => {
     <ChargeModal v-model:open="showCharge" :vehicle-id="vehicleStore.activeVehicle.id" :editing="editing" :documents="documents" :current-odometer="currentOdometer" @saved="load(true)" @delete="removeOpenedCharge" @document-added="onDocumentAdded" @view-document="viewOrDownloadDocument" />
     <FuelFillUpModal v-model:open="showFuel" :vehicle-id="vehicleStore.activeVehicle.id" :editing="editing" :can-edit="vehicleStore.canEdit" @saved="load(true)" @delete="removeOpenedFuel" />
     <MonthDetailModal v-model:month="selectedMonth" :monthly-costs="monthlyCosts || []" />
-    <ChargingPlacesModal v-model:open="showPlaces" :vehicle-id="vehicleStore.activeVehicle.id" :can-edit="vehicleStore.canEdit" @changed="onPlacesChanged" />
     <DocumentPreviewModal :preview-doc="previewDoc" @close="closeDocPreview" />
     <UploadDocumentModal v-model:open="showUploadDocModal" :vehicle-id="vehicleStore.activeVehicle.id" @uploaded="handleReceiptUploaded" />
   </div>

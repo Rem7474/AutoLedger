@@ -62,7 +62,7 @@ export function useExpensesTabs() {
     if (isConsumptionSection.value) {
       const fuel: TabItem = { key: 'FUEL', label: t('expenses.expensesView.fillUps'), icon: Fuel }
       if (!vehicleStore.capabilities.charges) return [fuel]
-      const charges: TabItem = { key: 'CHARGES', label: t('expenses.expensesView.charges'), icon: Zap }
+      const charges: TabItem = { key: 'CHARGES', label: t('expenses.expensesView.chargesToComplete'), icon: Zap }
       const efficiency: TabItem = { key: 'EFFICIENCY', label: t('expenses.expensesView.efficiency'), icon: Gauge }
       const second: TabItem = vehicleStore.capabilities.refuels ? fuel : { key: 'ESTIMATE', label: t('expenses.expensesView.estimate'), icon: Calculator }
       const tariffs: TabItem = { key: 'TARIFFS', label: t('expenses.expensesView.tariffsAndPlaces'), icon: SlidersHorizontal }

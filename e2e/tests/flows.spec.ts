@@ -170,10 +170,10 @@ test('consumption tabs follow the powertrain', async ({ page }) => {
   await useVehicle(page, ice.id, '/consumption?tab=FUEL')
   await expect(page).toHaveURL(/\/consumption\?tab=FUEL/)
   await expect(page.getByRole('button', { name: 'New fill-up' })).toBeVisible()
-  await expect(page.getByRole('tab', { name: 'Charges' })).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: 'To complete' })).toHaveCount(0)
 
   await useVehicle(page, ev.id, '/consumption')
-  await expect(page.getByRole('tab', { name: 'Charges' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'To complete' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'New fill-up' })).toHaveCount(0)
 })
 
