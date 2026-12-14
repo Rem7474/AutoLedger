@@ -35,7 +35,6 @@ const router = createRouter({
     authRoute('/odometer', 'odometer', () => import('@/views/ManualTrackingView.vue'), true),
     authRoute('/comparison', 'comparison', () => import('@/views/ComparisonView.vue'), true),
     authRoute('/tires', 'tires', () => import('@/views/TiresView.vue'), true),
-    authRoute('/expenses', 'expenses', () => import('@/views/ExpensesView.vue'), true),
     {
       path: '/maintenance',
       name: 'maintenance',

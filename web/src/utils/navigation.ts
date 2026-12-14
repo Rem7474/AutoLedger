@@ -28,7 +28,7 @@ export const NAV_DESTINATIONS: NavDestination[] = [
   { name: 'dashboard', labelKey: 'shell.nav.dashboard', mobileLabelKey: 'shell.nav.home', path: '/', icon: LayoutDashboard, pages: ['dashboard'] },
   { name: 'drives', labelKey: 'shell.nav.drives', path: '/drives', icon: NavIcon, pages: ['drives'], when: 'drives' },
   { name: 'consumption', labelKey: 'shell.nav.consumption', path: '/consumption', icon: Activity, pages: ['consumption'], when: 'no-drives' },
-  { name: 'costs', labelKey: 'shell.nav.expenses', path: '/costs', icon: Receipt, pages: ['costs', 'expenses'] },
+  { name: 'costs', labelKey: 'shell.nav.expenses', path: '/costs', icon: Receipt, pages: ['costs'] },
   {
     name: 'vehicle',
     labelKey: 'shell.nav.vehicle',
