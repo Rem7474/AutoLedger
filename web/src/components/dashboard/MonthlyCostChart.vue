@@ -5,7 +5,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Chart, registerables } from 'chart.js'
 import { computeMonthFixedVariable, monthlyCostSeries, type MonthDetailMode } from '@/utils/dashboard'
 import { usePeriodStore } from '@/stores/period'
-import { filterMonthsByPeriod } from '@/utils/period'
+import { filterMonthsByPeriod, type Period } from '@/utils/period'
 import { currencySymbol, formatAmount, formatAxisAmount } from '@/currency'
 import { distanceUnit, perDistance } from '@/units'
 import { useVehicleStore } from '@/stores/vehicle'
@@ -14,15 +14,16 @@ import SegmentedControl from '@/components/SegmentedControl.vue'
 
 Chart.register(...registerables)
 
-// Stacked monthly costs per item; a click on a month opens its detail. It is drawn inside the card of the page's headline.
-const props = defineProps<{ monthlyCosts: any[] | null }>()
+// Stacked monthly costs per item; a click on a month opens its detail.
+const props = withDefaults(defineProps<{ monthlyCosts: any[] | null; period?: Period; card?: boolean }>(), { card: false })
 const emit = defineEmits<{ 'open-month': [month: any] }>()
 const vehicleStore = useVehicleStore()
 const currency = computed(() => vehicleStore.currency)
 
 const monthlyChartRef = ref<HTMLCanvasElement | null>(null)
 const periodStore = usePeriodStore()
-const filteredMonthlyCosts = computed(() => filterMonthsByPeriod(props.monthlyCosts || [], periodStore.costs))
+const activePeriod = computed(() => props.period ?? periodStore.costs)
+const filteredMonthlyCosts = computed(() => filterMonthsByPeriod(props.monthlyCosts || [], activePeriod.value))
 let monthlyChartInstance: Chart | null = null
 
 // Cash: what was paid in the month, the view the page's headline reads. Economic: each cost spread over the period it
@@ -175,14 +176,14 @@ function renderChart() {
 }
 
 onMounted(renderChart)
-watch([() => props.monthlyCosts, () => periodStore.costs, mode], renderChart, { flush: 'post' })
+watch([() => props.monthlyCosts, activePeriod, mode], renderChart, { flush: 'post' })
 onUnmounted(() => {
   if (monthlyChartInstance) monthlyChartInstance.destroy()
 })
 </script>
 
 <template>
-  <div class="flex flex-col border-t border-slate-800 pt-3">
+  <div class="flex flex-col" :class="card ? 'card p-5' : 'mt-4 border-t border-slate-800 pt-3'">
     <div class="mb-3 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
       <h3 class="text-sm font-bold text-white flex items-center gap-2">
         <span>{{ $t('dashboard.monthlyCostChart.monthlyExpenseTrend', { cur: currencySymbol(currency) }) }}</span>
