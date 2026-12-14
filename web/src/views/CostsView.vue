@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ChartColumn, ChevronRight, List, Wallet } from '@/icons'
+import { ChartColumn, ChevronRight, List, Paperclip, Plus, Wallet } from '@/icons'
 import PageHeader from '@/components/PageHeader.vue'
 import TabBar, { type TabItem } from '@/components/TabBar.vue'
 import PeriodBar from '@/components/period/PeriodBar.vue'
@@ -22,18 +22,22 @@ import MonthDetailModal from '@/components/dashboard/MonthDetailModal.vue'
 import ChargingInsights from '@/components/expenses/ChargingInsights.vue'
 import ChargingPlacesModal from '@/components/expenses/ChargingPlacesModal.vue'
 import DocumentPreviewModal from '@/components/expenses/DocumentPreviewModal.vue'
+import DocumentsPanel from '@/components/expenses/DocumentsPanel.vue'
+import UploadDocumentModal from '@/components/expenses/UploadDocumentModal.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import InfiniteSentinel from '@/components/InfiniteSentinel.vue'
 import MonthSection from '@/components/MonthSection.vue'
 import ListSkeleton from '@/components/ListSkeleton.vue'
 import LoadError from '@/components/LoadError.vue'
 import { useVehicleStore } from '@/stores/vehicle'
-import { api, type CostEntriesResponse } from '@/services/api'
+import { api, type CostEntriesResponse, type ExpenseDocumentHeader } from '@/services/api'
 import { usePeriod } from '@/composables/usePeriod'
 import { useInfiniteList } from '@/composables/useInfiniteList'
 import { useRefreshHandler } from '@/composables/usePullToRefresh'
 import { useCostEntryActions } from '@/composables/useCostEntryActions'
 import { useDocumentPreview } from '@/composables/useDocumentPreview'
+import { useConfirm } from '@/composables/useConfirm'
+import { deleteWithUndo } from '@/composables/useUndoableDelete'
 import { COST_FILTERS, amountValue, categoriesOfFilter, costPerKm, entryKey, entryTarget, isCostFilterKey, type CostFilterKey } from '@/utils/costEntries'
 import { costsTabQuery, parseCostsTab, type CostsTab } from '@/utils/costsTab'
 import { dayLabel, groupByDay, groupDaysByMonth, monthHeader } from '@/utils/dayGroups'
@@ -138,7 +142,50 @@ watch(
   },
   { immediate: true },
 )
-const { previewDoc, closeDocPreview, viewOrDownloadDocument } = useDocumentPreview(() => vehicleStore.activeVehicle?.id)
+const { previewDoc, loadingDocId, closeDocPreview, viewOrDownloadDocument } = useDocumentPreview(() => vehicleStore.activeVehicle?.id)
+const { showAlert } = useConfirm()
+
+// Receipts & invoices attached to this vehicle's costs (loaded on demand for the Receipts tab)
+const receipts = ref<ExpenseDocumentHeader[]>([])
+const loadingReceipts = ref(false)
+const showUploadDocModal = ref(false)
+async function loadReceipts(silent = false) {
+  const vehicle = vehicleStore.activeVehicle
+  if (!vehicle) return
+  if (!silent) loadingReceipts.value = true
+  try {
+    const res = await api.getDocuments(vehicle.id)
+    if (vehicle.id === vehicleStore.activeVehicle?.id) receipts.value = res
+  } catch (err) {
+    console.error('Failed to load receipts', err)
+  } finally {
+    loadingReceipts.value = false
+  }
+}
+function handleReceiptUploaded(doc: ExpenseDocumentHeader) {
+  receipts.value.unshift(doc)
+  onDocumentAdded(doc)
+}
+function handleDeleteReceipt(doc: ExpenseDocumentHeader) {
+  const vehicleId = vehicleStore.activeVehicle?.id
+  if (!vehicleId) return
+  const index = receipts.value.findIndex((d) => d.id === doc.id)
+  if (index < 0) return
+  deleteWithUndo({
+    message: t('expenses.expensesView.receiptDeleted'),
+    hide: () => {
+      receipts.value = receipts.value.filter((d) => d.id !== doc.id)
+    },
+    restore: () => {
+      if (receipts.value.some((d) => d.id === doc.id)) return
+      const next = [...receipts.value]
+      next.splice(Math.min(index, next.length), 0, doc)
+      receipts.value = next
+    },
+    commit: () => api.deleteDocument(vehicleId, doc.id),
+    onError: (err) => void showAlert(t('common.errorWithMessage', { message: (err as Error)?.message ?? '' }), t('shell.confirm.error'), 'danger'),
+  })
+}
 // The charts of the whole cost, month by month: they come from the cost engine, like the figures of the home page, and
 // follow the period; a bar opens the figures of its month
 const prefs = usePreferencesStore()
@@ -195,15 +242,26 @@ const headline = computed(() => (filter.value === 'all' ? amountValue(summary.va
 const perKm = computed(() => costPerKm(headline.value, summary.value?.distance_km ?? 0))
 const headlineLabel = computed(() => (filter.value === 'all' ? t('costs.headline.net') : t('costs.headline.paidTheme', { theme: t(`costs.filters.${filter.value}`) })))
 const showBreakdown = computed(() => filter.value === 'all' && received.value > 0)
-// Journal first, the charts behind a second tab kept in the address (`?tab=ANALYSIS`) so that a reload and Back find it.
-// Only the whole cost and the energy theme have an analysis: under another theme the page is the journal alone.
+// Journal first, charts behind Analysis (`?tab=ANALYSIS`), and receipts behind Receipts (`?tab=DOCUMENTS`).
 const requestedTab = ref<CostsTab>(parseCostsTab(route.query.tab))
 const hasAnalysis = computed(() => filter.value === 'all' || (filter.value === 'energy' && vehicleStore.capabilities.charges))
-const tab = computed<CostsTab>(() => (hasAnalysis.value ? requestedTab.value : 'JOURNAL'))
+const tab = computed<CostsTab>(() => {
+  if (requestedTab.value === 'DOCUMENTS') return 'DOCUMENTS'
+  if (requestedTab.value === 'ANALYSIS' && hasAnalysis.value) return 'ANALYSIS'
+  return 'JOURNAL'
+})
 const tabs = computed<TabItem[]>(() => [
   { key: 'JOURNAL', label: t('costs.tabs.journal'), icon: List },
-  { key: 'ANALYSIS', label: t('costs.tabs.analysis'), icon: ChartColumn },
+  ...(hasAnalysis.value ? [{ key: 'ANALYSIS', label: t('costs.tabs.analysis'), icon: ChartColumn }] : []),
+  { key: 'DOCUMENTS', label: t('expenses.expensesView.receipts'), icon: Paperclip },
 ])
+watch(
+  [tab, () => vehicleStore.activeVehicle?.id],
+  ([active]) => {
+    if (active === 'DOCUMENTS') void loadReceipts()
+  },
+  { immediate: true },
+)
 function switchTab(next: CostsTab) {
   requestedTab.value = next
   void router.replace({ query: costsTabQuery(route.query, next) })
@@ -224,14 +282,22 @@ const chipClass = (key: CostFilterKey) => {
 
 <template>
   <div v-if="vehicleStore.activeVehicle" class="space-y-4">
-    <PageHeader :title="$t('costs.title')" :icon="Wallet">{{ $t('costs.subtitle') }}</PageHeader>
+    <PageHeader :title="$t('costs.title')" :icon="Wallet">
+      {{ $t('costs.subtitle') }}
+      <template v-if="tab === 'DOCUMENTS' && vehicleStore.canEdit" #actions>
+        <button type="button" class="btn btn-lg btn-primary" @click="showUploadDocModal = true">
+          <Plus class="w-3.5 h-3.5" aria-hidden="true" />
+          {{ $t('expenses.expensesView.addAReceipt') }}
+        </button>
+      </template>
+    </PageHeader>
 
-    <div class="md:sticky md:top-[4.25rem] md:z-30 md:bg-slate-950/90 md:py-2 md:backdrop-blur-md">
+    <div v-if="tab !== 'DOCUMENTS'" class="md:sticky md:top-[4.25rem] md:z-30 md:bg-slate-950/90 md:py-2 md:backdrop-blur-md">
       <PeriodBar :period="period" :label="periodLabel" :rounded="rounded" :can-previous="canPrevious" :can-next="canNext" @step="stepPeriod" @pick="setPeriod" />
     </div>
 
     <!-- The figures of the lines kept by the filter -->
-    <div class="card space-y-3 px-4 py-4" data-testid="costs-headline">
+    <div v-if="tab !== 'DOCUMENTS'" class="card space-y-3 px-4 py-4" data-testid="costs-headline">
       <div class="space-y-1">
         <p class="text-xs font-semibold text-slate-400">{{ headlineLabel }}</p>
         <div class="flex items-baseline justify-between gap-3">
@@ -248,7 +314,7 @@ const chipClass = (key: CostFilterKey) => {
 
     <!-- The theme chips and, under them, the tabs of the page: one block, the journal starts right under it -->
     <div class="space-y-1">
-    <div ref="chips" class="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" :aria-label="$t('costs.filtersLabel')">
+    <div v-if="tab !== 'DOCUMENTS'" ref="chips" class="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" :aria-label="$t('costs.filtersLabel')">
       <div class="flex w-max gap-2">
         <button
           v-for="f in COST_FILTERS"
@@ -266,11 +332,21 @@ const chipClass = (key: CostFilterKey) => {
       </div>
     </div>
 
-    <TabBar v-if="hasAnalysis" :model-value="tab" :tabs="tabs" :label="$t('costs.tabsLabel')" id-prefix="costs-tab" @update:model-value="switchTab($event as CostsTab)" />
+    <TabBar :model-value="tab" :tabs="tabs" :label="$t('costs.tabsLabel')" id-prefix="costs-tab" @update:model-value="switchTab($event as CostsTab)" />
     </div>
 
+    <DocumentsPanel
+      v-if="tab === 'DOCUMENTS'"
+      :documents="receipts"
+      :loading="loadingReceipts"
+      :loading-doc-id="loadingDocId"
+      @upload="showUploadDocModal = true"
+      @delete="handleDeleteReceipt"
+      @view-document="viewOrDownloadDocument"
+    />
+
     <!-- Analysis: the month-by-month charts for the whole cost, the places for the energy theme -->
-    <template v-if="tab === 'ANALYSIS'">
+    <template v-else-if="tab === 'ANALYSIS'">
       <template v-if="filter === 'all'">
         <ListSkeleton v-if="monthlyCosts === null" :rows="3" />
         <p v-else-if="monthlyCosts.length === 0" class="px-1 py-6 text-center text-sm text-slate-400">{{ $t('costs.analysisEmpty') }}</p>
@@ -364,5 +440,6 @@ const chipClass = (key: CostFilterKey) => {
     <MonthDetailModal v-model:month="selectedMonth" :monthly-costs="monthlyCosts || []" />
     <ChargingPlacesModal v-model:open="showPlaces" :vehicle-id="vehicleStore.activeVehicle.id" :can-edit="vehicleStore.canEdit" @changed="onPlacesChanged" />
     <DocumentPreviewModal :preview-doc="previewDoc" @close="closeDocPreview" />
+    <UploadDocumentModal v-model:open="showUploadDocModal" :vehicle-id="vehicleStore.activeVehicle.id" @uploaded="handleReceiptUploaded" />
   </div>
 </template>

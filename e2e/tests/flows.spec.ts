@@ -215,7 +215,7 @@ test('the home has no title on a desktop and two columns, and keeps one column a
 for (const width of [320, 360, 375, 390, 414]) {
   test(`no horizontal scroll at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
-    for (const route of ['/', '/consumption', '/drives?tab=CARPOOLS', '/expenses', '/maintenance', '/account']) {
+    for (const route of ['/', '/consumption', '/drives?tab=CARPOOLS', '/costs?tab=DOCUMENTS', '/maintenance', '/account']) {
       await useVehicle(page, ev.id, route)
       await expectNoHorizontalScroll(page)
     }
