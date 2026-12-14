@@ -13,7 +13,7 @@ import (
 
 // mileageStore is the slice of *database.Repository that MileageService reads.
 type mileageStore interface {
-	ListDrives(ctx context.Context, vehicleID string, filter database.DriveFilter, limit, offset int) ([]models.Drive, int, error)
+	ListDriveMileageRows(ctx context.Context, vehicleID string, filter database.DriveFilter) ([]models.Drive, error)
 	ListMileageRates(ctx context.Context, userID string) ([]models.MileageRate, error)
 	GetTollExpensesForDrives(ctx context.Context, vehicleID string, driveIDs []string) (map[string]money.Cents, error)
 }
@@ -67,7 +67,7 @@ func (s *MileageService) Report(ctx context.Context, vehicle *models.Vehicle, us
 		start := time.Date(opts.From.In(s.loc).Year(), 1, 1, 0, 0, 0, 0, s.loc)
 		filter.From = &start
 	}
-	drives, _, err := s.repo.ListDrives(ctx, vehicle.ID, filter, math.MaxInt32, 0)
+	drives, err := s.repo.ListDriveMileageRows(ctx, vehicle.ID, filter)
 	if err != nil {
 		return nil, err
 	}

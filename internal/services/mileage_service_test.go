@@ -51,9 +51,9 @@ type fakeMileageStore struct {
 	ratesFor string
 }
 
-func (f *fakeMileageStore) ListDrives(_ context.Context, _ string, filter database.DriveFilter, _, _ int) ([]models.Drive, int, error) {
+func (f *fakeMileageStore) ListDriveMileageRows(_ context.Context, _ string, filter database.DriveFilter) ([]models.Drive, error) {
 	f.filter = filter
-	return f.drives, len(f.drives), nil
+	return f.drives, nil
 }
 
 func (f *fakeMileageStore) ListMileageRates(_ context.Context, userID string) ([]models.MileageRate, error) {
