@@ -75,6 +75,13 @@ func (r *Repository) ListLedgerEntries(ctx context.Context, vehicleID, ownerID s
 		dir = "ASC"
 	}
 	rows, err := r.pool.Query(ctx, `
+		WITH page AS (
+			SELECT l.source_id, l.entry_date, l.category, l.source_table, l.amount_eur
+			FROM cost_ledger l
+			WHERE `+ledgerFilterSQL+`
+			ORDER BY `+order+` `+dir+`, l.source_id, l.entry_date
+			LIMIT $7 OFFSET $8
+		)
 		SELECT l.source_id::text, l.entry_date, l.category, l.source_table, l.amount_eur,
 		       CASE l.source_table
 		            WHEN 'maintenance_expenses' THEN NULLIF(btrim(m.description), '')
@@ -90,7 +97,7 @@ func (r *Repository) ListLedgerEntries(ctx context.Context, vehicleID, ownerID s
 		            WHEN 'drive_expenses' THEN e.document_id IS NOT NULL
 		            WHEN 'charge_logs' THEN c.document_id IS NOT NULL
 		       END
-		FROM cost_ledger l
+		FROM page l
 		LEFT JOIN maintenance_expenses m ON l.source_table = 'maintenance_expenses' AND m.id = l.source_id
 		LEFT JOIN drive_expenses e ON l.source_table = 'drive_expenses' AND e.id = l.source_id
 		LEFT JOIN fuel_logs fl ON l.source_table = 'fuel_logs' AND fl.id = l.source_id
@@ -98,9 +105,7 @@ func (r *Repository) ListLedgerEntries(ctx context.Context, vehicleID, ownerID s
 		LEFT JOIN tires t ON l.source_table = 'tires' AND t.id = l.source_id
 		LEFT JOIN charging_place_aliases a ON a.user_id = $6 AND a.alias = `+placeAliasSQL("COALESCE(c.address, '')")+`
 		LEFT JOIN charging_places p ON p.id = COALESCE(c.place_id, a.place_id) AND p.user_id = $6
-		WHERE `+ledgerFilterSQL+`
-		ORDER BY `+order+` `+dir+`, l.source_id, l.entry_date
-		LIMIT $7 OFFSET $8;
+		ORDER BY `+order+` `+dir+`, l.source_id, l.entry_date;
 	`, vehicleID, f.From, f.To, cats, minAmount, ownerID, f.Limit, f.Offset)
 	if err != nil {
 		return nil, nil, err

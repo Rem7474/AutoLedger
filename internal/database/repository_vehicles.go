@@ -130,6 +130,9 @@ func (r *Repository) loadSourcesInto(ctx context.Context, list []models.Vehicle)
 }
 
 func (r *Repository) ListVehiclesByUserID(ctx context.Context, userID string) ([]models.Vehicle, error) {
+	if !isValidUUID(userID) {
+		return nil, nil
+	}
 	query := `
 		SELECT v.id, v.user_id, v.name, v.vin, v.current_odometer,
 		       v.estimated_kwh_100km, v.estimated_price_per_kwh, v.currency, v.powertrain,
@@ -139,8 +142,8 @@ func (r *Repository) ListVehiclesByUserID(ctx context.Context, userID string) ([
 		       v.created_at, v.updated_at, v.version,
 		       vm.role
 		FROM vehicles v
-		JOIN vehicle_members vm ON v.id = vm.vehicle_id AND vm.user_id::text = $1
-		WHERE vm.user_id::text = $1
+		JOIN vehicle_members vm ON v.id = vm.vehicle_id AND vm.user_id = $1::uuid
+		WHERE vm.user_id = $1::uuid
 		ORDER BY v.created_at ASC;
 	`
 	rows, err := r.pool.Query(ctx, query, userID)
@@ -196,6 +199,9 @@ func (r *Repository) ListAllVehiclesWithTeslaMate(ctx context.Context) ([]models
 }
 
 func (r *Repository) GetVehicleByID(ctx context.Context, id, userID string) (*models.Vehicle, error) {
+	if !isValidUUID(id) || !isValidUUID(userID) {
+		return nil, ErrNotFound
+	}
 	var v models.Vehicle
 	query := `
 		SELECT v.id, v.user_id, v.name, v.vin, v.current_odometer,
@@ -206,8 +212,8 @@ func (r *Repository) GetVehicleByID(ctx context.Context, id, userID string) (*mo
 		       v.created_at, v.updated_at, v.version,
 		       vm.role
 		FROM vehicles v
-		JOIN vehicle_members vm ON v.id = vm.vehicle_id AND vm.user_id::text = $2
-		WHERE v.id::text = $1;
+		JOIN vehicle_members vm ON v.id = vm.vehicle_id AND vm.user_id = $2::uuid
+		WHERE v.id = $1::uuid;
 	`
 	var role string
 	err := r.pool.QueryRow(ctx, query, id, userID).Scan(
@@ -240,8 +246,11 @@ func (r *Repository) GetVehicleByID(ctx context.Context, id, userID string) (*mo
 
 // GetVehicleByIDInternal returns vehicle without authentication or role filtering (used by background sync).
 func (r *Repository) GetVehicleByIDInternal(ctx context.Context, id string) (*models.Vehicle, error) {
+	if !isValidUUID(id) {
+		return nil, ErrNotFound
+	}
 	var v models.Vehicle
-	err := scanVehicle(r.pool.QueryRow(ctx, `SELECT `+vehicleColumns+` FROM vehicles WHERE id::text = $1;`, id), &v)
+	err := scanVehicle(r.pool.QueryRow(ctx, `SELECT `+vehicleColumns+` FROM vehicles WHERE id = $1::uuid;`, id), &v)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrNotFound

@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { Bell, BatteryCharging, ClipboardList, Coins, Disc, FileText, Gauge, Pencil, Plug, Scale, SlidersHorizontal, TrendingDown, Users, Zap, Activity, Car } from '@/icons'
+import { Bell, BatteryCharging, ClipboardList, Disc, FileText, Gauge, Pencil, Plug, Scale, SlidersHorizontal, TrendingDown, Users, Car } from '@/icons'
 import { computed, onMounted, ref, watch } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 import VehicleTile from '@/components/vehicle/VehicleTile.vue'
 import SheetRow from '@/components/SheetRow.vue'
 import BatteryHealthCard from '@/components/dashboard/BatteryHealthCard.vue'
 import ResaleValueCard from '@/components/dashboard/ResaleValueCard.vue'
-import HybridShareCard from '@/components/vehicle/HybridShareCard.vue'
 import LeaseContractCard from '@/components/dashboard/LeaseContractCard.vue'
-import TcoDetailsList from '@/components/dashboard/TcoDetailsList.vue'
 import VehicleFormModal from '@/components/vehicles/VehicleFormModal.vue'
 import OwnershipWizardModal from '@/components/vehicles/OwnershipWizardModal.vue'
 import VehicleMembersModal from '@/components/vehicles/VehicleMembersModal.vue'
@@ -20,10 +18,6 @@ import { t } from '@/i18n'
 import { formatDistance } from '@/units'
 import { formatAmount } from '@/currency'
 import { formatPercent } from '@/utils/numbers'
-import { fmt, perUnit } from '@/components/dashboard/energyStats'
-import { distanceUnit, formatFuelConsumptionValue, fuelConsumptionUnit, perDistance } from '@/units'
-import { fuelConsumptionFigures } from '@/utils/fuelConsumption'
-import { hybridShareHint, sharePercent, type HybridShare } from '@/utils/hybridShare'
 import { summarizeFittedTires, wearAndRemaining } from '@/utils/tires'
 import { nextDueReminder } from '@/utils/dashboard'
 import { vehicleSheetGroups, type VehicleSheetEntry } from '@/utils/vehicleSheet'
@@ -44,12 +38,8 @@ const isOwner = computed(() => !vehicle.value?.role || vehicle.value.role === 'O
 const reminders = ref<any[]>([])
 const ownership = ref<any | null>(null)
 const tco = ref<any | null>(null)
-const consumption = ref<number | null>(null)
-const fuelFigures = ref<ReturnType<typeof fuelConsumptionFigures>>(null)
 const batteryPercent = ref<number | null>(null)
 const resaleValue = ref<number | null>(null)
-// The electric share of a hybrid, for the line that opens its card
-const hybridShare = ref<HybridShare | null>(null)
 // Bumped when a battery reading changes: the resale estimate depends on the health
 const resaleRefresh = ref(0)
 const sheetTires = ref<any[]>([])
@@ -71,10 +61,6 @@ async function load() {
   reminders.value = sheet.reminders ?? []
   ownership.value = sheet.ownership ?? null
   tco.value = sheet.tco ?? null
-  const kwh100 = perUnit(sheet.consumption_kwh_100km)
-  consumption.value = typeof kwh100 === 'number' && kwh100 > 0 ? kwh100 : null
-  fuelFigures.value = fuelConsumptionFigures(sheet.fuel_stats)
-  hybridShare.value = sheet.hybrid_share ?? null
   batteryPercent.value = typeof sheet.battery_health_percent === 'number' ? sheet.battery_health_percent : null
   resaleValue.value = typeof sheet.resale_value === 'number' ? sheet.resale_value : null
   sheetTires.value = sheet.tires ?? []
@@ -100,22 +86,6 @@ const tiresDetail = computed(() => {
   if (!worn) return null
   const { worn: used, left } = wearAndRemaining(worn.pct)
   return t('tires.tireSetSummary.wornAndLeft', { worn: formatPercent(used, 0), left: formatPercent(left, 0) })
-})
-// An electric or hybrid vehicle says its kWh per 100; a combustion one its litres per 100 and what they cost, from the fill-ups
-const consumptionDetail = computed(() => {
-  if (vehicleStore.capabilities.charges) return consumption.value === null ? null : `${fmt(consumption.value, 1)} kWh/100 ${distanceUnit()}`
-  const figures = fuelFigures.value
-  if (!figures) return t('vehicles.vehicleView.consumptionFuelEmpty')
-  const consumptionText = `${formatFuelConsumptionValue(figures.litresPer100, 1)} ${fuelConsumptionUnit()}`
-  if (figures.costPer100 === null) return consumptionText
-  const cost = `${formatAmount(perDistance(figures.costPer100), vehicleStore.currency, 2)} / 100 ${distanceUnit()}`
-  return t('vehicles.vehicleView.consumptionFuel', { consumption: consumptionText, cost })
-})
-const hybridHint = computed(() => {
-  const kind = hybridShareHint(hybridShare.value)
-  if (kind === 'accepted') return t('vehicles.hybridShare.rowAccepted', { percent: sharePercent(hybridShare.value?.accepted.electric_share ?? 0) })
-  if (kind === 'suggested') return t('vehicles.hybridShare.rowSuggested', { percent: sharePercent(hybridShare.value?.suggested_electric_share ?? 0) })
-  return t('vehicles.hybridShare.rowNone')
 })
 const batteryHint = computed(() => (batteryPercent.value === null ? t('dashboard.sheets.batteryHint') : t('dashboard.sheets.batteryNow', { pct: formatPercent(batteryPercent.value, 0) })))
 const resaleHint = computed(() => (resaleValue.value === null ? t('dashboard.sheets.resaleHint') : t('dashboard.sheets.resaleNow', { value: formatAmount(resaleValue.value, vehicleStore.currency, 0) })))
@@ -160,8 +130,7 @@ async function onSaved() {
     <div class="grid items-start gap-x-6 gap-y-5 lg:grid-cols-2">
       <section aria-labelledby="vehicle-group-follow" class="space-y-2">
         <h2 id="vehicle-group-follow" class="px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">{{ $t('vehicles.vehicleView.groups.follow') }}</h2>
-        <VehicleTile v-if="shows('maintenance')" :icon="Bell" :title="$t('vehicles.vehicleView.maintenance')" :detail="nextService" to="/maintenance?tab=REMINDERS" />
-        <VehicleTile v-if="shows('consumption')" :icon="Activity" :title="$t('vehicles.vehicleView.consumption')" :detail="consumptionDetail" to="/consumption" />
+        <VehicleTile v-if="shows('maintenance')" :icon="Bell" :title="$t('vehicles.vehicleView.maintenance')" :detail="nextService" to="/maintenance" />
         <VehicleTile v-if="shows('tires')" :icon="Disc" :title="$t('shell.nav.tires')" :detail="tiresDetail" to="/tires" />
         <VehicleTile v-if="shows('readings')" :icon="ClipboardList" :title="$t('vehicles.vehicleView.readings')" to="/odometer" />
       </section>
@@ -171,16 +140,10 @@ async function onSaved() {
         <SheetRow v-if="shows('battery')" v-slot="{ bare }" :title="$t('dashboard.sheets.battery')" :hint="batteryHint" :icon="BatteryCharging">
           <BatteryHealthCard :vehicle-id="vehicle.id" :bare="bare" @updated="resaleRefresh++" />
         </SheetRow>
-        <SheetRow v-if="shows('hybridShare')" v-slot="{ bare }" :title="$t('vehicles.hybridShare.row')" :hint="hybridHint" :icon="Zap">
-          <HybridShareCard :vehicle-id="vehicle.id" :can-edit="vehicleStore.canEdit" :bare="bare" @saved="load" />
-        </SheetRow>
         <SheetRow v-if="shows('resale')" v-slot="{ bare }" :title="$t('dashboard.sheets.resale')" :hint="resaleHint" :icon="TrendingDown">
           <ResaleValueCard :vehicle-id="vehicle.id" :has-battery="vehicleStore.capabilities.charges" :refresh-key="resaleRefresh" :bare="bare" />
         </SheetRow>
         <LeaseContractCard v-if="shows('lease')" :tco="tco" />
-        <SheetRow v-if="shows('totals')" v-slot="{ bare }" :title="$t('dashboard.sheets.totals')" :hint="$t('dashboard.sheets.totalsHint')" :icon="Coins">
-          <TcoDetailsList :class="bare ? '' : 'p-4'" :tco="tco" />
-        </SheetRow>
         <VehicleTile v-if="shows('contract')" :icon="FileText" :title="$t('vehicles.vehicleView.contract')" :detail="ownership ? null : $t('vehicles.vehicleView.contractMissing')" @click="showOwnership = true" />
         <VehicleTile v-if="shows('comparison')" :icon="Scale" :title="$t('shell.nav.comparison')" to="/comparison" />
       </section>
@@ -188,7 +151,6 @@ async function onSaved() {
       <section aria-labelledby="vehicle-group-settings" class="space-y-2 lg:col-span-2">
         <h2 id="vehicle-group-settings" class="px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">{{ $t('vehicles.vehicleView.groups.settings') }}</h2>
         <div class="grid items-start gap-2 lg:grid-cols-2">
-          <VehicleTile v-if="shows('homeCharging')" :icon="Zap" :title="$t('vehicles.vehicleView.homeCharging')" :detail="$t('vehicles.vehicleView.homeChargingHint')" to="/consumption?tab=TARIFFS" />
           <VehicleTile v-if="shows('dataSources')" :icon="Plug" :title="$t('vehicles.vehicleView.dataSources')" @click="showSources = true" />
           <VehicleTile v-if="shows('sharing')" :icon="Users" :title="$t('vehicles.vehicleView.sharing')" @click="showMembers = true" />
           <SheetRow v-if="shows('modules')" :title="$t('vehicles.vehicleView.modules')" :hint="modulesHint" :icon="SlidersHorizontal">

@@ -27,6 +27,13 @@ export const vehiclesApi = {
     const query = opts?.includeTires === false ? '?include_tires=false' : ''
     return request<VehicleSheetResponse>(`/vehicles/${id}/sheet${query}`)
   },
+  getVehicleDashboard: (id: string, opts?: { includeTires?: boolean; includeCarpools?: boolean }) => {
+    const q = new URLSearchParams()
+    if (opts?.includeTires === false) q.set('include_tires', 'false')
+    if (opts?.includeCarpools === false) q.set('include_carpools', 'false')
+    const qs = q.toString()
+    return request<any>(`/vehicles/${id}/dashboard${qs ? `?${qs}` : ''}`)
+  },
   createVehicle: (data: any) => request<any>('/vehicles', { method: 'POST', body: JSON.stringify(data) }),
   updateVehicle: (id: string, data: any) => request<any>(`/vehicles/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteVehicle: (id: string) => request<any>(`/vehicles/${id}`, { method: 'DELETE' }),

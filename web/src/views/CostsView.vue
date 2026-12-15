@@ -17,7 +17,9 @@ import FuelFillUpModal from '@/components/manual/FuelFillUpModal.vue'
 import MonthlyCostChart from '@/components/dashboard/MonthlyCostChart.vue'
 import CostBreakdownDonut from '@/components/dashboard/CostBreakdownDonut.vue'
 import TagBreakdown from '@/components/dashboard/TagBreakdown.vue'
+import TcoDetailsList from '@/components/dashboard/TcoDetailsList.vue'
 import { usePreferencesStore } from '@/stores/preferences'
+import { useQuickAddStore } from '@/stores/quickAdd'
 import MileageCostChart from '@/components/dashboard/MileageCostChart.vue'
 import MonthDetailModal from '@/components/dashboard/MonthDetailModal.vue'
 import DocumentPreviewModal from '@/components/expenses/DocumentPreviewModal.vue'
@@ -51,6 +53,7 @@ import { intlLocale, t } from '@/i18n'
 // those of the lines the filters keep, so a filter changes both.
 const PAGE_SIZE = 15
 const vehicleStore = useVehicleStore()
+const quickAdd = useQuickAddStore()
 const route = useRoute()
 const router = useRouter()
 const { period, bounds, label: periodLabel, rounded, canPrevious, canNext, set: setPeriod, step: stepPeriod } = usePeriod()
@@ -141,6 +144,10 @@ const recurringItems = computed(() => recurringForFilter(allMaintenance.value, f
 const defaultMaintCategory = computed(() => defaultCategoryForFilter(filter.value))
 
 function addForActiveFilter() {
+  if (filter.value === 'all') {
+    quickAdd.open('EXPENSE')
+    return
+  }
   if (filter.value === 'tolls') {
     actions.addToll()
     return
@@ -235,11 +242,11 @@ async function loadTco() {
   }
 }
 onMounted(() => {
-  void loadTco()
   void loadRecurring()
 })
 watch([() => vehicleStore.activeVehicle?.id, () => vehicleStore.lastSyncTimestamp], () => {
-  void loadTco()
+  tco.value = null
+  if (tab.value === 'ANALYSIS') void loadTco()
   void loadRecurring()
 })
 
@@ -273,23 +280,19 @@ const perKm = computed(() => costPerKm(headline.value, summary.value?.distance_k
 const headlineLabel = computed(() => (filter.value === 'all' ? t('costs.headline.net') : t('costs.headline.paidTheme', { theme: t(`costs.filters.${filter.value}`) })))
 const showBreakdown = computed(() => filter.value === 'all' && received.value > 0)
 // Journal first, charts behind Analysis (`?tab=ANALYSIS`), and receipts behind Receipts (`?tab=DOCUMENTS`).
-// Only the whole cost has an analysis here; energy analysis lives on the Consumption hub (`/consumption`).
+// All three tabs stay visible and stable at the top of the page.
 const requestedTab = ref<CostsTab>(parseCostsTab(route.query.tab))
-const hasAnalysis = computed(() => filter.value === 'all')
-const tab = computed<CostsTab>(() => {
-  if (requestedTab.value === 'DOCUMENTS') return 'DOCUMENTS'
-  if (requestedTab.value === 'ANALYSIS' && hasAnalysis.value) return 'ANALYSIS'
-  return 'JOURNAL'
-})
+const tab = computed<CostsTab>(() => requestedTab.value)
 const tabs = computed<TabItem[]>(() => [
   { key: 'JOURNAL', label: t('costs.tabs.journal'), icon: List },
-  ...(hasAnalysis.value ? [{ key: 'ANALYSIS', label: t('costs.tabs.analysis'), icon: ChartColumn }] : []),
+  { key: 'ANALYSIS', label: t('costs.tabs.analysis'), icon: ChartColumn },
   { key: 'DOCUMENTS', label: t('expenses.expensesView.receipts'), icon: Paperclip },
 ])
 watch(
   [tab, () => vehicleStore.activeVehicle?.id],
   ([active]) => {
     if (active === 'DOCUMENTS') void loadReceipts()
+    if (active === 'ANALYSIS' && !tco.value) void loadTco()
   },
   { immediate: true },
 )
@@ -327,12 +330,14 @@ const chipClass = (key: CostFilterKey) => {
       </template>
     </PageHeader>
 
+    <TabBar :model-value="tab" :tabs="tabs" :label="$t('costs.tabsLabel')" id-prefix="costs-tab" @update:model-value="switchTab($event as CostsTab)" />
+
     <div v-if="tab !== 'DOCUMENTS'" class="md:sticky md:top-[4.25rem] md:z-30 md:bg-slate-950/90 md:py-2 md:backdrop-blur-md">
       <PeriodBar :period="period" :label="periodLabel" :rounded="rounded" :can-previous="canPrevious" :can-next="canNext" @step="stepPeriod" @pick="setPeriod" />
     </div>
 
     <!-- The figures of the lines kept by the filter -->
-    <div v-if="tab !== 'DOCUMENTS'" class="card space-y-3 px-4 py-4" data-testid="costs-headline">
+    <div v-if="tab === 'JOURNAL'" class="card space-y-3 px-4 py-4" data-testid="costs-headline">
       <div class="space-y-1">
         <p class="text-xs font-semibold text-slate-400">{{ headlineLabel }}</p>
         <div class="flex items-baseline justify-between gap-3">
@@ -347,9 +352,8 @@ const chipClass = (key: CostFilterKey) => {
       </div>
     </div>
 
-    <!-- The theme chips and, under them, the tabs of the page: one block, the journal starts right under it -->
-    <div class="space-y-1">
-    <div v-if="tab !== 'DOCUMENTS'" ref="chips" class="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" :aria-label="$t('costs.filtersLabel')">
+    <!-- The theme chips for the journal -->
+    <div v-if="tab === 'JOURNAL'" ref="chips" class="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" :aria-label="$t('costs.filtersLabel')">
       <div class="flex w-max gap-2">
         <button
           v-for="f in COST_FILTERS"
@@ -365,9 +369,6 @@ const chipClass = (key: CostFilterKey) => {
           {{ $t(`costs.filters.${f.key}`) }}
         </button>
       </div>
-    </div>
-
-    <TabBar :model-value="tab" :tabs="tabs" :label="$t('costs.tabsLabel')" id-prefix="costs-tab" @update:model-value="switchTab($event as CostsTab)" />
     </div>
 
     <DocumentsPanel
@@ -390,13 +391,14 @@ const chipClass = (key: CostFilterKey) => {
         <MileageCostChart :monthly-costs="monthlyCosts" @open-month="selectedMonth = $event" />
         <!-- Shows itself only once a drive carries a tag -->
         <TagBreakdown v-if="prefs.proPersoEnabled" :tco="tco" />
+        <TcoDetailsList v-if="tco" class="card p-4" :tco="tco" />
       </template>
     </template>
 
     <template v-else>
       <router-link
         v-if="filter === 'energy'"
-        to="/consumption"
+        to="/energy"
         class="card flex items-center justify-between gap-3 px-4 py-3"
         data-testid="costs-energy-hub-link"
       >

@@ -21,10 +21,11 @@ const { t } = useI18n()
 const ROUTE_TITLE_KEYS: Record<string, string> = {
   dashboard: 'shell.nav.dashboard',
   drives: 'shell.nav.drives',
+  energy: 'shell.nav.energy',
+  costs: 'shell.nav.expenses',
+  vehicle: 'shell.nav.vehicle',
   tires: 'shell.nav.tires',
   odometer: 'shell.nav.odometer',
-  consumption: 'shell.nav.consumption',
-  expenses: 'shell.nav.expenses',
   maintenance: 'shell.nav.maintenance',
   comparison: 'shell.nav.comparison',
   vehicles: 'shell.nav.vehicles',

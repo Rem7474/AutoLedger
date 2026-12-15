@@ -65,9 +65,12 @@ export const costsApi = {
   getMaintenanceExpense: (vehicleId: string, maintenanceId: string) => request<any>(`/vehicles/${vehicleId}/maintenance/${maintenanceId}`),
   deleteMaintenance: (vehicleId: string, maintenanceId: string) =>
     request<void>(`/vehicles/${vehicleId}/maintenance/${maintenanceId}`, { method: 'DELETE' }),
-  getCharges: (vehicleId: string, params: { page?: number; limit?: number; missingCost?: boolean } = {}) => {
+  getCharges: (vehicleId: string, params: { page?: number; limit?: number; missingCost?: boolean; from?: string; to?: string; placeId?: string } = {}) => {
     const q = new URLSearchParams({ page: String(params.page || 1), limit: String(params.limit || 50) })
     if (params.missingCost) q.set('missing_cost', 'true')
+    if (params.from) q.set('from', params.from)
+    if (params.to) q.set('to', params.to)
+    if (params.placeId) q.set('place_id', params.placeId)
     return request<any>(`/vehicles/${vehicleId}/charges?${q.toString()}`)
   },
   createCharge: (vehicleId: string, data: any) =>
@@ -80,6 +83,10 @@ export const costsApi = {
   getChargingPlaceStats: (vehicleId: string, period: { months: number } | { from: string; to: string }) => {
     const q = new URLSearchParams('months' in period ? { months: String(period.months) } : { from: period.from, to: period.to })
     return request<any>(`/vehicles/${vehicleId}/charging-place-stats?${q.toString()}`)
+  },
+  getEnergyOverview: (vehicleId: string, period: { months: number } | { from: string; to: string }) => {
+    const q = new URLSearchParams('months' in period ? { months: String(period.months) } : { from: period.from, to: period.to })
+    return request<any>(`/vehicles/${vehicleId}/energy-overview?${q.toString()}`)
   },
   getCostHistory: (vehicleId: string, kind: 'tolls' | 'service' | 'fixed') =>
     request<{ kind: string; current_month: string; months: { month: string; amount: number }[] }>(`/vehicles/${vehicleId}/cost-history?kind=${kind}`),

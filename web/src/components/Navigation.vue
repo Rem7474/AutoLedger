@@ -36,8 +36,6 @@ const openQuickAdd = () => quickAdd.open(quickKindForRoute(route.name, vehicleSt
 const sidebarActive = computed(() => activeSidebarEntry(destinations.value, currentRouteName.value))
 const activeTab = computed(() => activeDestination(destinations.value, currentRouteName.value))
 const accountActive = computed(() => currentRouteName.value === 'account')
-const leftItems = computed(() => destinations.value.slice(0, 2))
-const rightItems = computed(() => destinations.value.slice(2))
 
 const canQuickAdd = computed(() => !!vehicleStore.activeVehicle && vehicleStore.canEdit)
 function handleLogout() {
@@ -134,25 +132,10 @@ const linkTone = (active: boolean) =>
     </div>
   </aside>
 
-  <!-- Mobile Bottom Navigation Bar -->
+  <!-- Mobile Bottom Navigation Bar (5 direct destinations; Quick Add lives in the TopBar on mobile) -->
   <nav :aria-label="$t('shell.navigation.mainNavigation')" class="md:hidden fixed bottom-0 left-0 right-0 z-50 [view-transition-name:bottom-bar] bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-1 safe-area-pb">
     <ul class="flex items-stretch">
-      <li v-for="item in leftItems" :key="item.name" class="flex-1">
-        <NavBarItem :to="item.path" :icon="item.icon" :label="$t(item.mobileLabelKey ?? item.labelKey)" :active="activeTab === item.name" />
-      </li>
-
-      <li v-if="canQuickAdd" class="flex flex-1 items-center justify-center">
-        <button
-          type="button"
-          class="-mt-5 flex h-14 w-14 items-center justify-center rounded-full bg-rose-600 text-white shadow-lg shadow-rose-600/40 ring-4 ring-slate-950 transition-colors hover:bg-rose-500 active:bg-rose-700"
-          :aria-label="$t('shell.navigation.quickAdd')"
-          @click="openQuickAdd"
-        >
-          <Plus class="h-7 w-7" aria-hidden="true" />
-        </button>
-      </li>
-
-      <li v-for="item in rightItems" :key="item.name" class="flex-1">
+      <li v-for="item in destinations" :key="item.name" class="flex-1 min-w-0">
         <NavBarItem :to="item.path" :icon="item.icon" :label="$t(item.mobileLabelKey ?? item.labelKey)" :active="activeTab === item.name" />
       </li>
     </ul>

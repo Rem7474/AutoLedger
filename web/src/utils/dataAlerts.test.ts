@@ -14,11 +14,11 @@ describe('dataAlertLine', () => {
   it('shows the price in the vehicle currency with its own unit and sends to the right energy tab', () => {
     const charge: DataAlert = { kind: 'price_outlier', category: 'CHARGE', source_id: 'c1', date: '2026-10-05T10:00:00Z', unit_price: 2, low: 0.2, high: 0.55 }
     const line = dataAlertLine(charge, 'GBP')
-    expect(line.to).toBe('/costs?theme=energy')
+    expect(line.to).toBe('/energy?tab=HISTORY')
     expect(line.text).toMatch(/2,00\s*£/)
     expect(line.text).toContain('kWh')
     const fuel = dataAlertLine({ ...charge, category: 'FUEL' }, 'CHF')
-    expect(fuel.to).toBe('/consumption?tab=FUEL')
+    expect(fuel.to).toBe('/energy?tab=HISTORY')
     expect(fuel.text).toContain('CHF')
     expect(fuel.text).not.toContain('kWh')
   })

@@ -11,6 +11,7 @@ func (h *apiHandlers) registerVehicleRoutes(r chi.Router) {
 	r.Post("/test-connection", h.vehicle.TestTeslaMateRaw)
 	r.Get("/{id}", h.vehicle.Get)
 	r.Get("/{id}/sheet", h.vehicleSheet.GetSheet)
+	r.Get("/{id}/dashboard", h.dashboard.GetDashboard)
 	r.Put("/{id}", h.vehicle.Update)
 	r.Delete("/{id}", h.vehicle.Delete)
 	r.Post("/{id}/teslamate/test", h.vehicle.TestTeslaMate)

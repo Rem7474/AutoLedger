@@ -5,6 +5,8 @@ import { formatDistance } from '@/units'
 import { intlLocale } from '@/i18n'
 import { useVehicleStore } from '@/stores/vehicle'
 import { useOfflineStore } from '@/stores/offline'
+import { useQuickAddStore } from '@/stores/quickAdd'
+import { quickKindForRoute } from '@/utils/quickAdd'
 import { useRoute, useRouter } from 'vue-router'
 import { t } from '@/i18n'
 import { apiMessageText } from '@/services/apiError'
@@ -14,8 +16,11 @@ import VehiclePickerSheet from '@/components/VehiclePickerSheet.vue'
 
 const vehicleStore = useVehicleStore()
 const offlineStore = useOfflineStore()
+const quickAdd = useQuickAddStore()
 const router = useRouter()
 const route = useRoute()
+const canQuickAdd = computed(() => !!vehicleStore.activeVehicle && vehicleStore.canEdit)
+const openQuickAdd = () => quickAdd.open(quickKindForRoute(route.name, vehicleStore.capabilities))
 // The household view is the home page with every vehicle; the selector shows it only there
 const scope = computed(() => (route.name === 'dashboard' ? scopeFromQuery(route.query.scope, vehicleStore.vehicles.length) : 'vehicle'))
 const activeLabel = computed(() => (scope.value === 'all' ? t('fleet.today.allVehicles') : (vehicleStore.activeVehicle?.name ?? '')))
@@ -135,6 +140,19 @@ const syncSummary = computed(() => {
             <X class="w-3 h-3" />
           </button>
         </div>
+
+        <!-- Quick Add on mobile (the desktop sidebar carries it from md) -->
+        <button
+          v-if="canQuickAdd"
+          type="button"
+          class="md:hidden tap flex items-center justify-center rounded-full bg-rose-600 text-white shadow-sm shadow-rose-600/30 transition-colors hover:bg-rose-500 active:bg-rose-700"
+          :aria-label="$t('shell.navigation.quickAdd')"
+          :title="$t('shell.navigation.quickAdd')"
+          data-testid="mobile-quick-add-button"
+          @click="openQuickAdd"
+        >
+          <Plus class="h-5 w-5" aria-hidden="true" />
+        </button>
 
         <!-- The account, on a phone (the sidebar carries it from md) -->
         <div class="md:hidden">

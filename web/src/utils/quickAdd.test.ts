@@ -335,14 +335,14 @@ describe('quickKindForRoute', () => {
   const hybrid = { charges: true, refuels: true }
 
   it('opens on the charge or the fill-up from Energy, whichever the vehicle takes', () => {
-    expect(quickKindForRoute('consumption', ev)).toBe('CHARGE')
-    expect(quickKindForRoute('consumption', fuel)).toBe('FUEL')
-    expect(quickKindForRoute('consumption', hybrid)).toBe('CHARGE')
-    expect(quickKindForRoute('consumption', { charges: false, refuels: false })).toBeNull()
+    expect(quickKindForRoute('energy', ev)).toBe('CHARGE')
+    expect(quickKindForRoute('energy', fuel)).toBe('FUEL')
+    expect(quickKindForRoute('energy', hybrid)).toBe('CHARGE')
+    expect(quickKindForRoute('energy', { charges: false, refuels: false })).toBeNull()
   })
 
-  it('opens on an expense from Expenses and Maintenance, and odometer on Odometer', () => {
-    expect(quickKindForRoute('expenses', ev)).toBe('EXPENSE')
+  it('opens on an expense from Costs and Maintenance, and odometer on Odometer', () => {
+    expect(quickKindForRoute('costs', ev)).toBe('EXPENSE')
     expect(quickKindForRoute('maintenance', fuel)).toBe('EXPENSE')
     expect(quickKindForRoute('odometer', ev)).toBe('ODOMETER')
   })

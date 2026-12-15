@@ -1,10 +1,10 @@
 import type { Component } from 'vue'
-import { Activity, Bell, Car, Disc, Garage, LayoutDashboard, Navigation as NavIcon, Receipt, Scale } from '@/icons'
+import { Bell, Car, Disc, Garage, Gauge, LayoutDashboard, Navigation as NavIcon, Receipt, Scale, Zap } from '@/icons'
 import type { OptionalModule } from '@/stores/preferences'
 
 /**
  * A main destination of the app. The bottom bar of a phone and the sidebar of a desktop are both drawn from this list;
- * the other pages are reached from these destinations (the vehicle sheet, the garage, the account menu).
+ * the other pages are reached from these destinations (the vehicle hub, the garage, the account menu).
  */
 export interface NavDestination {
   name: string
@@ -20,21 +20,22 @@ export interface NavDestination {
 }
 
 /**
- * The destinations, in order. The second one is the trips of a vehicle with the `drives` capability (every vehicle: the
- * carpools are a segment of that page) and the consumption of one without it. The vehicle sheet reaches the odometer,
- * the consumption, the tires, the maintenance and the comparison, so those pages keep it lit.
+ * The five top-level destinations, in order:
+ * Home -> Drives -> Energy -> Costs -> Vehicle.
+ * Energy is a first-class destination on both desktop and mobile so consumption, charges/fill-ups,
+ * tariffs and places are always one tap away.
  */
 export const NAV_DESTINATIONS: NavDestination[] = [
   { name: 'dashboard', labelKey: 'shell.nav.dashboard', mobileLabelKey: 'shell.nav.home', path: '/', icon: LayoutDashboard, pages: ['dashboard'] },
   { name: 'drives', labelKey: 'shell.nav.drives', path: '/drives', icon: NavIcon, pages: ['drives'], when: 'drives' },
-  { name: 'consumption', labelKey: 'shell.nav.consumption', path: '/consumption', icon: Activity, pages: ['consumption'], when: 'no-drives' },
+  { name: 'energy', labelKey: 'shell.nav.energy', path: '/energy', icon: Zap, pages: ['energy'] },
   { name: 'costs', labelKey: 'shell.nav.expenses', path: '/costs', icon: Receipt, pages: ['costs'] },
   {
     name: 'vehicle',
     labelKey: 'shell.nav.vehicle',
     path: '/vehicle',
     icon: Car,
-    pages: ['vehicle', 'odometer', 'consumption', 'tires', 'comparison', 'maintenance', 'vehicles'],
+    pages: ['vehicle', 'odometer', 'tires', 'comparison', 'maintenance', 'vehicles'],
   },
 ]
 
@@ -47,12 +48,12 @@ export const GARAGE_DESTINATION: NavDestination = {
   pages: ['vehicles'],
 }
 
-/** The four destinations of a vehicle, according to whether it has the `drives` capability. */
+/** The destinations of a vehicle, according to whether it has the `drives` capability. */
 export function navDestinations(hasDrives: boolean): NavDestination[] {
   return NAV_DESTINATIONS.filter((d) => !d.when || (d.when === 'drives') === hasDrives)
 }
 
-/** The destination a page belongs to, or undefined for a page outside the four (the account page). */
+/** The destination a page belongs to, or undefined for a page outside the main destinations (the account page). */
 export function activeDestination(destinations: NavDestination[], routeName: unknown): string | undefined {
   const exact = destinations.find((d) => d.name === routeName)
   return (exact ?? destinations.find((d) => d.pages.includes(String(routeName))))?.name
@@ -74,25 +75,23 @@ export interface VehicleShortcut {
 }
 
 /**
- * Direct desktop sidebar sub-links under the Vehicle destination: saves a click for frequent screens without adding
- * top-level destinations or changing the 4-tab phone bottom bar.
+ * Direct desktop sidebar sub-links under the Vehicle destination: saves a click for mechanical and
+ * vehicle-level screens (maintenance, tires, odometer, comparison).
  */
 export function vehicleSidebarShortcuts(opts: {
-  drives: boolean
-  charges: boolean
-  refuels: boolean
+  drives?: boolean
+  charges?: boolean
+  refuels?: boolean
   disabledModules?: readonly OptionalModule[]
 }): VehicleShortcut[] {
   const disabled = new Set(opts.disabledModules ?? [])
   const list: VehicleShortcut[] = [
-    { name: 'maintenance', labelKey: 'shell.nav.maintenance', path: '/maintenance?tab=REMINDERS', icon: Bell },
+    { name: 'maintenance', labelKey: 'shell.nav.maintenance', path: '/maintenance', icon: Bell },
   ]
-  if (opts.drives && (opts.charges || opts.refuels)) {
-    list.push({ name: 'consumption', labelKey: 'shell.nav.consumption', path: '/consumption', icon: Activity })
-  }
   if (!disabled.has('tires')) {
     list.push({ name: 'tires', labelKey: 'shell.nav.tires', path: '/tires', icon: Disc })
   }
+  list.push({ name: 'odometer', labelKey: 'shell.nav.odometer', path: '/odometer', icon: Gauge })
   if (!disabled.has('comparison')) {
     list.push({ name: 'comparison', labelKey: 'shell.nav.comparison', path: '/comparison', icon: Scale })
   }
