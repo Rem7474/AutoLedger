@@ -169,10 +169,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           compact
           tone="hero"
           :label="$t('dashboard.monthDetailModal.costPerKilometre', { unit: distanceUnit() })"
-          :value="selectedMonthBreakdown.paidPerKm == null ? null : formatAmount(perDistance(selectedMonthBreakdown.paidPerKm), currency, 3)"
+          :value="selectedMonthBreakdown.economicNetPerKm == null ? null : formatAmount(perDistance(selectedMonthBreakdown.economicNetPerKm), currency, 3)"
           :unit="`/${distanceUnit()}`"
         >
-          <span class="mt-0.5 block text-xs text-slate-400">{{ selectedMonthBreakdown.carpoolRevenue > 0 ? $t('dashboard.monthDetailModal.paidNetOfCarpooling') : $t('dashboard.monthDetailModal.paidBasis') }}</span>
+          <span class="mt-0.5 block text-xs text-slate-400">{{ selectedMonthBreakdown.carpoolRevenue > 0 ? $t('dashboard.monthDetailModal.economicNetOfCarpooling') : $t('dashboard.monthDetailModal.economicBasis') }}</span>
         </KpiCard>
         <KpiCard
           compact

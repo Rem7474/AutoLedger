@@ -236,6 +236,8 @@
     },
     "paidBasis": "Décaissé",
     "paidNetOfCarpooling": "Décaissé, net des covoiturages",
+    "economicBasis": "Coût économique",
+    "economicNetOfCarpooling": "Coût économique, net des covoiturages",
     "costPriceLine": "Coût de revient {amount}/{unit}",
     "beforeCarpooling": "Avant covoiturage",
     "costPricePerKm": "Coût de revient au {unit}",
@@ -411,6 +413,7 @@
     "leaseEnds": "Se termine le {date} · moins d'un mois restant | Se termine le {date} · 1 mois restant | Se termine le {date} · {months} mois restants",
     "previousWhole": "{month}, mois entier",
     "shareBelow": "{month} en est à {percent} % de ce total",
+    "shareNegative": "Aucune dépense nette en {month} pour l'instant",
     "shareAbove": "Déjà {percent} % au-dessus de ce total",
     "shareReached": "Le mois en cours a atteint ce total"
   },

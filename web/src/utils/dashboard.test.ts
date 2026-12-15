@@ -187,11 +187,18 @@ describe('buildMonthBreakdown', () => {
     expect(buildMonthBreakdown({ ...month, distance_km: 0, carpool_revenue: 10 }, 'economic').netCostPerKm).toBeNull()
   })
 
-  it('reads the headline cost per km on the cash paid net of the carpools, whatever the mode', () => {
+  it('reads the cash paid per km net of the carpools, whatever the mode', () => {
     expect(buildMonthBreakdown(month, 'economic').paidPerKm).toBeCloseTo(0.825, 6)
     expect(buildMonthBreakdown({ ...month, carpool_revenue: 100 }, 'economic').paidPerKm).toBeCloseTo(0.725, 6)
     expect(buildMonthBreakdown({ ...month, distance_km: 0 }, 'cash').paidPerKm).toBeNull()
     expect(buildMonthBreakdown({ ...month, carpool_revenue: 900 }, 'cash').paidPerKm).toBeNull()
+  })
+
+  it('reads the economic cost per km net of the carpools, whatever the mode', () => {
+    expect(buildMonthBreakdown(month, 'cash').economicNetPerKm).toBeCloseTo(0.47, 6)
+    expect(buildMonthBreakdown({ ...month, carpool_revenue: 100 }, 'cash').economicNetPerKm).toBeCloseTo(0.37, 6)
+    expect(buildMonthBreakdown({ ...month, distance_km: 0 }, 'economic').economicNetPerKm).toBeNull()
+    expect(buildMonthBreakdown({ ...month, carpool_revenue: 600 }, 'economic').economicNetPerKm).toBeNull()
   })
 
   it('explains estimates, cash outlays and smoothing in the item notes', () => {

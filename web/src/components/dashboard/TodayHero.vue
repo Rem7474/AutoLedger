@@ -20,6 +20,7 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 const comparison = computed(() => {
   const previous = props.hero.previous
   if (!previous) return ''
+  if (previous.share < 0) return t('dashboard.today.shareNegative', { month: monthOnly(props.hero.month) })
   const above = Math.round((previous.share - 1) * 100)
   if (previous.share >= 1 && above > 0) return t('dashboard.today.shareAbove', { percent: above })
   if (Math.round(previous.share * 100) >= 100) return t('dashboard.today.shareReached')

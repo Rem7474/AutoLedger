@@ -236,6 +236,8 @@
     },
     "paidBasis": "Cash paid",
     "paidNetOfCarpooling": "Cash paid, net of carpooling",
+    "economicBasis": "Economic cost",
+    "economicNetOfCarpooling": "Economic cost, net of carpooling",
     "costPriceLine": "Cost price {amount}/{unit}",
     "beforeCarpooling": "Before carpooling",
     "costPricePerKm": "Cost price per {unit}",
@@ -411,6 +413,7 @@
     "leaseEnds": "Ends {date} · less than a month left | Ends {date} · 1 month left | Ends {date} · {months} months left",
     "previousWhole": "{month}, whole month",
     "shareBelow": "{month} is at {percent}% of this total",
+    "shareNegative": "No net spending in {month} so far",
     "shareAbove": "Already {percent}% above this total",
     "shareReached": "The month in progress has reached this total"
   },
