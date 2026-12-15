@@ -300,6 +300,7 @@ export function rollingWindowStats(monthlyCosts: any[] | undefined, months = ROL
   const window = monthlyCosts.slice(-months)
   let cash = 0
   let economic = 0
+  let economicNet = 0
   let distanceKm = 0
   let estimatedEnergy = 0
   let energy = 0
@@ -307,6 +308,7 @@ export function rollingWindowStats(monthlyCosts: any[] | undefined, months = ROL
     const b = buildMonthBreakdown(m, 'economic')
     cash += b.cashTotal
     economic += b.economicTotal
+    economicNet += b.economicNetTotal
     distanceKm += m.distance_km || 0
     estimatedEnergy += m.smoothed_energy || 0
     energy += Number(m.energy) || 0
@@ -317,11 +319,13 @@ export function rollingWindowStats(monthlyCosts: any[] | undefined, months = ROL
     toMonth: window[window.length - 1].month as string,
     cash,
     economic,
+    economicNet,
     distanceKm,
     estimatedEnergy,
     energy,
     // Unknown, not zero, without a distance or without any cost over the window
     economicPerKm: distanceKm > 0 && economic > 0 ? economic / distanceKm : null,
+    economicNetPerKm: distanceKm > 0 && (economic > 0 || economicNet !== 0) ? economicNet / distanceKm : null,
     energyPerKm: distanceKm > 0 && energy > 0 ? energy / distanceKm : null,
   }
 }
@@ -439,7 +443,7 @@ export function buildMonthBreakdown(m: any, mode: MonthDetailMode, currency = ''
     netTotal,
     netCostPerKm: carpoolRevenue > 0 && dist > 0 ? netTotal / dist : null,
     // The month's real (economic) cost per km, net of carpools when any, regardless of the breakdown toggle
-    economicNetPerKm: dist > 0 && economicTotal - carpoolRevenue > 0 ? (economicTotal - carpoolRevenue) / dist : null,
+    economicNetPerKm: dist > 0 && (economicTotal > 0 || carpoolRevenue > 0) ? (economicTotal - carpoolRevenue) / dist : null,
     // Cash paid net of the carpools over the distance
     paidPerKm: dist > 0 && cashTotal - carpoolRevenue > 0 ? (cashTotal - carpoolRevenue) / dist : null,
     items: itemsWithStats,
@@ -450,10 +454,13 @@ export function buildMonthBreakdown(m: any, mode: MonthDetailMode, currency = ''
 /** Below this distance a month's cost per distance is mostly the fixed costs of a few kilometres: it is not plotted. */
 export const MIN_PLOTTED_DISTANCE_KM = 50
 
-/** A month's cost per km for the trend chart, or null when the month is too short to mean anything. */
-export function plottedCostPerKm(m: { distance_km?: number | null; cost_per_km?: number | null }): number | null {
-  if ((m.distance_km || 0) < MIN_PLOTTED_DISTANCE_KM) return null
-  return m.cost_per_km == null ? null : m.cost_per_km
+/** A month's economic cost per km (net of carpooling) for the trend chart, or null when the month is too short to mean anything. */
+export function plottedCostPerKm(m: { distance_km?: number | null; cost_per_km?: number | null; carpool_revenue?: number | null }): number | null {
+  const dist = m.distance_km || 0
+  if (dist < MIN_PLOTTED_DISTANCE_KM) return null
+  if (m.cost_per_km == null) return null
+  const carpool = Number(m.carpool_revenue) || 0
+  return carpool > 0 ? Math.max(0, m.cost_per_km - carpool / dist) : m.cost_per_km
 }
 
 /**

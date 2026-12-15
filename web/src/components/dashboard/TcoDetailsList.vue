@@ -32,7 +32,7 @@ const rolling = computed(() => rollingWindowStats(props.tco?.monthly_costs))
   </div>
   <div v-if="rolling" class="flex justify-between gap-3">
     <dt class="text-slate-400">{{ $t('dashboard.tcoMetricsGrid.economicWindowLabel', { months: rolling.months }, rolling.months) }}</dt>
-    <dd class="font-semibold text-white">{{ money(rolling.economic, 0) }}</dd>
+    <dd class="font-semibold text-white">{{ money(rolling.economicNet, 0) }}</dd>
   </div>
   <div class="flex justify-between gap-3">
     <dt class="text-slate-400">{{ $t('dashboard.tcoMetricsGrid.runningCostLabel', { unit: distanceUnit() }) }} <GlossaryTip term="runningCost" /></dt>

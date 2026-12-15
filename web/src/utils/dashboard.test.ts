@@ -198,7 +198,8 @@ describe('buildMonthBreakdown', () => {
     expect(buildMonthBreakdown(month, 'cash').economicNetPerKm).toBeCloseTo(0.47, 6)
     expect(buildMonthBreakdown({ ...month, carpool_revenue: 100 }, 'cash').economicNetPerKm).toBeCloseTo(0.37, 6)
     expect(buildMonthBreakdown({ ...month, distance_km: 0 }, 'economic').economicNetPerKm).toBeNull()
-    expect(buildMonthBreakdown({ ...month, carpool_revenue: 600 }, 'economic').economicNetPerKm).toBeNull()
+    expect(buildMonthBreakdown({ ...month, carpool_revenue: 470 }, 'economic').economicNetPerKm).toBe(0)
+    expect(buildMonthBreakdown({ ...month, carpool_revenue: 600 }, 'economic').economicNetPerKm).toBeCloseTo(-0.13, 6)
   })
 
   it('explains estimates, cash outlays and smoothing in the item notes', () => {
@@ -441,6 +442,13 @@ describe('rollingWindowStats', () => {
     expect(rollingWindowStats([])).toBeNull()
     expect(rollingWindowStats(undefined)).toBeNull()
   })
+
+  it('tracks economicNet after carpool revenue', () => {
+    const w = rollingWindowStats([{ month: '2026-09', distance_km: 500, energy: 200, carpool_revenue: 50 }])!
+    expect(w.economic).toBe(200)
+    expect(w.economicNet).toBe(150)
+    expect(w.economicNetPerKm).toBeCloseTo(0.3, 6)
+  })
 })
 
 describe('plottedCostPerKm', () => {
@@ -452,6 +460,11 @@ describe('plottedCostPerKm', () => {
   it('leaves an unknown cost as a gap', () => {
     expect(plottedCostPerKm({ distance_km: 400, cost_per_km: null })).toBeNull()
     expect(plottedCostPerKm({ distance_km: undefined, cost_per_km: 0.3 })).toBeNull()
+  })
+
+  it('subtracts carpool revenue per km and clamps at zero', () => {
+    expect(plottedCostPerKm({ distance_km: 1000, cost_per_km: 0.3, carpool_revenue: 100 })).toBeCloseTo(0.2, 6)
+    expect(plottedCostPerKm({ distance_km: 1000, cost_per_km: 0.3, carpool_revenue: 400 })).toBe(0)
   })
 })
 

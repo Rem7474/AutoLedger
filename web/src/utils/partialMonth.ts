@@ -5,7 +5,7 @@ import { monthKey } from '@/utils/reportingTime'
 // and, drawn on the same scale, flattens all of them. It is drawn apart, as a hollow point named "in progress", and the
 // scale is that of the complete months.
 
-type Month = { month: string; distance_km?: number | null; cost_per_km?: number | null }
+type Month = { month: string; distance_km?: number | null; cost_per_km?: number | null; carpool_revenue?: number | null }
 
 /** The key (`YYYY-MM`) of the month a date falls in, in the reporting timezone. */
 export const monthKeyOf = (d: Date): string => monthKey(d)
