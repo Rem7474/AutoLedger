@@ -5,7 +5,7 @@ import { Eye, Fuel, Gauge, MapPin, Plus, SlidersHorizontal, UploadCloud, Zap } f
 import PageHeader from '@/components/PageHeader.vue'
 import TabBar, { type TabItem } from '@/components/TabBar.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
-import PeriodBar from '@/components/period/PeriodBar.vue'
+import CostsPeriodBar from '@/components/period/CostsPeriodBar.vue'
 import LoadError from '@/components/LoadError.vue'
 import EnergyEfficiencyPanel from '@/components/dashboard/EnergyEfficiencyPanel.vue'
 import ChargingInsights from '@/components/expenses/ChargingInsights.vue'
@@ -22,7 +22,6 @@ import CSVImportModal from '@/components/CSVImportModal.vue'
 import { api, type ExpenseDocumentHeader } from '@/services/api'
 import { useVehicleStore } from '@/stores/vehicle'
 import { useConfirm } from '@/composables/useConfirm'
-import { usePeriod } from '@/composables/usePeriod'
 import { useDocumentPreview } from '@/composables/useDocumentPreview'
 import { useExpenseDeletions } from '@/composables/useExpenseDeletions'
 import { useRefreshHandler } from '@/composables/usePullToRefresh'
@@ -34,7 +33,6 @@ const route = useRoute()
 const router = useRouter()
 const vehicleStore = useVehicleStore()
 const { showAlert } = useConfirm()
-const { period, bounds, label: periodLabel, rounded, canPrevious, canNext, set: setPeriod, step: stepPeriod } = usePeriod()
 
 const vehicle = computed(() => vehicleStore.activeVehicle)
 const vehicleId = computed(() => vehicle.value?.id ?? '')
@@ -268,9 +266,7 @@ const showFuelImport = computed(() => activeTab.value === 'HISTORY' && hasRefuel
 
     <!-- TAB 1: OVERVIEW (Efficiency + Charging Insights + Hybrid Share, driven by one PeriodBar) -->
     <div v-if="activeTab === 'OVERVIEW' && hasCharges" class="space-y-6">
-      <div class="md:sticky md:top-[4.25rem] md:z-30 md:bg-slate-950/90 md:py-2 md:backdrop-blur-md">
-        <PeriodBar :period="period" :label="periodLabel" :rounded="rounded" :can-previous="canPrevious" :can-next="canNext" @step="stepPeriod" @pick="setPeriod" />
-      </div>
+      <CostsPeriodBar />
 
       <EnergyEfficiencyPanel
         :vehicle-id="vehicle.id"

@@ -1152,9 +1152,10 @@ test('the costs page starts with the journal alone and keeps the charts behind a
   await expect(page.getByRole('heading', { name: /Monthly mileage and cost per/ })).toBeVisible()
   await expect(page.getByTestId('cost-entry')).toHaveCount(0)
 
-  // A theme without an analysis is the journal alone
+  // Switching back to the journal and picking a theme keeps Analysis reachable
+  await page.getByRole('tab', { name: 'Journal' }).click()
   await page.getByTestId('costs-filter-tolls').click()
-  await expect(page.getByRole('tab', { name: 'Analysis' })).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: 'Analysis' })).toBeVisible()
   await expect(page.getByTestId('cost-entry').first()).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
