@@ -939,7 +939,7 @@ test('"Change set" is disabled with its reason when no tire is in storage, and o
 
 test('a definition opens on touch, and Back closes it', async ({ page }) => {
   await useVehicle(page, ev.id, '/')
-  const tip = page.getByTestId('today-previous').getByRole('button', { name: /^Cash paid: / })
+  const tip = page.getByTestId('today-previous').getByRole('button', { name: /^Economic cost: / })
   await tip.scrollIntoViewIfNeeded()
   const box = (await tip.boundingBox())!
   // The button is the size of its glyph; the finger's 44 px hit area is around it
@@ -951,11 +951,11 @@ test('a definition opens on touch, and Back closes it', async ({ page }) => {
   }
   const before = page.url()
   await tip.tap()
-  const sheet = page.getByRole('dialog', { name: 'Cash paid' })
+  const sheet = page.getByRole('dialog', { name: 'Economic cost' })
   await expect(sheet).toBeVisible()
-  await expect(sheet).toContainText('Amounts actually paid')
+  await expect(sheet).toContainText('Costs spread over the period')
   // Above the bottom bar, not stacked under it by the card that holds the tip
-  const definition = sheet.getByText('Amounts actually paid')
+  const definition = sheet.getByText('Costs spread over the period')
   await expect
     .poll(() =>
       definition.evaluate((el) => {
@@ -1155,7 +1155,7 @@ test('the costs page starts with the journal alone and keeps the charts behind a
   await expect(page).toHaveURL(/tab=ANALYSIS/)
   // The monthly chart, breakdown, and mileage with cost per distance replace the journal
   await expect(page.getByRole('heading', { name: /Monthly expense trend/ })).toBeVisible()
-  await expect(page.getByRole('radio', { name: 'Cash paid' }).first()).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'Economic' }).first()).toBeChecked()
   await expect(page.getByRole('heading', { name: /Full cost breakdown/ })).toBeVisible()
   await expect(page.getByRole('heading', { name: /Monthly mileage and cost per/ })).toBeVisible()
   await expect(page.getByTestId('cost-entry')).toHaveCount(0)
