@@ -255,31 +255,24 @@ test('battery, resale value and contract are on the vehicle sheet, and the home 
   }
 })
 
-test('the consumption is a tile of the vehicle sheet that opens the consumption page, no longer a block of the home', async ({ page }) => {
-  await useVehicle(page, ev.id, '/vehicle')
-  const tile = page.getByRole('main').getByRole('link', { name: /Consumption/ })
-  await expect(tile).toHaveAttribute('href', '/consumption')
-  await tile.click()
-  await expect(page).toHaveURL(/\/consumption/)
-  await page.goBack()
-  await expect(page).toHaveURL(/\/vehicle$/)
+test('energy is a top-level tab that opens the energy page, no longer a block of the home', async ({ page }) => {
+  await useVehicle(page, ev.id, '/')
+  const bar = page.getByRole('navigation', { name: 'Main navigation' }).last()
+  await bar.getByRole('link', { name: 'Energy' }).click()
+  await expect(page).toHaveURL(/\/energy/)
   await useVehicle(page, ev.id, '/')
   await expect(page.getByRole('main').getByText(/kWh\/100/)).toHaveCount(0)
 })
 
-test('the tariff plans are a row of the vehicle sheet for a vehicle that charges, no longer on the account page', async ({ page, request }) => {
-  await useVehicle(page, ev.id, '/vehicle')
-  await page.getByRole('main').getByRole('link', { name: /Home charging/ }).click()
-  await expect(page).toHaveURL(/\/consumption\?tab=TARIFFS/)
+test('the tariff plans live in energy settings for a vehicle that charges, no longer on the account page', async ({ page, request }) => {
+  await useVehicle(page, ev.id, '/energy?tab=SETTINGS')
   await expect(page.getByRole('main').getByRole('button', { name: 'New plan' })).toBeVisible()
-  await page.goBack()
-  await expect(page).toHaveURL(/\/vehicle$/)
   await page.goto('/account')
   await expect(page.getByRole('main').getByText('Electricity tariff plans')).toHaveCount(0)
   const ice = (await vehicles(request)).find((v) => v.powertrain === 'ICE')
   if (ice) {
-    await useVehicle(page, ice.id, '/vehicle')
-    await expect(page.getByRole('main').getByRole('link', { name: /Home charging/ })).toHaveCount(0)
+    await useVehicle(page, ice.id, '/energy')
+    await expect(page.getByRole('tab', { name: 'Tariffs and places' })).toHaveCount(0)
   }
 })
 
@@ -292,12 +285,11 @@ test('the vehicle sheet is split in three labelled groups, the comparison simula
   await expect(follow.getByRole('link', { name: 'Tires' })).toBeVisible()
   await expect(ownership.getByRole('link', { name: 'Comparison' })).toHaveAttribute('href', '/comparison')
   await expect(follow.getByRole('link', { name: 'Comparison' })).toHaveCount(0)
-  await expect(settings.getByRole('link', { name: /Home charging/ })).toBeVisible()
+  await expect(settings.getByRole('button', { name: /Data sources/ })).toBeVisible()
   const ice = (await vehicles(request)).find((v) => v.powertrain === 'ICE')
   if (ice) {
     await useVehicle(page, ice.id, '/vehicle')
     await expect(main.getByRole('region', { name: 'Ownership' }).getByRole('button', { name: /Battery health/ })).toHaveCount(0)
-    await expect(main.getByRole('region', { name: 'Settings' }).getByRole('link', { name: /Home charging/ })).toHaveCount(0)
   }
 })
 
@@ -524,7 +516,7 @@ test('a fill-up dragged to the left is deleted with an Undo', async ({ page, req
   const count = async () => (await logs()).length
 
   try {
-    await useVehicle(page, ice.id, '/consumption?tab=FUEL')
+    await useVehicle(page, ice.id, '/energy?tab=HISTORY')
     const rowOf = () => page.locator('div.card', { hasText: odometer.toLocaleString('en-GB') }).last()
     await rowOf().scrollIntoViewIfNeeded()
     const box = (await rowOf().boundingBox())!
@@ -621,15 +613,15 @@ test('the account sheet opens from the top bar, with sign out last and set apart
   await expect(sheet.getByText(/\bdev$/)).toHaveCount(0)
 })
 
-test('the bottom bar has four tabs and the quick add button, the second one the trips of every vehicle', async ({ page, request }) => {
+test('the bottom bar has five tabs and quick add sits in the top bar on a phone', async ({ page, request }) => {
   await useVehicle(page, ev.id, '/')
   const bar = page.getByRole('navigation', { name: 'Main navigation' }).last()
-  await expect(bar.getByRole('link')).toHaveText(['Home', 'Drives', 'Expenses', 'Vehicle'])
+  await expect(bar.getByRole('link')).toHaveText(['Home', 'Drives', 'Energy', 'Expenses', 'Vehicle'])
   await expect(bar.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
-  await expect(bar.getByRole('button', { name: 'Quick add' })).toBeVisible()
+  await expect(page.getByTestId('mobile-quick-add-button')).toBeVisible()
   const ice = (await vehicles(request)).find((v) => v.powertrain === 'ICE')!
   await useVehicle(page, ice.id, '/')
-  await expect(bar.getByRole('link')).toHaveText(['Home', 'Drives', 'Expenses', 'Vehicle'])
+  await expect(bar.getByRole('link')).toHaveText(['Home', 'Drives', 'Energy', 'Expenses', 'Vehicle'])
 })
 
 test('controls of the interface are not selectable text, values are', async ({ page }) => {
@@ -695,7 +687,7 @@ test('the sign-out button of a session and the edit link of the energy estimate 
   const a = (await session.boundingBox())!
   expect(Math.min(a.width, a.height)).toBeGreaterThanOrEqual(44)
 
-  await useVehicle(page, ev.id, '/consumption?tab=CHARGES')
+  await useVehicle(page, ev.id, '/energy?tab=HISTORY')
   const edit = page.getByRole('button', { name: 'Edit', exact: true })
   await expect(edit).toBeVisible()
   const b = (await edit.boundingBox())!
@@ -972,7 +964,7 @@ test('a definition opens on touch, and Back closes it', async ({ page }) => {
 
 test('an account without a vehicle sees one "Add a vehicle first" state on every page about a vehicle', async ({ page }) => {
   await page.route(/\/api\/vehicles$/, (route) => (route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.continue()))
-  for (const route of ['/', '/drives', '/drives?tab=CARPOOLS', '/odometer', '/tires', '/costs?tab=DOCUMENTS', '/maintenance', '/consumption', '/?scope=all', '/comparison']) {
+  for (const route of ['/', '/drives', '/drives?tab=CARPOOLS', '/energy', '/odometer', '/tires', '/costs?tab=DOCUMENTS', '/maintenance', '/?scope=all', '/comparison']) {
     await page.goto(route)
     await expect(page.getByRole('heading', { name: 'Add a vehicle first' }), route).toBeVisible()
     await expect(page.getByRole('main').getByRole('link', { name: 'Add a vehicle' }), route).toHaveAttribute('href', '/vehicles')
@@ -1179,15 +1171,15 @@ test('a line of the costs page opens the form of its record, read from the serve
   await expect(dialog).toBeHidden()
 })
 
-test('the energy theme of the costs page links to the consumption hub where charging by place lives', async ({ page }) => {
+test('the energy theme of the costs page links to the energy hub where charging by place lives', async ({ page }) => {
   await useVehicle(page, ev.id, '/costs')
   await page.getByTestId('costs-filter-energy').click()
-  await expect(page.getByRole('tab', { name: 'Analysis' })).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: 'Analysis' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Charging by place' })).toHaveCount(0)
-  await expect(page.getByTestId('costs-energy-hub-link')).toHaveAttribute('href', '/consumption')
+  await expect(page.getByTestId('costs-energy-hub-link')).toHaveAttribute('href', '/energy')
 
   await page.getByTestId('costs-energy-hub-link').click()
-  await expect(page).toHaveURL(/\/consumption/)
+  await expect(page).toHaveURL(/\/energy/)
   const analysis = page.getByRole('region', { name: 'Charging by place' })
   await expect(analysis).toBeVisible()
   await analysis.getByRole('button', { name: 'Places', exact: true }).click()
@@ -1196,12 +1188,9 @@ test('the energy theme of the costs page links to the consumption hub where char
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 
-test('the costs page draws the monthly chart in Analysis for the whole cost, and only for the whole cost', async ({ page }) => {
+test('the costs page draws the monthly chart in Analysis', async ({ page }) => {
   await useVehicle(page, ev.id, '/costs?tab=ANALYSIS')
   await expect(page.getByRole('heading', { name: /Monthly expense trend/ })).toBeVisible()
-  // A theme is a subset of the cost: the charts of the whole cost are not shown under it
-  await page.getByTestId('costs-filter-tolls').click()
-  await expect(page.getByRole('heading', { name: /Monthly expense trend/ })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 
@@ -1236,14 +1225,13 @@ test('the canonical costs and tool pages keep their filters and tabs', async ({ 
   await expect(page).toHaveURL(/\/costs\?theme=tolls/)
   await expect(page.getByTestId('costs-filter-tolls')).toHaveAttribute('aria-pressed', 'true')
 
-  await page.goto('/maintenance?tab=REMINDERS')
-  await expect(page).toHaveURL(/\/maintenance\?tab=REMINDERS$/)
-  await expect(page.getByRole('heading', { name: 'Reminders' })).toBeVisible()
+  await page.goto('/maintenance')
+  await expect(page).toHaveURL(/\/maintenance$/)
+  await expect(page.getByRole('tab', { name: 'Reminders' })).toHaveAttribute('aria-selected', 'true')
 
-  await page.goto('/consumption?tab=CHARGES')
-  await expect(page).toHaveURL(/\/consumption\?tab=CHARGES/)
-  await page.getByTestId('charges-list-link').click()
-  await expect(page).toHaveURL(/\/costs\?theme=energy/)
+  await page.goto('/energy?tab=HISTORY')
+  await expect(page).toHaveURL(/\/energy\?tab=HISTORY/)
+  await expect(page.getByRole('tab', { name: 'Charges' })).toHaveAttribute('aria-selected', 'true')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 

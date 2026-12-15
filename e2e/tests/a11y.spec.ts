@@ -12,7 +12,7 @@ test.beforeAll(async ({ request }) => {
   expect(ev && ice).toBeTruthy()
 })
 
-const routes = ['/', '/?scope=all', '/drives', '/drives?tab=CARPOOLS', '/odometer', '/consumption', '/comparison', '/tires', '/costs?tab=DOCUMENTS', '/maintenance', '/vehicles', '/account']
+const routes = ['/', '/?scope=all', '/drives', '/drives?tab=CARPOOLS', '/energy', '/odometer', '/comparison', '/tires', '/costs?tab=DOCUMENTS', '/maintenance', '/vehicles', '/account']
 
 for (const width of [1280, 375]) {
   test(`no WCAG 2.1 AA violation at ${width}px`, async ({ page }) => {
@@ -46,7 +46,7 @@ test('a drive card opens from its button and Space selects it instead of opening
   await expect(page.getByRole('dialog')).toBeVisible()
 })
 
-test('the sidebar is a named landmark with four destinations and marks the current page', async ({ page }) => {
+test('the sidebar is a named landmark with five destinations and marks the current page', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await useVehicle(page, ev.id, '/tires')
   const nav = page.getByRole('navigation', { name: 'Main navigation' }).first()
@@ -54,16 +54,15 @@ test('the sidebar is a named landmark with four destinations and marks the curre
   // The tires page belongs to the vehicle: one entry is lit
   await expect(nav.locator('a[aria-current="page"]')).toHaveCount(1)
   await expect(nav.locator('a[aria-current="page"]')).toHaveAttribute('href', '/vehicle')
-  await expect(nav.getByRole('link')).toHaveText(['Dashboard', 'Drives', 'Expenses', 'Vehicle', 'Maintenance', 'Consumption', 'Tires', 'Comparison', 'Garage'])
+  await expect(nav.getByRole('link')).toHaveText(['Dashboard', 'Drives', 'Energy', 'Expenses', 'Vehicle', 'Maintenance', 'Tires', 'Odometer', 'Comparison', 'Garage'])
   await expect(page.getByRole('complementary').getByRole('link', { name: /Account/ })).toBeVisible()
 })
 
-test('every page that left the sidebar is reached from the vehicle sheet, the garage or the account link', async ({ page }) => {
+test('every page under vehicle is reached from the vehicle sheet, the garage or the account link', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   const nav = page.getByRole('navigation', { name: 'Main navigation' }).first()
   const tiles: [RegExp, string][] = [
     [/Maintenance/, '/maintenance'],
-    [/Consumption/, '/consumption'],
     [/Tires/, '/tires'],
     [/Odometer readings/, '/odometer'],
     [/Comparison/, '/comparison'],
@@ -92,11 +91,11 @@ test('the sidebar carries no slogan, version or language selector', async ({ pag
   await expect(aside).not.toContainText(/Version|Signed in|Fleet Manager/)
 })
 
-test('a combustion vehicle sidebar has the same four destinations and a drives page', async ({ page }) => {
+test('a combustion vehicle sidebar has the same five destinations and a drives page', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await useVehicle(page, ice.id, '/odometer')
   const nav = page.getByRole('navigation', { name: 'Main navigation' }).first()
-  await expect(nav.getByRole('link')).toHaveText(['Dashboard', 'Drives', 'Expenses', 'Vehicle', 'Maintenance', 'Consumption', 'Tires', 'Comparison', 'Garage'])
+  await expect(nav.getByRole('link')).toHaveText(['Dashboard', 'Drives', 'Energy', 'Expenses', 'Vehicle', 'Maintenance', 'Tires', 'Odometer', 'Comparison', 'Garage'])
   await expect(nav.locator('a[aria-current="page"]')).toHaveAttribute('href', '/vehicle')
 })
 
@@ -110,7 +109,7 @@ test('a focused field shows a visible ring', async ({ page }) => {
 })
 
 test('the pages of a combustion vehicle have no WCAG 2.1 AA violation', async ({ page }) => {
-  for (const route of ['/', '/odometer', '/consumption?tab=FUEL', '/maintenance']) {
+  for (const route of ['/', '/odometer', '/energy?tab=HISTORY', '/maintenance']) {
     await useVehicle(page, ice.id, route)
     const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
     expect(violations.map((v) => `${route} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])

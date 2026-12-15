@@ -21,16 +21,29 @@ type VehicleDashboard struct {
 	DataAlerts       []DataAlert                  `json:"data_alerts"`
 }
 
+// dashboardStore is the narrow slice of *database.Repository that DashboardService reads.
+type dashboardStore interface {
+	ListMaintenanceReminders(ctx context.Context, vehicleID string, currentOdometer float64) ([]models.MaintenanceReminder, error)
+	GetCarpoolSummary(ctx context.Context, vehicleID string, filter database.CarpoolFilter) (*models.CarpoolSummary, error)
+	ListTires(ctx context.Context, vehicleID string) ([]models.Tire, error)
+}
+
+// dashboardTCO is the narrow slice of *TCOService used by DashboardService.
+type dashboardTCO interface {
+	ComputeVehicleTCO(ctx context.Context, vehicleID string) (*TCOSummary, error)
+	DataAlerts(ctx context.Context, vehicleID string) ([]DataAlert, error)
+}
+
 // DashboardService builds the aggregated Home dashboard payload.
 type DashboardService struct {
-	repo     *database.Repository
-	tco      *TCOService
-	residual *ResidualService
-	tireWear *TireWearService
+	repo     dashboardStore
+	tco      dashboardTCO
+	residual sheetResidualReader
+	tireWear sheetTireWearReader
 }
 
 // NewDashboardService wires the Home dashboard aggregator to its backing services.
-func NewDashboardService(repo *database.Repository, tco *TCOService, residual *ResidualService, tireWear *TireWearService) *DashboardService {
+func NewDashboardService(repo dashboardStore, tco dashboardTCO, residual sheetResidualReader, tireWear sheetTireWearReader) *DashboardService {
 	return &DashboardService{
 		repo:     repo,
 		tco:      tco,
