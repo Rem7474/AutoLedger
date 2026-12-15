@@ -96,7 +96,7 @@ const months = computed(() => {
       </div>
       <button
         v-if="vehicleStore.canEdit"
-        @click="router.push('/vehicles')"
+        @click="router.push('/energy?tab=SETTINGS')"
         class="tap-text min-w-11 justify-center shrink-0 font-medium underline hover:text-info-200 transition-colors ml-2"
       >
         {{ $t('common.edit') }}

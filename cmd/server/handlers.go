@@ -32,6 +32,7 @@ type apiHandlers struct {
 	auth            *handlers.AuthHandler
 	vehicle         *handlers.VehicleHandler
 	vehicleSheet    *handlers.VehicleSheetHandler
+	dashboard       *handlers.DashboardHandler
 	drive           *handlers.DriveHandler
 	tire            *handlers.TireHandler
 	expense         *handlers.ExpenseHandler
@@ -101,11 +102,13 @@ func newAPIHandlers(cfg *config.Config, repo *database.Repository, encryptor *cr
 	tariffService := services.NewTariffServiceIn(cfg.ReportingTimezone)
 	residualService := services.NewResidualService(repo, svc.energyStats)
 	vehicleSheetService := services.NewVehicleSheetService(repo, svc.tco, svc.energyStats, residualService, svc.tireWear)
+	dashboardService := services.NewDashboardService(repo, svc.tco, residualService, svc.tireWear)
 
 	h := &apiHandlers{
 		auth:            handlers.NewAuthHandler(repo, cfg, oidcService),
 		vehicle:         handlers.NewVehicleHandler(repo, encryptor, svc.sync),
 		vehicleSheet:    handlers.NewVehicleSheetHandler(repo, vehicleSheetService),
+		dashboard:       handlers.NewDashboardHandler(repo, dashboardService),
 		drive:           handlers.NewDriveHandler(repo, svc.carpool, tollDetectionService),
 		tire:            handlers.NewTireHandler(repo, svc.tireWear),
 		expense:         handlers.NewExpenseHandler(repo, storageService),

@@ -96,7 +96,7 @@ const marker = computed(() => {
           <li v-for="f in needs.fields" :key="f">{{ $t(`dashboard.resale.field.${f}`) }}</li>
         </ul>
       </template>
-      <router-link to="/vehicles" class="btn btn-secondary">{{ $t('dashboard.resale.missingAction') }}</router-link>
+      <router-link to="/vehicle" class="btn btn-secondary">{{ $t('dashboard.resale.missingAction') }}</router-link>
     </div>
 
     <template v-else-if="residual">

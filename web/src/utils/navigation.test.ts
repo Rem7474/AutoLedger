@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { activeDestination, activeSidebarEntry, GARAGE_DESTINATION, NAV_DESTINATIONS, navDestinations, vehicleSidebarShortcuts } from './navigation'
 
 describe('navDestinations', () => {
-  it('has four destinations, the second one the trips of a vehicle that has some and the consumption of one that has none', () => {
-    expect(navDestinations(true).map((d) => d.name)).toEqual(['dashboard', 'drives', 'costs', 'vehicle'])
-    expect(navDestinations(false).map((d) => d.name)).toEqual(['dashboard', 'consumption', 'costs', 'vehicle'])
+  it('lists five top-level destinations when the vehicle has drives, and four without drives', () => {
+    expect(navDestinations(true).map((d) => d.name)).toEqual(['dashboard', 'drives', 'energy', 'costs', 'vehicle'])
+    expect(navDestinations(false).map((d) => d.name)).toEqual(['dashboard', 'energy', 'costs', 'vehicle'])
   })
 
   it('keeps every destination and the garage on a distinct path', () => {
@@ -19,21 +19,17 @@ describe('activeDestination', () => {
   it('lights the destination a page belongs to', () => {
     expect(activeDestination(withDrives, 'dashboard')).toBe('dashboard')
     expect(activeDestination(withDrives, 'drives')).toBe('drives')
+    expect(activeDestination(withDrives, 'energy')).toBe('energy')
     expect(activeDestination(withDrives, 'costs')).toBe('costs')
   })
 
-  it('lights the vehicle for every page reached from its sheet, the maintenance included', () => {
-    for (const page of ['odometer', 'tires', 'comparison', 'maintenance', 'vehicles', 'consumption']) {
+  it('lights the vehicle for every page reached from its hub, maintenance included', () => {
+    for (const page of ['odometer', 'tires', 'comparison', 'maintenance', 'vehicles']) {
       expect(activeDestination(withDrives, page), page).toBe('vehicle')
     }
   })
 
-  it('gives the consumption page to its own destination when it is one, and to the vehicle otherwise', () => {
-    expect(activeDestination(navDestinations(false), 'consumption')).toBe('consumption')
-    expect(activeDestination(withDrives, 'consumption')).toBe('vehicle')
-  })
-
-  it('lights nothing for a page outside the four (the account page)', () => {
+  it('lights nothing for a page outside the main destinations (the account page)', () => {
     expect(activeDestination(withDrives, 'account')).toBeUndefined()
     expect(activeDestination(withDrives, undefined)).toBeUndefined()
   })
@@ -49,19 +45,11 @@ describe('activeSidebarEntry', () => {
 })
 
 describe('vehicleSidebarShortcuts', () => {
-  it('lists maintenance, consumption, tires, and comparison for a connected EV', () => {
+  it('lists maintenance, tires, odometer, and comparison under Vehicle', () => {
     expect(vehicleSidebarShortcuts({ drives: true, charges: true, refuels: false }).map((s) => s.name)).toEqual([
       'maintenance',
-      'consumption',
       'tires',
-      'comparison',
-    ])
-  })
-
-  it('omits consumption when it is already a top-level destination (no drives)', () => {
-    expect(vehicleSidebarShortcuts({ drives: false, charges: false, refuels: true }).map((s) => s.name)).toEqual([
-      'maintenance',
-      'tires',
+      'odometer',
       'comparison',
     ])
   })
@@ -69,6 +57,6 @@ describe('vehicleSidebarShortcuts', () => {
   it('omits disabled optional modules', () => {
     expect(
       vehicleSidebarShortcuts({ drives: true, charges: true, refuels: false, disabledModules: ['tires', 'comparison'] }).map((s) => s.name),
-    ).toEqual(['maintenance', 'consumption'])
+    ).toEqual(['maintenance', 'odometer'])
   })
 })

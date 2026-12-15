@@ -1,0 +1,120 @@
+package services
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/teslacost/teslacost/internal/database"
+	"github.com/teslacost/teslacost/internal/models"
+	"github.com/teslacost/teslacost/internal/money"
+)
+
+type fakeDashboardStore struct {
+	reminders    []models.MaintenanceReminder
+	remindersErr error
+	carpool      *models.CarpoolSummary
+	carpoolErr   error
+	tires        []models.Tire
+	tiresErr     error
+}
+
+func (f *fakeDashboardStore) ListMaintenanceReminders(_ context.Context, _ string, _ float64) ([]models.MaintenanceReminder, error) {
+	return f.reminders, f.remindersErr
+}
+func (f *fakeDashboardStore) GetCarpoolSummary(_ context.Context, _ string, _ database.CarpoolFilter) (*models.CarpoolSummary, error) {
+	return f.carpool, f.carpoolErr
+}
+func (f *fakeDashboardStore) ListTires(_ context.Context, _ string) ([]models.Tire, error) {
+	return f.tires, f.tiresErr
+}
+
+type fakeDashboardTCO struct {
+	tco       *TCOSummary
+	tcoErr    error
+	alerts    []DataAlert
+	alertsErr error
+}
+
+func (f *fakeDashboardTCO) ComputeVehicleTCO(_ context.Context, _ string) (*TCOSummary, error) {
+	return f.tco, f.tcoErr
+}
+func (f *fakeDashboardTCO) DataAlerts(_ context.Context, _ string) ([]DataAlert, error) {
+	return f.alerts, f.alertsErr
+}
+
+func TestDashboardServiceGetDashboardEV(t *testing.T) {
+	healthPct := 93.5
+	resale := money.Cents(2850000)
+	store := &fakeDashboardStore{
+		reminders: []models.MaintenanceReminder{{ID: "r1", Title: "Cabin filter"}},
+		carpool:   &models.CarpoolSummary{TotalTrips: 3},
+		tires: []models.Tire{
+			{ID: "t1", CurrentPosition: models.TirePosFL},
+			{ID: "t2", CurrentPosition: models.TirePosFR},
+			{ID: "t3", CurrentPosition: "STORAGE"},
+		},
+	}
+	tco := &fakeDashboardTCO{
+		tco:    &TCOSummary{CurrentMonth: "2026-12"},
+		alerts: []DataAlert{{Kind: "amount_outlier", Category: "TOLL"}},
+	}
+	res := fakeSheetResidual{
+		health:   &models.BatteryHealthSummary{HealthPercent: &healthPct},
+		residual: &models.ResidualValue{CurrentValue: resale},
+	}
+	svc := NewDashboardService(store, tco, res, fakeSheetTireWear{})
+	v := &models.Vehicle{ID: "v1", Powertrain: models.PowertrainEV, CurrentOdometer: 42000}
+
+	out, err := svc.GetDashboard(context.Background(), v, true, true)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if out.TCO == nil || out.TCO.CurrentMonth != "2026-12" {
+		t.Fatalf("expected TCO summary, got %+v", out.TCO)
+	}
+	if len(out.Reminders) != 1 || len(out.DataAlerts) != 1 {
+		t.Fatalf("expected 1 reminder and 1 alert, got %d / %d", len(out.Reminders), len(out.DataAlerts))
+	}
+	if out.BatteryHealthPct == nil || *out.BatteryHealthPct != 93.5 {
+		t.Fatalf("expected battery 93.5, got %v", out.BatteryHealthPct)
+	}
+	if out.ResaleValue == nil || *out.ResaleValue != resale {
+		t.Fatalf("expected resale %d, got %v", resale, out.ResaleValue)
+	}
+	if out.CarpoolSummary == nil || out.CarpoolSummary.TotalTrips != 3 {
+		t.Fatalf("expected carpool summary, got %+v", out.CarpoolSummary)
+	}
+	if len(out.Tires) != 2 {
+		t.Fatalf("expected 2 mounted tires (ignoring STORAGE), got %d", len(out.Tires))
+	}
+}
+
+func TestDashboardServiceHandlesNilICEAndOptionalErrors(t *testing.T) {
+	svcNil := NewDashboardService(&fakeDashboardStore{}, &fakeDashboardTCO{}, nil, nil)
+	out, err := svcNil.GetDashboard(context.Background(), nil, true, true)
+	if err != nil || out == nil || len(out.Reminders) != 0 {
+		t.Fatalf("nil vehicle: got %+v, err %v", out, err)
+	}
+
+	boom := errors.New("boom")
+	store := &fakeDashboardStore{remindersErr: boom, carpoolErr: boom, tiresErr: boom}
+	tco := &fakeDashboardTCO{tco: &TCOSummary{}, alertsErr: boom}
+	res := fakeSheetResidual{healthErr: boom, residualErr: boom}
+	svc := NewDashboardService(store, tco, res, fakeSheetTireWear{})
+	ice := &models.Vehicle{ID: "v2", Powertrain: models.PowertrainICE}
+
+	out, err = svc.GetDashboard(context.Background(), ice, true, true)
+	if err != nil {
+		t.Fatalf("optional errors should degrade gracefully, got %v", err)
+	}
+	if out.BatteryHealthPct != nil || out.ResaleValue != nil || out.CarpoolSummary != nil || len(out.Tires) != 0 {
+		t.Fatalf("expected empty optional fields, got %+v", out)
+	}
+
+	// TCO error must propagate
+	svcFail := NewDashboardService(store, &fakeDashboardTCO{tcoErr: boom}, nil, nil)
+	if _, err := svcFail.GetDashboard(context.Background(), ice, false, false); !errors.Is(err, boom) {
+		t.Fatalf("expected TCO error to propagate, got %v", err)
+	}
+}

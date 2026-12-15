@@ -10,14 +10,19 @@ import { orderActionsByGap, type CompletenessGap } from '@/utils/completenessGap
 import { dataAlertLine, type DataAlert } from '@/utils/dataAlerts'
 
 // TCO completeness score with the reasons it is not 100 %, and the odometer inconsistencies on demand
-const props = defineProps<{ tco: any | null; vehicleId: string }>()
+const props = defineProps<{ tco: any | null; vehicleId: string; initialAlerts?: DataAlert[] | null }>()
 const vehicleStore = useVehicleStore()
 
-// Entries that look mistyped: computed at each load, nothing is stored, so correcting the entry clears the line
-const dataAlerts = ref<DataAlert[]>([])
+// Entries that look mistyped: computed at each load, nothing is stored, so correcting the entry clears the line.
+// When the parent (Home dashboard BFF) already fetched alerts, reuse them instead of firing a second request.
+const dataAlerts = ref<DataAlert[]>(props.initialAlerts ?? [])
 watch(
-  () => props.vehicleId,
-  async (id) => {
+  () => [props.vehicleId, props.initialAlerts] as const,
+  async ([id, provided]) => {
+    if (provided !== undefined && provided !== null) {
+      dataAlerts.value = provided
+      return
+    }
     dataAlerts.value = []
     if (!id) return
     try {
@@ -108,27 +113,27 @@ const actions = computed<Action[]>(() => {
   const c = props.tco?.completeness
   if (!c) return []
   const list: (Action & { show: boolean })[] = [
-    { key: 'charges', to: '/consumption?tab=CHARGES', label: t('dashboard.dataQualityCard.completeTheCharges'), show: c.charges_without_cost > 0 },
+    { key: 'charges', to: '/energy?tab=HISTORY&missing=1', label: t('dashboard.dataQualityCard.completeTheCharges'), show: c.charges_without_cost > 0 },
     { key: 'drives', to: '/drives', label: t('dashboard.dataQualityCard.qualifyTheDrives'), show: c.unqualified_drives > 0 },
-    { key: 'insurance', to: '/maintenance', label: t('dashboard.dataQualityCard.enterTheInsurance'), show: !!c.insurance_missing },
-    { key: 'acquisition', to: '/vehicles', label: acquisitionLabel(c.acquisition_missing_fields ?? []), show: !!c.acquisition_missing },
+    { key: 'insurance', to: '/costs?theme=insurance', label: t('dashboard.dataQualityCard.enterTheInsurance'), show: !!c.insurance_missing },
+    { key: 'acquisition', to: '/vehicle', label: acquisitionLabel(c.acquisition_missing_fields ?? []), show: !!c.acquisition_missing },
     {
       key: 'startOdometer',
-      to: '/vehicles',
+      to: '/vehicle',
       label: t('dashboard.dataQualityCard.enterTheStartOdometer'),
       hint: t('dashboard.dataQualityCard.enterTheStartOdometerHint'),
       show: !!c.start_odometer_missing,
     },
     {
       key: 'unconverted',
-      to: c.unconverted_target === 'expenses' ? '/expenses' : '/consumption?tab=CHARGES',
+      to: c.unconverted_target === 'expenses' ? '/costs' : '/energy?tab=HISTORY&missing=1',
       label: t('dashboard.dataQualityCard.enterTheExchangeRate'),
       show: c.unconverted_expenses > 0,
     },
-    { key: 'fillUp', to: '/consumption?tab=FUEL', label: t('dashboard.dataQualityCard.enterAFillUp'), show: vehicleStore.capabilities.refuels && !props.tco.fuel_fill_ups },
+    { key: 'fillUp', to: '/energy?tab=HISTORY', label: t('dashboard.dataQualityCard.enterAFillUp'), show: vehicleStore.capabilities.refuels && !props.tco.fuel_fill_ups },
     {
       key: 'consumption',
-      to: '/consumption?tab=ESTIMATE',
+      to: '/energy?tab=SETTINGS',
       label: t('dashboard.dataQualityCard.enterAverageConsumption'),
       hint: t('dashboard.dataQualityCard.enterAverageConsumptionHint'),
       show: vehicleStore.capabilities.charges && !vehicleStore.capabilities.refuels && c.untracked_distance_km > 0 && !props.tco.estimated_energy_cost,

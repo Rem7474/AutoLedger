@@ -149,7 +149,7 @@ const toast = (page: import('@playwright/test').Page) =>
   page.locator('[role="status"]:not([aria-busy="true"])').filter({ hasText: /\S/ })
 
 test('quick-add records a charge typed with its cost', async ({ page }) => {
-  await useVehicle(page, ev.id, '/consumption')
+  await useVehicle(page, ev.id, '/energy')
   await page.getByRole('button', { name: 'Quick add' }).first().click()
   await page.fill('#qc-kwh', '37.5')
   await page.fill('#qc-cost', '9.80')
@@ -158,7 +158,7 @@ test('quick-add records a charge typed with its cost', async ({ page }) => {
 })
 
 test('quick-add records a fill-up on a combustion vehicle', async ({ page }) => {
-  await useVehicle(page, ice.id, '/consumption')
+  await useVehicle(page, ice.id, '/energy')
   await page.getByRole('button', { name: 'Quick add' }).first().click()
   await page.fill('#qf-liters', '40')
   await page.fill('#qf-amount', '72')
@@ -166,19 +166,19 @@ test('quick-add records a fill-up on a combustion vehicle', async ({ page }) => 
   await expect(toast(page)).toContainText('72')
 })
 
-test('consumption tabs follow the powertrain', async ({ page }) => {
-  await useVehicle(page, ice.id, '/consumption?tab=FUEL')
-  await expect(page).toHaveURL(/\/consumption\?tab=FUEL/)
+test('energy tabs follow the powertrain', async ({ page }) => {
+  await useVehicle(page, ice.id, '/energy')
+  await expect(page).toHaveURL(/\/energy/)
   await expect(page.getByRole('button', { name: 'New fill-up' })).toBeVisible()
-  await expect(page.getByRole('tab', { name: 'To complete' })).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: 'Charges' })).toHaveCount(0)
 
-  await useVehicle(page, ev.id, '/consumption')
-  await expect(page.getByRole('tab', { name: 'To complete' })).toBeVisible()
+  await useVehicle(page, ev.id, '/energy')
+  await expect(page.getByRole('tab', { name: 'Charges' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'New fill-up' })).toHaveCount(0)
 })
 
 test('the efficiency tab splits the charged energy with one toggle, one donut and a legend of figures', async ({ page }) => {
-  await useVehicle(page, ev.id, '/consumption?tab=EFFICIENCY')
+  await useVehicle(page, ev.id, '/energy')
   const block = page.getByTestId('charging-breakdown')
   await expect(block).toBeVisible()
   await expect(block.locator('canvas')).toHaveCount(1)
@@ -215,7 +215,7 @@ test('the home has no title on a desktop and two columns, and keeps one column a
 for (const width of [320, 360, 375, 390, 414]) {
   test(`no horizontal scroll at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
-    for (const route of ['/', '/consumption', '/drives?tab=CARPOOLS', '/costs?tab=DOCUMENTS', '/maintenance', '/account']) {
+    for (const route of ['/', '/energy', '/drives?tab=CARPOOLS', '/costs?tab=DOCUMENTS', '/maintenance', '/account']) {
       await useVehicle(page, ev.id, route)
       await expectNoHorizontalScroll(page)
     }
@@ -375,7 +375,7 @@ test('the odometer page lists the mileage typed on fill-ups, read-only', async (
   await expect(page.getByText('Fill-up').first()).toBeVisible()
   const row = page.locator('div.rounded-2xl', { has: page.getByRole('link', { name: 'See the fill-ups' }) }).first()
   await expect(row.getByRole('button')).toHaveCount(0)
-  await expect(row.getByRole('link', { name: 'See the fill-ups' })).toHaveAttribute('href', /\/consumption\?tab=FUEL/)
+  await expect(row.getByRole('link', { name: 'See the fill-ups' })).toHaveAttribute('href', /\/energy\?tab=HISTORY/)
 })
 
 test('an electric vehicle lists no fill-up on the odometer page', async ({ page }) => {
@@ -487,7 +487,7 @@ test('a fill-up is deleted from its detail with Undo, without a row menu', async
   const { id } = await created.json()
   try {
     await page.setViewportSize({ width: 1280, height: 900 })
-    await useVehicle(page, ice.id, '/consumption?tab=FUEL&period=all')
+    await useVehicle(page, ice.id, '/energy?tab=HISTORY&period=all')
     const open = page.getByRole('button', { name: /^Edit the fill-up of 01 Jan 2026/ })
     await expect(open).toHaveCount(1)
     await expect(page.getByRole('button', { name: 'More actions' })).toHaveCount(0)
@@ -641,7 +641,7 @@ test('the drive filters sit in a sheet on a phone and in the bar on a wide scree
 
 test('a modal covers the bottom bar of a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 })
-  await useVehicle(page, ice.id, '/consumption?tab=FUEL')
+  await useVehicle(page, ice.id, '/energy?tab=HISTORY')
   await page.getByRole('button', { name: 'New fill-up' }).click()
   await expect(page.getByRole('dialog', { name: 'New fill-up' })).toBeVisible()
   const barIsReachable = await page.evaluate(() => {
@@ -672,7 +672,7 @@ test.describe('the tire modals share one frame', () => {
 })
 
 test('the expense and vehicle modals open named and close on Escape', async ({ page }) => {
-  await useVehicle(page, ev.id, '/consumption?tab=CHARGES')
+  await useVehicle(page, ev.id, '/energy?tab=HISTORY')
   await page.getByRole('button', { name: 'Add a charge' }).click()
   const charge = page.getByRole('dialog').first()
   await expect(charge).toBeVisible()
@@ -914,7 +914,7 @@ test('the fuel tab follows the period bar: rows and figures change with the peri
       expect(res.ok()).toBeTruthy()
     }
     // No period in the address: the fill-ups open on the current month, whatever the costs pages hold
-    await useVehicle(page, vehicle.id, '/consumption?tab=FUEL')
+    await useVehicle(page, vehicle.id, '/energy?tab=HISTORY')
     await expect(page).toHaveURL(/period=1M/)
     const cards = page.locator('.grid .card')
     await expect(page.getByTestId('period-bar')).toBeVisible()
@@ -937,7 +937,7 @@ test('the fuel tab follows the period bar: rows and figures change with the peri
     await expect(page).toHaveURL(/period=12M/)
 
     // A period with no fill-up says so instead of showing a blank list
-    await page.goto(`/consumption?tab=FUEL&from=2019-01-01&to=2019-01-31`)
+    await page.goto(`/energy?tab=HISTORY&from=2019-01-01&to=2019-01-31`)
     await expect(page.getByTestId('fuel-period-empty')).toContainText('No fill-up in this period')
     await expect(cards).toHaveCount(0)
   } finally {
@@ -954,7 +954,7 @@ test('a charges CSV is previewed, imported, then undone from the import history'
   // A run that stopped half way must not leave its batch behind for the next one
   await undoLeftovers()
 
-  await useVehicle(page, ev.id, '/consumption?tab=CHARGES')
+  await useVehicle(page, ev.id, '/energy?tab=HISTORY')
   await page.getByRole('button', { name: 'Import CSV' }).first().click()
   const dialog = page.getByRole('dialog', { name: 'Import data (CSV)' })
   await dialog.locator('#csv-file-input').setInputFiles({
@@ -1025,7 +1025,7 @@ test.describe('a charge priced from a tariff plan', () => {
 
       // The form starts at 23:00 on 4 March 2020
       await page.clock.setFixedTime(new Date('2020-03-04T23:00:00+01:00'))
-      await useVehicle(page, ev.id, '/consumption?tab=CHARGES')
+      await useVehicle(page, ev.id, '/energy?tab=HISTORY')
       await page.getByRole('button', { name: 'Add a charge' }).first().click()
       const dialog = page.getByRole('dialog', { name: 'New charge' })
       await expect(dialog.locator('input[aria-label="Datepicker input"]').first()).toHaveValue('04/03/2020 23:00')
@@ -1089,7 +1089,7 @@ test('a session from a shared charger is qualified onto a vehicle', async ({ pag
     })
     expect((await sent.json()).status).toBe('pending_qualification')
 
-    await useVehicle(page, ev.id, '/consumption?tab=CHARGES')
+    await useVehicle(page, ev.id, '/energy?tab=HISTORY')
     await page.getByRole('button', { name: 'Qualify' }).click()
     const dialog = page.getByRole('dialog', { name: 'Charges to Qualify' })
     await expect(dialog.getByText('17.25 kWh')).toBeVisible()
@@ -1341,7 +1341,7 @@ test('a plug-in hybrid sheet explains why nothing is suggested and keeps a typed
   const vehicle = await created.json()
   try {
     await page.setViewportSize({ width: 1280, height: 900 })
-    await useVehicle(page, vehicle.id, '/vehicle')
+    await useVehicle(page, vehicle.id, '/energy')
     const card = page.locator('section[aria-labelledby="hybrid-share-title"]')
     await expect(card).toBeVisible()
     await expect(card.getByTestId('hybrid-none')).toBeVisible()
@@ -1368,7 +1368,7 @@ test('a plug-in hybrid asks for the odometer on a quick charge and keeps the bat
   expect(created.ok()).toBeTruthy()
   const vehicle = await created.json()
   try {
-    await useVehicle(page, vehicle.id, '/consumption')
+    await useVehicle(page, vehicle.id, '/energy')
     await page.getByRole('button', { name: 'Quick add' }).first().click()
     await page.fill('#qc-kwh', '8.5')
     await page.fill('#qc-cost', '2.10')

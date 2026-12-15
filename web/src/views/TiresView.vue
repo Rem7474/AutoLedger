@@ -11,6 +11,7 @@ import ListSkeleton from '@/components/ListSkeleton.vue'
 import type { SelectionAction } from '@/utils/selectionActions'
 import { t } from '@/i18n'
 import { ref, onMounted, computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useVehicleStore } from '@/stores/vehicle'
 import { api } from '@/services/api'
 import BulkSelectionBar from '@/components/BulkSelectionBar.vue'
@@ -56,8 +57,26 @@ const {
 } = useTireList()
 const currentOdometer = computed(() => vehicleStore.activeVehicle?.current_odometer || 0)
 
-// Active tab: 'chassis' (Montés) or 'storage' (Au garage)
-const activeTab = ref<'chassis' | 'storage' | 'disposed'>('chassis')
+// Active tab: 'chassis' (Montés), 'storage' (Au garage), or 'disposed' (Rebut), synced with ?tab=
+const route = useRoute()
+const router = useRouter()
+type TireTab = 'chassis' | 'storage' | 'disposed'
+function parseTireTab(raw: unknown): TireTab {
+  const v = String(Array.isArray(raw) ? raw[0] : (raw ?? '')).toLowerCase()
+  return v === 'storage' || v === 'disposed' ? v : 'chassis'
+}
+const activeTab = ref<TireTab>(parseTireTab(route.query.tab))
+function switchTireTab(next: TireTab) {
+  activeTab.value = next
+  const query: Record<string, any> = { ...route.query }
+  if (next === 'chassis') delete query.tab
+  else query.tab = next
+  void router.replace({ query })
+}
+watch(() => route.query.tab, (q) => {
+  const parsed = parseTireTab(q)
+  if (activeTab.value !== parsed) activeTab.value = parsed
+})
 const tabs = computed<TabItem[]>(() => [
   { key: 'chassis', label: t('tires.tiresView.tiresFittedOnTheVehicle'), icon: Disc },
   { key: 'storage', label: t('tires.tiresView.catalogueAndGarageStock'), icon: Package },
@@ -296,7 +315,7 @@ function onDeleteEditedLog() {
       <span>{{ $t('tires.tiresView.youAreViewingThisVehicle') }} <strong>{{ $t('tires.tiresView.readOnly') }}</strong>{{ $t('tires.tiresView.modeChangesToTiresRotations') }}</span>
     </div>
 
-    <TabBar :model-value="activeTab" :tabs="tabs" :label="$t('shell.nav.tires')" id-prefix="tires-tab" @update:model-value="activeTab = $event as 'chassis' | 'storage' | 'disposed'" />
+    <TabBar :model-value="activeTab" :tabs="tabs" :label="$t('shell.nav.tires')" id-prefix="tires-tab" @update:model-value="switchTireTab($event as TireTab)" />
 
     <!-- Sticky Bulk Selection Bar -->
     <BulkSelectionBar

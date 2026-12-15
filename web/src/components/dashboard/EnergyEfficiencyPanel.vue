@@ -219,7 +219,7 @@ onBeforeUnmount(() => {
         </h3>
         <p class="mt-0.5 text-xs text-slate-400">{{ $t('dashboard.energyEfficiencyPanel.whatTheCarUsesAnd') }}</p>
       </div>
-      <router-link v-if="showLink && !summary" to="/consumption" class="tap-text text-xs font-semibold text-slate-100 underline">
+      <router-link v-if="showLink && !summary" to="/energy" class="tap-text text-xs font-semibold text-slate-100 underline">
         {{ $t('dashboard.energyEfficiencyPanel.seeEnergy') }}
       </router-link>
       <span v-if="summary" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-300">
@@ -264,7 +264,7 @@ onBeforeUnmount(() => {
 
     <p v-if="(stats?.summary.sessions_without_cost ?? 0) > 0" class="rounded-lg border border-warning-500/20 bg-warning-500/10 px-3 py-2 text-xs text-warning-300">
       {{ $t('dashboard.energyEfficiencyPanel.chargeSWithoutAKnown', { unit: distanceUnit(), sessions_without_cost: stats?.summary.sessions_without_cost }) }}
-      <router-link to="/consumption?tab=CHARGES" class="font-semibold underline">{{ $t('dashboard.energyEfficiencyPanel.completeThem') }}</router-link>
+      <router-link to="/energy?tab=HISTORY&missing=1" class="font-semibold underline">{{ $t('dashboard.energyEfficiencyPanel.completeThem') }}</router-link>
     </p>
 
     <p v-if="hasDerived" class="rounded-lg border border-info-500/20 bg-info-500/10 px-3 py-2 text-xs text-info-300">
@@ -301,7 +301,7 @@ onBeforeUnmount(() => {
     </div>
 
     <EnergyChargingBreakdown :place="placeBreakdown" :speed="speedBreakdown" :currency="currency" :unknown-speed-sessions="acDc.unknownSessions" />
-    <router-link v-if="placeRows.length > 0" to="/consumption?tab=CHARGES" class="tap-text -mt-2 inline-block text-xs font-semibold text-slate-100 underline">
+    <router-link v-if="placeRows.length > 0" to="/energy?tab=HISTORY" class="tap-text -mt-2 inline-block text-xs font-semibold text-slate-100 underline">
       {{ $t('dashboard.energyEfficiencyPanel.placeLink') }}
     </router-link>
 
@@ -310,7 +310,7 @@ onBeforeUnmount(() => {
       <EnergyBatterySection v-if="basis?.battery !== 'unavailable'" :stats="stats" :grafana-url="grafanaUrl" />
     </template>
 
-    <router-link v-if="summary" to="/consumption" class="tap-text inline-block text-xs font-semibold text-slate-100 underline">
+    <router-link v-if="summary" to="/energy" class="tap-text inline-block text-xs font-semibold text-slate-100 underline">
       {{ $t('dashboard.energyEfficiencyPanel.seeEnergy') }}
     </router-link>
   </component>

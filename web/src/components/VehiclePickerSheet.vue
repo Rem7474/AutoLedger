@@ -92,7 +92,7 @@ function addVehicle() {
     </ul>
 
     <ul class="mt-2 space-y-1 border-t border-slate-800 pt-2">
-      <li v-if="vehicleStore.vehicles.length > 1">
+      <li>
         <button
           type="button"
           class="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"

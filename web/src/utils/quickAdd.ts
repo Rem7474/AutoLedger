@@ -11,8 +11,8 @@ export type QuickKind = 'PENDING' | 'CHARGE' | 'FUEL' | 'EXPENSE' | 'ODOMETER'
  * expense on Expenses and Maintenance, an odometer reading on Odometer. Anywhere else the sheet picks its own first tab (null).
  */
 export function quickKindForRoute(name: unknown, vehicle: { charges: boolean; refuels: boolean }): QuickKind | null {
-  if (name === 'consumption') return vehicle.charges ? 'CHARGE' : vehicle.refuels ? 'FUEL' : null
-  if (name === 'expenses' || name === 'maintenance') return 'EXPENSE'
+  if (name === 'energy') return vehicle.charges ? 'CHARGE' : vehicle.refuels ? 'FUEL' : null
+  if (name === 'costs' || name === 'maintenance') return 'EXPENSE'
   if (name === 'odometer') return 'ODOMETER'
   return null
 }

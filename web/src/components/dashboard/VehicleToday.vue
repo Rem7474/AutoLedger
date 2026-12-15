@@ -6,7 +6,6 @@ import { ref, onMounted, watch, computed } from 'vue'
 import { useVehicleStore } from '@/stores/vehicle'
 import { usePreferencesStore } from '@/stores/preferences'
 import { api, type MaintenanceReminder } from '@/services/api'
-import { useTireList } from '@/composables/useTireList'
 
 import TodayHero from '@/components/dashboard/TodayHero.vue'
 import UpcomingList from '@/components/dashboard/UpcomingList.vue'
@@ -19,23 +18,38 @@ import { monthKey } from '@/utils/reportingTime'
 import YearOverview from '@/components/dashboard/YearOverview.vue'
 import MonthDetailModal from '@/components/dashboard/MonthDetailModal.vue'
 import { summarizeFittedTires } from '@/utils/tires'
+import type { DataAlert } from '@/utils/dataAlerts'
 import { formatAmount } from '@/currency'
 import { formatPercent } from '@/utils/numbers'
 import { t } from '@/i18n'
 
-// The page of the present: what the month costs so far, what is coming up, what needs a look. The charts, the
-// breakdown and the history are in the journal of costs, the battery, the resale value and the contract on the vehicle sheet.
+// The page of the present: loaded in a single BFF request (`GET /vehicles/:id/dashboard`).
 const vehicleStore = useVehicleStore()
 const prefs = usePreferencesStore()
 const vehicleId = computed(() => vehicleStore.activeVehicle?.id ?? '')
 const tiresEnabled = computed(() => prefs.isModuleEnabled(vehicleId.value, 'tires'))
 const carpoolsEnabled = computed(() => prefs.isModuleEnabled(vehicleId.value, 'carpools'))
+
 const tco = ref<any | null>(null)
 const selectedMonth = ref<any | null>(null)
 const loading = ref(true)
 const loadError = ref<string | null>(null)
 const reminders = ref<MaintenanceReminder[]>([])
-const { mountedTires, loadTires } = useTireList()
+const dashboardTires = ref<any[]>([])
+const dataAlerts = ref<DataAlert[]>([])
+const carpoolSummary = ref<any | null>(null)
+const batteryPercent = ref<number | null>(null)
+const resaleValue = ref<number | null>(null)
+
+const mountedTires = computed(() => {
+  const map: Record<string, any> = { FL: null, FR: null, RL: null, RR: null }
+  for (const item of dashboardTires.value) {
+    const pos = item?.tire?.current_position
+    if (pos in map) map[pos] = item
+  }
+  return map
+})
+
 const tireSummary = computed(() => (tiresEnabled.value ? summarizeFittedTires(mountedTires.value) : summarizeFittedTires({})))
 const hero = computed(() => {
   const month = currentMonthStats(tco.value?.monthly_costs, new Date(), tco.value?.current_month)
@@ -44,83 +58,65 @@ const hero = computed(() => {
 
 const year = computed(() => yearOverview(tco.value?.monthly_costs, hero.value?.month ?? monthKey(new Date()), vehicleStore.currency))
 
-// What the coming-up block lists besides the reminders: the carpools passengers have not settled and the end of a lease
-const carpoolSummary = ref<any | null>(null)
 const upcomingExtras = computed(() => {
   const lease = buildLeaseSummary(tco.value)
-  return { carpoolOwed: carpoolOwed(carpoolSummary.value), lease: lease && { endDate: lease.endDate, remainingMonths: lease.remainingMonths, isEnded: lease.isEnded, isNotStarted: lease.isNotStarted } }
+  return {
+    carpoolOwed: carpoolOwed(carpoolSummary.value),
+    lease: lease && { endDate: lease.endDate, remainingMonths: lease.remainingMonths, isEnded: lease.isEnded, isNotStarted: lease.isNotStarted },
+  }
 })
 
-// The battery and the resale value are loaded for the one line that points to the vehicle sheet
-const batteryPercent = ref<number | null>(null)
-const resaleValue = ref<number | null>(null)
-
-useRefreshHandler(() => Promise.all([loadTCO(true), loadRowFigures(), tiresEnabled.value ? loadTires(true) : Promise.resolve()]))
-
-async function loadRowFigures() {
-  batteryPercent.value = null
-  resaleValue.value = null
-  carpoolSummary.value = null
-  const id = vehicleId.value
-  if (!id) return
-  const [health, residual, carpools] = await Promise.all([
-    vehicleStore.capabilities.charges ? api.getBatteryHealth(id).catch(() => null) : null,
-    api.getResidualValue(id, { km_share: 0.5, health_weight: 1 }).catch(() => null),
-    carpoolsEnabled.value ? api.getCarpoolSummary(id).catch(() => null) : null,
-  ])
-  if (id !== vehicleId.value) return
-  carpoolSummary.value = carpools
-  batteryPercent.value = typeof health?.health_percent === 'number' ? health.health_percent : null
-  resaleValue.value = typeof residual?.current_value === 'number' ? residual.current_value : null
-}
-watch(vehicleId, loadRowFigures, { immediate: true })
-
-// The line says the figure when there is one (battery health first, then the resale value), else what the sheet holds
 const vehicleSheetHint = computed(() => {
   if (batteryPercent.value !== null) return t('dashboard.sheets.batteryNow', { pct: formatPercent(batteryPercent.value, 0) })
   if (resaleValue.value !== null) return t('dashboard.sheets.resaleNow', { value: formatAmount(resaleValue.value, vehicleStore.currency, 0) })
   return t('dashboard.sheets.vehicleSheetHint')
 })
 
-async function loadTCO(silent = false) {
-  if (!vehicleStore.activeVehicle) {
+async function loadDashboard(silent = false) {
+  const id = vehicleId.value
+  if (!id) {
     loading.value = false
     return
   }
   if (!silent) loading.value = true
   loadError.value = null
   try {
-    const [tcoData, remindersData] = await Promise.all([
-      api.getTCO(vehicleStore.activeVehicle.id),
-      api.getReminders(vehicleStore.activeVehicle.id).catch(() => []),
-    ])
-    tco.value = tcoData
-    reminders.value = remindersData
+    const data = await api.getVehicleDashboard(id, {
+      includeTires: tiresEnabled.value,
+      includeCarpools: carpoolsEnabled.value,
+    })
+    if (id !== vehicleId.value) return
+    tco.value = data.tco ?? null
+    reminders.value = data.reminders ?? []
+    dashboardTires.value = data.tires ?? []
+    dataAlerts.value = data.data_alerts ?? []
+    carpoolSummary.value = data.carpool_summary ?? null
+    batteryPercent.value = typeof data.battery_health_percent === 'number' ? data.battery_health_percent : null
+    resaleValue.value = typeof data.resale_value === 'number' ? data.resale_value : null
   } catch (err) {
-    console.error('Failed to load TCO or reminders', err)
+    console.error('Failed to load dashboard', err)
     loadError.value = (err as Error)?.message ?? ''
   } finally {
     loading.value = false
   }
 }
 
+useRefreshHandler(() => loadDashboard(true))
+
 watch(
-  () => [vehicleStore.activeVehicle?.id, vehicleStore.lastSyncTimestamp],
+  () => [vehicleId.value, vehicleStore.lastSyncTimestamp, tiresEnabled.value, carpoolsEnabled.value],
   () => {
-    void loadTCO()
-    if (tiresEnabled.value) void loadTires(true)
+    void loadDashboard()
   },
 )
 
 onMounted(() => {
-  void loadTCO()
-  if (tiresEnabled.value) void loadTires()
+  void loadDashboard()
 })
 </script>
 
 <template>
   <div class="space-y-6">
-    <!-- The skeleton has the shape of the page: the hero card, the coming-up rows, the line to the vehicle -->
     <div v-if="loading" class="space-y-6 animate-pulse motion-reduce:animate-none" data-testid="today-skeleton">
       <div class="card p-5 space-y-3">
         <div class="h-3 w-44 bg-slate-800 rounded"></div>
@@ -140,9 +136,8 @@ onMounted(() => {
       <div class="h-16 w-full bg-slate-900 rounded-2xl"></div>
     </div>
 
-    <LoadError v-else-if="loadError !== null" :message="loadError" @retry="loadTCO()" />
+    <LoadError v-else-if="loadError !== null" :message="loadError" @retry="loadDashboard()" />
 
-    <!-- Desktop: the figures on the left, what is coming up and what needs a look on the right; a phone keeps one column in the same order -->
     <div v-else class="space-y-4 sm:space-y-6 lg:grid lg:grid-cols-5 lg:items-start lg:gap-6 lg:space-y-0">
       <div class="space-y-4 sm:space-y-6 lg:col-span-3" data-testid="today-figures">
         <TodayHero v-if="hero" :hero="hero" />
@@ -150,9 +145,8 @@ onMounted(() => {
       </div>
       <div class="space-y-4 sm:space-y-6 lg:col-span-2" data-testid="today-side">
         <UpcomingList :reminders="reminders" :tires="tireSummary" :extras="upcomingExtras" :can-edit="vehicleStore.canEdit" />
-        <DataQualityCard :tco="tco" :vehicle-id="vehicleId" />
+        <DataQualityCard :tco="tco" :vehicle-id="vehicleId" :initial-alerts="dataAlerts" />
 
-        <!-- Battery health, resale value and the contract are on the vehicle sheet; the page keeps one line that says where -->
         <router-link v-if="vehicleStore.activeVehicle" to="/vehicle" class="flex w-full items-center gap-3 card px-4 py-3 transition-colors active:bg-slate-800/60">
           <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-slate-300"><Car class="h-5 w-5" aria-hidden="true" /></span>
           <span class="min-w-0 flex-1">

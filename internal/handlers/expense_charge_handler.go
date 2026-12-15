@@ -8,6 +8,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/teslacost/teslacost/internal/apierror"
+	"github.com/teslacost/teslacost/internal/database"
 	"github.com/teslacost/teslacost/internal/models"
 	"github.com/teslacost/teslacost/internal/money"
 	"github.com/teslacost/teslacost/internal/services/ingest"
@@ -29,8 +30,17 @@ func (h *ExpenseHandler) ListCharges(w http.ResponseWriter, r *http.Request) {
 	}
 	offset := (page - 1) * limit
 	missingCostOnly := r.URL.Query().Get("missing_cost") == "true"
+	from, to := parseTimeRange(r)
+	placeID := r.URL.Query().Get("place_id")
 
-	charges, total, err := h.repo.ListCharges(r.Context(), vehicleID, missingCostOnly, limit, offset)
+	charges, total, err := h.repo.ListChargesFiltered(r.Context(), vehicleID, database.ChargeFilter{
+		MissingCostOnly: missingCostOnly,
+		From:            from,
+		To:              to,
+		PlaceID:         placeID,
+		Limit:           limit,
+		Offset:          offset,
+	})
 	if err != nil {
 		writeRepoError(w, r, err, "Failed to list charges")
 		return

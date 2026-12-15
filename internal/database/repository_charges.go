@@ -104,10 +104,13 @@ func ChargeCostToReviewSQL(alias string) string {
 
 // SetChargeCostReviewed confirms (or reopens) a 0 cost as the right one.
 func (r *Repository) SetChargeCostReviewed(ctx context.Context, chargeID, vehicleID string, reviewed bool) error {
+	if !isValidUUID(chargeID) || !isValidUUID(vehicleID) {
+		return ErrNotFound
+	}
 	tag, err := r.pool.Exec(ctx, `
 		UPDATE charge_logs
 		SET cost_reviewed_at = CASE WHEN $1 THEN NOW() ELSE NULL END, version = version + 1
-		WHERE id::text = $2 AND vehicle_id = $3 AND deleted_upstream_at IS NULL;
+		WHERE id = $2::uuid AND vehicle_id = $3::uuid AND deleted_upstream_at IS NULL;
 	`, reviewed, chargeID, vehicleID)
 	if err != nil {
 		return err
@@ -118,23 +121,56 @@ func (r *Repository) SetChargeCostReviewed(ctx context.Context, chargeID, vehicl
 	return nil
 }
 
+// ChargeFilter filters a vehicle's charging sessions.
+type ChargeFilter struct {
+	MissingCostOnly bool
+	From, To        *time.Time // From inclusive, To exclusive
+	PlaceID         string
+	Limit, Offset   int
+}
+
 // ListCharges lists charges; missingCostOnly restricts to charges whose cost is still unknown.
 func (r *Repository) ListCharges(ctx context.Context, vehicleID string, missingCostOnly bool, limit, offset int) ([]models.ChargeLog, int, error) {
-	whereCount := `vehicle_id = $1 AND deleted_upstream_at IS NULL AND (NOT $2 OR ` + ChargeCostToReviewSQL("") + `)`
+	return r.ListChargesFiltered(ctx, vehicleID, ChargeFilter{
+		MissingCostOnly: missingCostOnly,
+		Limit:           limit,
+		Offset:          offset,
+	})
+}
+
+// ListChargesFiltered lists charges matching the optional period, place and missing-cost filters.
+func (r *Repository) ListChargesFiltered(ctx context.Context, vehicleID string, f ChargeFilter) ([]models.ChargeLog, int, error) {
+	var placeUUID *string
+	if f.PlaceID != "" {
+		if !isValidUUID(f.PlaceID) {
+			return []models.ChargeLog{}, 0, nil
+		}
+		placeUUID = &f.PlaceID
+	}
+	whereCount := `vehicle_id = $1 AND deleted_upstream_at IS NULL
+		AND (NOT $2 OR ` + ChargeCostToReviewSQL("") + `)
+		AND ($3::timestamptz IS NULL OR date >= $3)
+		AND ($4::timestamptz IS NULL OR date < $4)
+		AND ($5::uuid IS NULL OR place_id = $5::uuid)`
 	var total int
-	if err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM charge_logs WHERE `+whereCount, vehicleID, missingCostOnly).Scan(&total); err != nil {
+	if err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM charge_logs WHERE `+whereCount,
+		vehicleID, f.MissingCostOnly, f.From, f.To, placeUUID).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 
-	whereSelect := `c.vehicle_id = $1 AND c.deleted_upstream_at IS NULL AND (NOT $2 OR ` + ChargeCostToReviewSQL("c") + `)`
+	whereSelect := `c.vehicle_id = $1 AND c.deleted_upstream_at IS NULL
+		AND (NOT $2 OR ` + ChargeCostToReviewSQL("c") + `)
+		AND ($3::timestamptz IS NULL OR c.date >= $3)
+		AND ($4::timestamptz IS NULL OR c.date < $4)
+		AND ($5::uuid IS NULL OR c.place_id = $5::uuid)`
 	rows, err := r.pool.Query(ctx, `
 		SELECT `+chargeSelectColumns+`
 		FROM charge_logs c
 		LEFT JOIN expense_documents doc ON c.document_id = doc.id
 		WHERE `+whereSelect+`
 		ORDER BY c.date DESC
-		LIMIT $3 OFFSET $4;
-	`, vehicleID, missingCostOnly, limit, offset)
+		LIMIT $6 OFFSET $7;
+	`, vehicleID, f.MissingCostOnly, f.From, f.To, placeUUID, f.Limit, f.Offset)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -153,12 +189,15 @@ func (r *Repository) ListCharges(ctx context.Context, vehicleID string, missingC
 
 // GetCharge reads one charge of the vehicle; ErrNotFound when it is not one of its (a charge deleted upstream is not).
 func (r *Repository) GetCharge(ctx context.Context, vehicleID, id string) (*models.ChargeLog, error) {
+	if !isValidUUID(vehicleID) || !isValidUUID(id) {
+		return nil, ErrNotFound
+	}
 	var c models.ChargeLog
 	err := scanCharge(r.pool.QueryRow(ctx, `
 		SELECT `+chargeSelectColumns+`
 		FROM charge_logs c
 		LEFT JOIN expense_documents doc ON c.document_id = doc.id
-		WHERE c.vehicle_id = $1 AND c.id::text = $2 AND c.deleted_upstream_at IS NULL;
+		WHERE c.vehicle_id = $1::uuid AND c.id = $2::uuid AND c.deleted_upstream_at IS NULL;
 	`, vehicleID, id), &c)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
@@ -203,12 +242,15 @@ func (r *Repository) CreateManualCharge(ctx context.Context, c *models.ChargeLog
 // UpdateCharge updates a charge. TeslaMate charges only accept cost corrections (protected from resyncs);
 // manual charges are fully editable.
 func (r *Repository) UpdateCharge(ctx context.Context, c *models.ChargeLog) error {
+	if !isValidUUID(c.ID) || !isValidUUID(c.VehicleID) {
+		return ErrNotFound
+	}
 	var existing models.ChargeLog
 	err := scanCharge(r.pool.QueryRow(ctx, `
 		SELECT `+chargeSelectColumns+`
 		FROM charge_logs c
 		LEFT JOIN expense_documents doc ON c.document_id = doc.id
-		WHERE c.id::text = $1 AND c.vehicle_id = $2;
+		WHERE c.id = $1::uuid AND c.vehicle_id = $2::uuid;
 	`, c.ID, c.VehicleID), &existing)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -232,7 +274,7 @@ func (r *Repository) UpdateCharge(ctx context.Context, c *models.ChargeLog) erro
 		SET date = $1, end_date = $2, address = $3, kwh_added = $4, odometer = $5,
 		    cost = $6, cost_source = CASE WHEN $15 THEN cost_source ELSE 'MANUAL' END, currency = $7, fx_rate = $8, notes = $9,
 		    document_id = $10, place_id = $11::uuid, start_battery_level = $16, end_battery_level = $17, version = version + 1
-		WHERE id::text = $12 AND vehicle_id = $13 AND ($14::bigint IS NULL OR version = $14::bigint)
+		WHERE id = $12::uuid AND vehicle_id = $13::uuid AND ($14::bigint IS NULL OR version = $14::bigint)
 		RETURNING version;
 	`,
 		c.Date, c.EndDate, c.Address, c.KwhAdded, c.Odometer,
@@ -250,7 +292,7 @@ func (r *Repository) UpdateCharge(ctx context.Context, c *models.ChargeLog) erro
 		SELECT `+chargeSelectColumns+`
 		FROM charge_logs c
 		LEFT JOIN expense_documents doc ON c.document_id = doc.id
-		WHERE c.id::text = $1 AND c.vehicle_id = $2;
+		WHERE c.id = $1::uuid AND c.vehicle_id = $2::uuid;
 	`, c.ID, c.VehicleID), c)
 }
 
@@ -263,7 +305,10 @@ func sameCost(a, b *money.Cents) bool {
 
 // DeleteManualCharge deletes a manually entered charge (TeslaMate charges would come back on next sync).
 func (r *Repository) DeleteManualCharge(ctx context.Context, vehicleID, chargeID string) error {
-	tag, err := r.pool.Exec(ctx, `DELETE FROM charge_logs WHERE id::text = $1 AND vehicle_id = $2 AND is_manual = TRUE;`, chargeID, vehicleID)
+	if !isValidUUID(vehicleID) || !isValidUUID(chargeID) {
+		return ErrNotFound
+	}
+	tag, err := r.pool.Exec(ctx, `DELETE FROM charge_logs WHERE id = $1::uuid AND vehicle_id = $2::uuid AND is_manual = TRUE;`, chargeID, vehicleID)
 	if err != nil {
 		return err
 	}
