@@ -28,7 +28,7 @@ let monthlyChartInstance: Chart | null = null
 
 // Cash: what was paid in the month, the view the page's headline reads. Economic: each cost spread over the period it
 // covers, so a one-off purchase does not crush the other months.
-const mode = ref<MonthDetailMode>('cash')
+const mode = ref<MonthDetailMode>('economic')
 // The legend takes the short names so that it stays on two lines on a phone; the table and the tooltips keep the full ones
 const seriesLabel = (key: string, short = false): string => {
   const labels: Record<string, string> = {

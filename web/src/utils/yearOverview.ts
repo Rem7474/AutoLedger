@@ -42,7 +42,7 @@ const WINDOW = 12
 export function yearOverview(monthlyCosts: any[] | undefined, currentMonth: string, currency: string): YearOverview | null {
   const list = (monthlyCosts ?? []).filter((m) => typeof m?.month === 'string')
   const bar = (raw: any, partial: boolean): YearBar & { distanceKm: number } => {
-    const { items, netTotal, distanceKm } = buildMonthBreakdown(raw, 'cash', currency)
+    const { items, netTotal, distanceKm } = buildMonthBreakdown(raw, 'economic', currency)
     const shown = items.filter((i) => i.displayAmount > 0)
     const gross = shown.reduce((sum, i) => sum + i.displayAmount, 0)
     const scale = gross > 0 && netTotal > 0 ? netTotal / gross : 0

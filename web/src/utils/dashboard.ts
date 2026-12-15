@@ -432,6 +432,8 @@ export function buildMonthBreakdown(m: any, mode: MonthDetailMode, currency = ''
     costPerKm: m.cost_per_km ?? (dist > 0 && economicTotal > 0 ? economicTotal / dist : null),
     economicTotal,
     cashTotal,
+    economicNetTotal: economicTotal - carpoolRevenue,
+    cashNetTotal: cashTotal - carpoolRevenue,
     activeTotal,
     carpoolRevenue,
     netTotal,

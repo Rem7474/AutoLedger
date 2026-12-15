@@ -36,21 +36,21 @@ export interface TodayHero {
 export function previousMonthOf(monthlyCosts: any[] | undefined, currentMonth: string, spent: number, currency: string): PreviousMonth | null {
   const past = (monthlyCosts ?? []).filter((m) => typeof m?.month === 'string' && m.month < currentMonth).sort((a, b) => b.month.localeCompare(a.month))
   for (const raw of past) {
-    const { netTotal } = buildMonthBreakdown(raw, 'cash', currency)
+    const { netTotal } = buildMonthBreakdown(raw, 'economic', currency)
     if (netTotal > 0) return { month: raw.month, total: netTotal, share: spent / netTotal }
   }
   return null
 }
 
 /**
- * The figures the page opens on, all on one basis: the cash paid in the month, net of the carpools. The bar of themes
- * is read on the same month as the headline; the last full month is its reference, on the same cash-net basis.
+ * The figures the page opens on, all on one basis: the economic (running) cost in the month, net of the carpools.
+ * The bar of themes is read on the same month as the headline; the last full month is its reference, on the same basis.
  */
 export function todayHero(rawMonth: any | null | undefined, currency: string, monthlyCosts?: any[]): TodayHero | null {
   if (!rawMonth) return null
-  const breakdown = buildMonthBreakdown(rawMonth, 'cash', currency)
-  const scheduled = Number(rawMonth.scheduled) || 0
-  const spent = breakdown.netTotal - scheduled
+  const breakdown = buildMonthBreakdown(rawMonth, 'economic', currency)
+  const scheduled = 0
+  const spent = breakdown.netTotal
   const segments = breakdown.items
     .filter((i) => i.displayAmount > 0)
     .sort((a, b) => b.displayAmount - a.displayAmount)

@@ -178,17 +178,23 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           compact
           term="cashPaid"
           :label="$t('dashboard.monthDetailModal.totalPaidOutCash')"
-          :value="formatAmount(selectedMonthBreakdown.cashTotal, currency)"
+          :value="formatAmount(selectedMonthBreakdown.cashNetTotal, currency)"
         >
-          <span class="mt-0.5 block text-xs text-slate-400">{{ $t('dashboard.monthDetailModal.paymentsThisMonth') }}</span>
+          <span class="mt-0.5 block text-xs text-slate-400">
+            <template v-if="selectedMonthBreakdown.carpoolRevenue > 0">{{ $t('dashboard.monthDetailModal.grossLine', { amount: formatAmount(selectedMonthBreakdown.cashTotal, currency) }) }}</template>
+            <template v-else>{{ $t('dashboard.monthDetailModal.paymentsThisMonth') }}</template>
+          </span>
         </KpiCard>
         <KpiCard
           compact
           term="economicCost"
           :label="$t('dashboard.monthDetailModal.calculatedRunningCost')"
-          :value="formatAmount(selectedMonthBreakdown.economicTotal, currency)"
+          :value="formatAmount(selectedMonthBreakdown.economicNetTotal, currency)"
         >
-          <span class="mt-0.5 block text-xs text-slate-400">{{ $t('dashboard.monthDetailModal.costPriceLine', { amount: selectedMonthBreakdown.costPerKm == null ? '—' : formatAmount(perDistance(selectedMonthBreakdown.costPerKm), currency, 3), unit: distanceUnit() }) }}</span>
+          <span class="mt-0.5 block text-xs text-slate-400">
+            <template v-if="selectedMonthBreakdown.carpoolRevenue > 0">{{ $t('dashboard.monthDetailModal.grossCostPriceLine', { gross: formatAmount(selectedMonthBreakdown.economicTotal, currency), amount: selectedMonthBreakdown.costPerKm == null ? '—' : formatAmount(perDistance(selectedMonthBreakdown.costPerKm), currency, 3), unit: distanceUnit() }) }}</template>
+            <template v-else>{{ $t('dashboard.monthDetailModal.costPriceLine', { amount: selectedMonthBreakdown.costPerKm == null ? '—' : formatAmount(perDistance(selectedMonthBreakdown.costPerKm), currency, 3), unit: distanceUnit() }) }}</template>
+          </span>
         </KpiCard>
       </div>
 

@@ -32,7 +32,7 @@ const comparison = computed(() => {
   <section class="card p-5" data-testid="today-hero">
     <router-link to="/costs" class="block rounded-xl">
       <p class="text-xs font-semibold text-slate-400">
-        {{ $t('dashboard.today.spentIn', { month: formatMonthName(hero.month) }) }}
+        {{ $t('dashboard.today.economicIn', { month: formatMonthName(hero.month) }) }}
       </p>
       <p class="mt-1 text-4xl font-extrabold tabular-nums text-hero">{{ headline }}</p>
       <p v-if="hero.scheduled > 0" class="mt-1 text-xs text-slate-300">{{ $t('dashboard.tcoMetricsGrid.alreadyScheduled', { amount: money(hero.scheduled) }) }}</p>
@@ -58,7 +58,7 @@ const comparison = computed(() => {
       <p class="flex items-center justify-between gap-3">
         <span class="flex items-center">
           {{ $t('dashboard.today.previousWhole', { month: formatMonthName(hero.previous.month) }) }}
-          <GlossaryTip term="cashPaid" />
+          <GlossaryTip term="economicCost" />
         </span>
         <span class="font-semibold tabular-nums text-white">{{ money(hero.previous.total, hero.previous.total >= 1000 ? 0 : 2) }}</span>
       </p>
