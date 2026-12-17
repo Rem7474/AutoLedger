@@ -40,7 +40,11 @@ const tabbable = (i: number) => {
 </script>
 
 <template>
-  <div role="radiogroup" :aria-label="label" :class="[fill ? 'flex' : 'inline-flex', 'gap-1 rounded-xl border border-slate-800 bg-slate-950 p-1']">
+  <div
+    role="radiogroup"
+    :aria-label="label"
+    :class="[fill ? 'flex w-full' : 'flex w-full sm:inline-flex sm:w-auto', 'gap-1 rounded-xl border border-slate-800 bg-slate-950 p-1']"
+  >
     <button
       v-for="(o, i) in options"
       :key="String(o.value)"
@@ -49,7 +53,7 @@ const tabbable = (i: number) => {
       role="radio"
       :aria-checked="o.value === model"
       :tabindex="tabbable(i) ? 0 : -1"
-      :class="['chip min-h-11 min-w-11 sm:min-h-9', fill && 'flex-1 justify-center', o.value === model && 'chip-selected']"
+      :class="['chip min-h-11 min-w-11 sm:min-h-9', fill ? 'flex-1 justify-center' : 'max-sm:flex-1 max-sm:justify-center', o.value === model && 'chip-selected']"
       @click="select(i)"
       @keydown="onKey($event, i)"
     >

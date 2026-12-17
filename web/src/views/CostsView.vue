@@ -315,7 +315,7 @@ const chipClass = (key: CostFilterKey) => {
 </script>
 
 <template>
-  <div v-if="vehicleStore.activeVehicle" class="space-y-4">
+  <div v-if="vehicleStore.activeVehicle" class="space-y-6">
     <PageHeader :title="$t('costs.title')" :icon="Wallet">
       {{ $t('costs.subtitle') }}
       <template v-if="vehicleStore.canEdit" #actions>

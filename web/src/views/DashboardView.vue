@@ -34,7 +34,7 @@ function setScope(next: string) {
       {{ $t('dashboard.dashboardView.subtitle', { unit: distanceUnit(), name: vehicleStore.activeVehicle?.name || $t('dashboard.dashboardView.yourVehicle') }) }}
     </PageHeader>
 
-    <div v-if="vehicleStore.vehicles.length > 1" class="flex lg:justify-end">
+    <div v-if="vehicleStore.vehicles.length > 1">
       <SegmentedControl :model-value="scope" :options="scopeOptions" :label="$t('shell.topBar.activeVehicle')" @update:model-value="setScope" />
     </div>
 

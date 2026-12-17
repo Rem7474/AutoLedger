@@ -114,7 +114,7 @@ async function onSaved() {
 </script>
 
 <template>
-  <div v-if="vehicle" class="space-y-5">
+  <div v-if="vehicle" class="space-y-6">
     <PageHeader :title="vehicle.name" :icon="Car">{{ $t(`vehicles.powertrains.${vehicle.powertrain}`) }}</PageHeader>
 
     <!-- The odometer, and the way to record a reading -->

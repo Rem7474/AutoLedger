@@ -190,7 +190,6 @@ onUnmounted(() => {
       </h3>
       <SegmentedControl
         v-model="mode"
-        class="self-start"
         :label="$t('dashboard.monthlyCostChart.view')"
         :options="[
           { value: 'cash', label: $t('dashboard.monthlyCostChart.cash') },

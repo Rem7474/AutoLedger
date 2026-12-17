@@ -20,7 +20,7 @@ const vehicleStore = useVehicleStore()
 </script>
 
 <template>
-  <div class="space-y-5">
+  <div class="space-y-6">
     <PageHeader :title="$t('shell.nav.odometer')" :icon="PageIcon">
       {{ $t('manual.manualTrackingView.subtitleMileage') }}{{ vehicleStore.activeVehicle ? ` · ${vehicleStore.activeVehicle.name}` : '' }}{{ $t('manual.manualTrackingView.independent') }}
       <template v-if="vehicleStore.activeVehicle" #actions>

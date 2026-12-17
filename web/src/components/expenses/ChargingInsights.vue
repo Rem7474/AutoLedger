@@ -169,8 +169,7 @@ onBeforeUnmount(() => {
         <PeriodField v-if="withPeriod" class="max-sm:basis-full" />
         <SegmentedControl
           v-model="mode"
-          class="max-sm:basis-full sm:ml-auto"
-          fill
+          class="sm:ml-auto"
           :label="$t('expenses.chargingInsights.breakdownBy')"
           :options="[
             { value: 'energy', label: $t('expenses.chargingInsights.byEnergy') },
