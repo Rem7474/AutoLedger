@@ -1248,7 +1248,7 @@ test('a vehicle card has its menu as a bottom sheet with the vehicle name, large
   const entries = sheet.getByRole('menuitem')
   await settled(sheet)
   const labels = (await entries.allInnerTexts()).map((t) => t.trim())
-  expect(labels.slice(0, 4)).toEqual(['Acquisition and financing', 'Data sources', 'Sharing and access', 'Odometer'])
+  expect(labels.slice(0, 5)).toEqual(['Open vehicle sheet', 'Acquisition and financing', 'Data sources', 'Sharing and access', 'Odometer'])
   expect(labels.at(-1)).toBe('Delete')
   expect(labels).not.toContain('Edit')
   for (const h of await entries.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(Math.round(h)).toBeGreaterThanOrEqual(44)
