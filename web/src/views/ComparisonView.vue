@@ -3,6 +3,7 @@ import { deleteRowsWithUndo } from '@/composables/useUndoableDelete'
 import { Scale as PageIcon, Plus, ArrowLeft, ArrowRight, Info, ChevronDown } from '@/icons'
 import NumberInput from '@/components/NumberInput.vue'
 import LoadError from '@/components/LoadError.vue'
+import ListSkeleton from '@/components/ListSkeleton.vue'
 import ComparisonEmptyState from '@/components/comparison/ComparisonEmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { useStaleWrite } from '@/composables/useStaleWrite'
@@ -387,7 +388,7 @@ useRefreshHandler(() => loadScenarios(true))
 
     <!-- Scenario list -->
     <div v-if="view === 'list'">
-      <div v-if="loading" class="text-sm text-slate-400">{{ $t('comparison.comparisonView.loading') }}</div>
+      <ListSkeleton v-if="loading" :rows="3" />
       <LoadError v-else-if="loadError !== null" :message="loadError" @retry="loadScenarios" />
       <ComparisonEmptyState v-else-if="scenarios.length === 0" @start="startNew" />
       <ComparisonScenarioList

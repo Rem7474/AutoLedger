@@ -18,10 +18,10 @@ const onLinkClick = () => {
 <template>
   <router-link v-if="to" :to="to" class="nav-item" :class="{ 'nav-item-active': active }" :aria-current="active ? 'page' : undefined" @click="onLinkClick">
     <span class="nav-pill"><component :is="shown" class="h-5 w-5" aria-hidden="true" /></span>
-    <span>{{ label }}</span>
+    <span class="max-w-full truncate px-0.5">{{ label }}</span>
   </router-link>
   <button v-else type="button" class="nav-item h-full w-full" :class="{ 'nav-item-active': active }" aria-haspopup="dialog" :aria-expanded="expanded">
     <span class="nav-pill"><component :is="shown" class="h-5 w-5" aria-hidden="true" /></span>
-    <span>{{ label }}</span>
+    <span class="max-w-full truncate px-0.5">{{ label }}</span>
   </button>
 </template>

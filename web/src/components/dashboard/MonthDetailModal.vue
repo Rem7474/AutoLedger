@@ -246,8 +246,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         </span>
         <SegmentedControl
           v-model="monthDetailViewMode"
-          class="max-sm:w-full"
-          fill
           :label="$t('dashboard.monthDetailModal.breakdownCalculationMode')"
           :options="[
             { value: 'economic', label: $t('dashboard.monthDetailModal.costPriceKm', { unit: distanceUnit(), cur: currencySymbol(currency) }) },

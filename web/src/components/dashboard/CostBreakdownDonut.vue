@@ -25,7 +25,7 @@ const rows = computed(() =>
 
 <template>
   <div :class="{ 'card p-5 shadow-sm': !bare }">
-    <div class="flex items-start justify-between gap-2 mb-4">
+    <div class="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
       <div class="min-w-0">
         <h3 class="text-sm font-bold text-white">
           {{ $t(mode === 'full' ? 'dashboard.costBreakdownDonut.fullCostBreakdown' : 'dashboard.donut.cashTitle') }}
@@ -35,7 +35,7 @@ const rows = computed(() =>
       </div>
       <SegmentedControl
         v-model="mode"
-        class="shrink-0 whitespace-nowrap"
+        class="whitespace-nowrap sm:shrink-0"
         :label="$t('dashboard.donut.viewMode')"
         :options="modes.map((m) => ({ value: m, label: $t(m === 'full' ? 'dashboard.donut.modeFull' : 'dashboard.donut.modeCash') }))"
       />

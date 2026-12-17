@@ -152,6 +152,7 @@
     "pdfDocument": "Document PDF"
   },
   "documentsPanel": {
+    "all": "Tous",
     "deleteThisDocument": "Supprimer ce document",
     "download": "Télécharger",
     "downloadTheFile": "Télécharger le fichier",

@@ -2,11 +2,15 @@
 import ListSkeleton from '@/components/ListSkeleton.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ListSummary from '@/components/ListSummary.vue'
-import { computed } from 'vue'
+import StatusLabel from '@/components/StatusLabel.vue'
+import RowDeleteButton from '@/components/RowDeleteButton.vue'
+import SegmentedControl from '@/components/SegmentedControl.vue'
+import { computed, ref } from 'vue'
 import { useVehicleStore } from '@/stores/vehicle'
 import type { ExpenseDocumentHeader } from '@/services/api'
-import { Trash2, Paperclip, FileText, Download, Eye, UploadCloud, Loader2 } from '@/icons'
+import { Paperclip, FileText, Download, Eye, UploadCloud, Loader2 } from '@/icons'
 import { formatDate, formatFileSize } from '@/utils/expenses'
+import { t } from '@/i18n'
 
 const props = defineProps<{ documents: ExpenseDocumentHeader[]; loading: boolean; loadingDocId: string | null }>()
 const emit = defineEmits<{
@@ -16,24 +20,24 @@ const emit = defineEmits<{
 }>()
 const vehicleStore = useVehicleStore()
 const linkedCount = computed(() => props.documents.filter((d) => d.linked_expenses_count > 0).length)
+const unlinkedCount = computed(() => props.documents.length - linkedCount.value)
+const docFilter = ref<'all' | 'unlinked'>('all')
+const filterOptions = computed(() => [
+  { value: 'all', label: t('expenses.documentsPanel.all') },
+  { value: 'unlinked', label: `${t('expenses.documentsPanel.notLinked')} (${unlinkedCount.value})` },
+])
+const filteredDocuments = computed(() =>
+  docFilter.value === 'unlinked' ? props.documents.filter((d) => d.linked_expenses_count === 0) : props.documents,
+)
 </script>
 
 <template>
   <div class="space-y-4">
-    <!-- Info banner -->
-    <div class="p-4 bg-sky-500/10 border border-sky-500/20 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-sky-300">
-      <div class="flex items-center gap-2.5">
-        <Paperclip class="w-4 h-4 text-sky-400 shrink-0" />
-        <span>
-          {{ $t('expenses.documentsPanel.receiptsInvoicesTicketsWorkshopReports') }}
-        </span>
-      </div>
-    </div>
-
     <ListSkeleton v-if="loading" />
     <EmptyState v-else-if="!documents.length" :icon="Paperclip" :title="$t('expenses.documentsPanel.noReceiptOrInvoiceUploaded')">
+      {{ $t('expenses.documentsPanel.receiptsInvoicesTicketsWorkshopReports') }}
       <template v-if="vehicleStore.canEdit" #actions>
-        <button @click="emit('upload')" class="btn btn-primary">
+        <button type="button" @click="emit('upload')" class="btn btn-primary">
           <UploadCloud class="w-4 h-4" />
           {{ $t('expenses.documentsPanel.uploadAFirstDocument') }}
         </button>
@@ -41,81 +45,87 @@ const linkedCount = computed(() => props.documents.filter((d) => d.linked_expens
     </EmptyState>
 
     <template v-else>
-    <ListSummary
-      :chips="[
-        { label: $t('expenses.documentsPanel.linked'), value: String(linkedCount), tone: 'emerald' },
-        { label: $t('expenses.documentsPanel.notLinked'), value: String(documents.length - linkedCount), tone: documents.length - linkedCount ? 'amber' : 'slate' },
-      ]"
-    >
-      {{ $t('expenses.documentsPanel.documentS', { count: documents.length }, documents.length) }}
-    </ListSummary>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <div
-        v-for="d in documents"
-        :key="d.id"
-        class="p-4 card flex flex-col justify-between gap-3 hover:border-slate-700 transition-colors"
-      >
-        <div class="space-y-2">
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="p-2 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-400 shrink-0">
-                <FileText class="w-5 h-5" />
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <ListSummary
+          :chips="[
+            { label: $t('expenses.documentsPanel.linked'), value: String(linkedCount), tone: 'emerald' },
+            { label: $t('expenses.documentsPanel.notLinked'), value: String(unlinkedCount), tone: unlinkedCount ? 'amber' : 'slate' },
+          ]"
+        >
+          {{ $t('expenses.documentsPanel.documentS', { count: documents.length }, documents.length) }}
+        </ListSummary>
+        <SegmentedControl
+          v-if="unlinkedCount > 0"
+          v-model="docFilter"
+          :options="filterOptions"
+          :label="$t('expenses.expensesView.receipts')"
+        />
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div
+          v-for="d in filteredDocuments"
+          :key="d.id"
+          class="p-4 card flex flex-col justify-between gap-3 hover:border-slate-700 transition-colors"
+        >
+          <div class="space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="p-2 rounded-xl bg-slate-800 text-slate-300 shrink-0">
+                  <FileText class="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div class="min-w-0">
+                  <h4 class="text-sm font-semibold text-white truncate" :title="d.filename">
+                    {{ d.filename }}
+                  </h4>
+                  <p class="text-xs text-slate-400">
+                    {{ formatDate(d.created_at) }} · {{ formatFileSize(d.file_size) }}
+                  </p>
+                </div>
               </div>
-              <div class="min-w-0">
-                <h4 class="text-sm font-semibold text-white truncate" :title="d.filename">
-                  {{ d.filename }}
-                </h4>
-                <p class="text-xs text-slate-400">
-                  {{ formatDate(d.created_at) }} • {{ formatFileSize(d.file_size) }}
-                </p>
-              </div>
+              <StatusLabel
+                :tone="d.linked_expenses_count > 0 ? 'info' : 'attention'"
+                :label="d.linked_expenses_count > 0 ? $t('expenses.documentsPanel.linkedExpenses', { count: d.linked_expenses_count }) : $t('expenses.documentsPanel.notLinked')"
+              />
             </div>
-            <span
-              class="text-xs px-2 py-0.5 rounded-full font-bold shrink-0 border"
-              :class="d.linked_expenses_count > 0 ? 'bg-success-500/10 text-success-400 border-success-500/20' : 'bg-slate-800 text-slate-400 border-slate-700'"
-            >
-              {{ d.linked_expenses_count > 0 ? $t('expenses.documentsPanel.linkedExpenses', { count: d.linked_expenses_count }) : $t('expenses.documentsPanel.notLinked') }}
-            </span>
+
+            <p v-if="d.description" class="text-xs text-slate-300 italic pl-1">
+              « {{ d.description }} »
+            </p>
           </div>
 
-          <p v-if="d.description" class="text-xs text-slate-300 italic pl-1">
-            « {{ d.description }} »
-          </p>
-        </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-800/80">
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                @click="emit('view-document', d.id, d.filename, false)"
+                :disabled="loadingDocId === d.id"
+                class="btn btn-secondary"
+                :title="$t('expenses.documentsPanel.viewTheFile')"
+              >
+                <Loader2 v-if="loadingDocId === d.id" class="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                <Eye v-else class="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{{ $t('expenses.documentsPanel.open') }}</span>
+              </button>
+              <button
+                type="button"
+                @click="emit('view-document', d.id, d.filename, true)"
+                class="btn btn-secondary"
+                :title="$t('expenses.documentsPanel.downloadTheFile')"
+              >
+                <Download class="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{{ $t('expenses.documentsPanel.download') }}</span>
+              </button>
+            </div>
 
-        <div class="flex items-center justify-between pt-2 border-t border-slate-800/80">
-          <div class="flex items-center gap-1.5">
-            <button
-              @click="emit('view-document', d.id, d.filename, false)"
-              :disabled="loadingDocId === d.id"
-              class="btn btn-secondary"
-              :title="$t('expenses.documentsPanel.viewTheFile')"
-            >
-              <Loader2 v-if="loadingDocId === d.id" class="w-3.5 h-3.5 text-sky-400 animate-spin" />
-              <Eye v-else class="w-3.5 h-3.5 text-sky-400" />
-              <span>{{ $t('expenses.documentsPanel.open') }}</span>
-            </button>
-            <button
-              @click="emit('view-document', d.id, d.filename, true)"
-              class="btn btn-secondary"
-              :title="$t('expenses.documentsPanel.downloadTheFile')"
-            >
-              <Download class="w-3.5 h-3.5 text-sky-400" />
-              <span>{{ $t('expenses.documentsPanel.download') }}</span>
-            </button>
+            <RowDeleteButton
+              v-if="vehicleStore.canEdit"
+              :label="$t('expenses.documentsPanel.deleteThisDocument')"
+              @click="emit('delete', d)"
+            />
           </div>
-
-          <button
-            v-if="vehicleStore.canEdit"
-            @click="emit('delete', d)"
-            class="tap p-1.5 bg-slate-800 hover:bg-rose-900/40 text-slate-400 hover:text-rose-400 rounded-xl transition-colors border border-slate-700/60"
-            :title="$t('expenses.documentsPanel.deleteThisDocument')" :aria-label="$t('expenses.documentsPanel.deleteThisDocument')"
-          >
-            <Trash2 class="w-3.5 h-3.5" />
-          </button>
         </div>
       </div>
-    </div>
     </template>
   </div>
 </template>

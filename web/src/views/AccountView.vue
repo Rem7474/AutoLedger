@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { UserRound as PageIcon, KeyRound, Laptop, LogOut, SlidersHorizontal, Smartphone, UserRound } from '@/icons'
 import PageHeader from '@/components/PageHeader.vue'
+import ListSkeleton from '@/components/ListSkeleton.vue'
 import GlossaryTip from '@/components/GlossaryTip.vue'
 import { t } from '@/i18n'
 import { APP_VERSION } from '@/version'
@@ -296,7 +297,7 @@ useRefreshHandler(() => load(true))
         </button>
       </div>
 
-      <p v-if="loading" class="text-sm text-slate-400">{{ $t('account.accountView.loading') }}</p>
+      <ListSkeleton v-if="loading" :rows="2" />
       <p v-else-if="loadError" role="alert" class="text-sm text-danger-300">{{ loadError }}</p>
       <ul v-else class="space-y-2">
         <li

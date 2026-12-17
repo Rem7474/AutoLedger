@@ -315,7 +315,7 @@ const chipClass = (key: CostFilterKey) => {
 </script>
 
 <template>
-  <div v-if="vehicleStore.activeVehicle" class="space-y-4">
+  <div v-if="vehicleStore.activeVehicle" class="space-y-6">
     <PageHeader :title="$t('costs.title')" :icon="Wallet">
       {{ $t('costs.subtitle') }}
       <template v-if="vehicleStore.canEdit" #actions>
@@ -391,7 +391,13 @@ const chipClass = (key: CostFilterKey) => {
         <MileageCostChart :monthly-costs="monthlyCosts" @open-month="selectedMonth = $event" />
         <!-- Shows itself only once a drive carries a tag -->
         <TagBreakdown v-if="prefs.proPersoEnabled" :tco="tco" />
-        <TcoDetailsList v-if="tco" class="card p-4" :tco="tco" />
+        <section v-if="tco" class="card p-4 space-y-3" aria-labelledby="costs-tco-title">
+          <div>
+            <h3 id="costs-tco-title" class="text-sm font-bold text-white">{{ $t('costs.tcoSection.title') }}</h3>
+            <p class="text-xs text-slate-400">{{ $t('costs.tcoSection.subtitle') }}</p>
+          </div>
+          <TcoDetailsList :tco="tco" />
+        </section>
       </template>
     </template>
 
@@ -405,6 +411,18 @@ const chipClass = (key: CostFilterKey) => {
         <span class="min-w-0">
           <span class="block text-sm font-semibold text-white">{{ $t('costs.energyHub.title') }}</span>
           <span class="block text-xs text-slate-400">{{ $t('costs.energyHub.hint') }}</span>
+        </span>
+        <ChevronRight class="size-5 shrink-0 text-slate-400" aria-hidden="true" />
+      </router-link>
+      <router-link
+        v-if="filter === 'maintenance'"
+        to="/maintenance"
+        class="card flex items-center justify-between gap-3 px-4 py-3"
+        data-testid="costs-maintenance-hub-link"
+      >
+        <span class="min-w-0">
+          <span class="block text-sm font-semibold text-white">{{ $t('costs.maintenanceHub.title') }}</span>
+          <span class="block text-xs text-slate-400">{{ $t('costs.maintenanceHub.hint') }}</span>
         </span>
         <ChevronRight class="size-5 shrink-0 text-slate-400" aria-hidden="true" />
       </router-link>

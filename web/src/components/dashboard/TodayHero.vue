@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { ChevronRight } from '@/icons'
 import { useVehicleStore } from '@/stores/vehicle'
 import { formatAmount } from '@/currency'
 import { formatMonthName } from '@/utils/dashboard'
@@ -30,10 +31,13 @@ const comparison = computed(() => {
 
 <template>
   <section class="card p-5" data-testid="today-hero">
-    <router-link to="/costs" class="block rounded-xl">
-      <p class="text-xs font-semibold text-slate-400">
-        {{ $t('dashboard.today.economicIn', { month: formatMonthName(hero.month) }) }}
-      </p>
+    <router-link to="/costs" class="group block rounded-xl">
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-xs font-semibold text-slate-400">
+          {{ $t('dashboard.today.economicIn', { month: formatMonthName(hero.month) }) }}
+        </p>
+        <ChevronRight class="h-4 w-4 shrink-0 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-300" aria-hidden="true" />
+      </div>
       <p class="mt-1 text-4xl font-extrabold tabular-nums text-hero">{{ headline }}</p>
       <p v-if="hero.scheduled > 0" class="mt-1 text-xs text-slate-300">{{ $t('dashboard.tcoMetricsGrid.alreadyScheduled', { amount: money(hero.scheduled) }) }}</p>
     </router-link>

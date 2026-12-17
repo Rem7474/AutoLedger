@@ -20,21 +20,18 @@ const vehicleStore = useVehicleStore()
 </script>
 
 <template>
-  <div class="space-y-5">
+  <div class="space-y-6">
     <PageHeader :title="$t('shell.nav.odometer')" :icon="PageIcon">
       {{ $t('manual.manualTrackingView.subtitleMileage') }}{{ vehicleStore.activeVehicle ? ` · ${vehicleStore.activeVehicle.name}` : '' }}{{ $t('manual.manualTrackingView.independent') }}
-    </PageHeader>
-
-    <template v-if="vehicleStore.activeVehicle">
-      <div class="flex justify-end max-sm:hidden">
-        <div class="flex items-center gap-2">
+      <template v-if="vehicleStore.activeVehicle" #actions>
+        <div class="hidden sm:flex items-center gap-2">
           <button
             v-if="vehicleStore.canEdit"
             type="button"
             class="btn btn-secondary tap-text"
             @click="showImport = true"
           >
-            <UploadCloud class="w-3.5 h-3.5 text-sky-400" />
+            <UploadCloud class="w-3.5 h-3.5 text-info-400" aria-hidden="true" />
             <span>{{ $t('expenses.expensesView.importCsv') }}</span>
           </button>
           <button
@@ -42,11 +39,14 @@ const vehicleStore = useVehicleStore()
             class="btn btn-secondary tap-text"
             @click="showExport = true"
           >
-            <Download class="w-3.5 h-3.5 text-sky-400" />
+            <Download class="w-3.5 h-3.5 text-info-400" aria-hidden="true" />
             <span>{{ $t('import.export') }}</span>
           </button>
         </div>
-      </div>
+      </template>
+    </PageHeader>
+
+    <template v-if="vehicleStore.activeVehicle">
 
       <OdometerReadingsPanel :key="reloadKey" :vehicle="vehicleStore.activeVehicle" :can-edit="vehicleStore.canEdit">
         <!-- Import and export are rare: a menu next to the Add button on a phone, two buttons above on a wide screen -->

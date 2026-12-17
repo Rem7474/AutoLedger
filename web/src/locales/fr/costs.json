@@ -20,6 +20,14 @@
     "title": "Efficacité, tarifs et lieux de recharge",
     "hint": "Consommation réelle, grilles tarifaires et répartition par lieu"
   },
+  "maintenanceHub": {
+    "title": "Rappels d'entretien et carnet PDF",
+    "hint": "Échéances à venir, historique des révisions et export PDF"
+  },
+  "tcoSection": {
+    "title": "Récapitulatif global (TCO)",
+    "subtitle": "Depuis le début du suivi"
+  },
   "filtersLabel": "Thème de dépense",
   "filters": {
     "all": "Tout",
