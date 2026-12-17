@@ -10,6 +10,7 @@ import Navigation from '@/components/Navigation.vue'
 import TopBar from '@/components/TopBar.vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
 import ToastHost from '@/components/ToastHost.vue'
+import PwaUpdateBanner from '@/components/PwaUpdateBanner.vue'
 import PullRefreshIndicator from '@/components/PullRefreshIndicator.vue'
 import { usePullToRefresh } from '@/composables/usePullToRefresh'
 import NoVehicleState from '@/components/NoVehicleState.vue'
@@ -118,5 +119,6 @@ onMounted(async () => {
 
   <QuickAddSheet v-if="showDashboardLayout" />
   <ConfirmModal />
+  <PwaUpdateBanner />
   <ToastHost />
 </template>

@@ -60,6 +60,11 @@
     "loadingYourVehicle": "Loading your vehicle...",
     "demoBanner": "Read-only demo with sample data. Changes are disabled."
   },
+  "pwa": {
+    "updateAvailable": "A new version is available.",
+    "updateAction": "Update",
+    "updating": "Updating..."
+  },
   "nav": {
     "dashboard": "Dashboard",
     "home": "Home",

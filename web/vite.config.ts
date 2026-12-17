@@ -1,12 +1,34 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
+import crypto from 'crypto'
+import fs from 'fs'
 import path from 'path'
+
+// Stamps dist/sw.js with a hash of dist/index.html + app version so every new
+// frontend deployment changes sw.js byte-for-byte and triggers browser SW updates.
+function stampServiceWorker(): Plugin {
+  return {
+    name: 'stamp-service-worker',
+    closeBundle() {
+      const distDir = path.resolve(__dirname, 'dist')
+      const swPath = path.join(distDir, 'sw.js')
+      const indexPath = path.join(distDir, 'index.html')
+      if (!fs.existsSync(swPath) || !fs.existsSync(indexPath)) return
+      const indexContent = fs.readFileSync(indexPath, 'utf-8')
+      const version = process.env.VITE_APP_VERSION || 'build'
+      const hash = crypto.createHash('sha256').update(version).update('\n').update(indexContent).digest('hex').slice(0, 12)
+      const sw = fs.readFileSync(swPath, 'utf-8')
+      fs.writeFileSync(swPath, sw.replace(/__AUTOLEDGER_BUILD_ID__/g, `${version}-${hash}`), 'utf-8')
+    },
+  }
+}
 
 export default defineConfig({
   plugins: [
     vue(),
     tailwindcss(),
+    stampServiceWorker(),
   ],
   resolve: {
     alias: {

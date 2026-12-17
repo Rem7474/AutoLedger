@@ -1,10 +1,16 @@
-// Bump when the caching strategy changes; hashed build assets are versioned by their file names.
-const CACHE_NAME = 'autoledger-v3';
+// Stamped at Vite build time so every deployment produces a distinct SW byte-for-byte.
+const BUILD_ID = '__AUTOLEDGER_BUILD_ID__';
+const CACHE_NAME = `autoledger-${BUILD_ID}`;
 const OFFLINE_SHELL = ['/index.html', '/manifest.json', '/favicon.svg', '/pwa-icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(OFFLINE_SHELL)));
-  self.skipWaiting();
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
@@ -14,11 +20,6 @@ self.addEventListener('activate', (event) => {
       const staleCaches = keys.filter((key) => key !== CACHE_NAME);
       await Promise.all(staleCaches.map((key) => caches.delete(key)));
       await self.clients.claim();
-      // Pages rendered by a previous worker may have received stale or corrupted assets: reload them once.
-      if (staleCaches.length > 0) {
-        const windows = await self.clients.matchAll({ type: 'window' });
-        windows.forEach((client) => client.navigate(client.url));
-      }
     })()
   );
 });
