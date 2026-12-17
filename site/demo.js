@@ -3,7 +3,7 @@
   if (!root) return;
 
   var CATS = ['energy', 'tolls', 'tires', 'maintenance', 'insurance', 'other'];
-  var COLORS = { energy: '#38bdf8', tolls: '#f59e0b', tires: '#10b981', maintenance: '#ec4899', insurance: '#a855f7', other: '#64748b' };
+  var COLORS = { energy: '#38bdf8', tolls: '#f59e0b', tires: '#2dd4bf', maintenance: '#ec4899', insurance: '#a855f7', other: '#64748b' };
   var FIXED = { insurance: 1, other: 1 };
 
   var STR = {

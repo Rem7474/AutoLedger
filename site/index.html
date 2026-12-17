@@ -142,6 +142,19 @@ table.wide{min-width:880px}
 .gallery img,.shot img{display:block;width:100%;height:auto}
 .gallery figcaption,.shot figcaption{padding:12px 16px;color:var(--muted);font-size:.92rem}
 .shot{max-width:420px;justify-self:center}
+.shot-btn{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;position:relative;color:inherit;font:inherit;text-align:left}
+.shot-btn::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,0);transition:box-shadow .15s,background .15s;pointer-events:none}
+.shot-btn:hover::after,.shot-btn:focus-visible::after{background:rgba(244,63,94,.06);box-shadow:inset 0 0 0 2px rgba(244,63,94,.55)}
+.lightbox{margin:auto;padding:0;border:1px solid var(--line2);border-radius:16px;background:var(--surface);color:var(--fg);max-width:min(94vw,1280px);max-height:92dvh;overflow:hidden;box-shadow:0 40px 100px -20px #000}
+.lightbox[open]{display:flex;flex-direction:column}
+.lightbox:modal{overscroll-behavior:contain}
+.lightbox::backdrop{background:rgba(2,6,23,.86);backdrop-filter:blur(6px);overflow:hidden;overscroll-behavior:contain}
+.lb-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#0a1020;border-bottom:1px solid var(--line)}
+.lb-bar p{margin:0;color:var(--fg);font-size:.95rem;font-weight:600}
+.lb-close{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;border:1px solid var(--line2);background:var(--surface2);color:var(--fg);font-size:1.1rem;cursor:pointer;flex:none}
+.lb-close:hover{border-color:var(--accent);color:#fff}
+.lb-body{padding:12px;overflow:auto;display:grid;place-items:center;background:#050a18}
+.lb-body img{display:block;max-width:100%;max-height:calc(92dvh - 86px);width:auto;height:auto;border-radius:8px}
 .split{display:grid;grid-template-columns:1.25fr 1fr;gap:40px;align-items:center}
 .ticks{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:14px}
 .ticks li{display:flex;gap:12px;color:var(--muted)}
@@ -260,7 +273,7 @@ footer{margin-top:96px;border-top:1px solid var(--line);background:#030818;paddi
   </div>
 </header>
 
-<main id="main">
+<main id="main" tabindex="-1">
 <div class="hero" id="top">
   <div class="wrap">
     <span class="pill"><span class="dot" aria-hidden="true"></span><span data-i18n="pill">Self-hosted · Open source · Any brand</span></span>
@@ -280,11 +293,11 @@ footer{margin-top:96px;border-top:1px solid var(--line);background:#030818;paddi
       <div class="browser">
         <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>autoledger.local</span></div>
         <div id="demo" class="demo">
-          <img src="img/dashboard.png" width="1440" height="900" alt="TCO dashboard of a petrol city car: total cost, full cost per km, fuel and tolls, monthly trend" data-i18n-alt="alt_dash" fetchpriority="high">
+          <img src="img/dashboard.png" width="1440" height="900" alt="Cost dashboard of an electric car: running cost, economic cost per km, monthly trend and reminders" data-i18n-alt="alt_dash" fetchpriority="high">
         </div>
       </div>
       <div class="phone">
-        <img src="img/mobile-quickadd.png" width="780" height="1600" alt="Quick add of a fill-up on a phone" data-i18n-alt="alt_mobile">
+        <button type="button" class="shot-btn"><img src="img/mobile-quickadd.png" width="780" height="1600" alt="Quick add of a charge on a phone" data-i18n-alt="alt_mobile"></button>
       </div>
     </div>
   </div>
@@ -299,7 +312,7 @@ footer{margin-top:96px;border-top:1px solid var(--line);background:#030818;paddi
       <article class="cell c-tco">
         <span class="ico"><svg class="i" aria-hidden="true"><use href="#i-calculator"/></svg></span>
         <h3 data-i18n="c1_h">A full TCO engine</h3>
-        <p data-i18n="c1_p">Cash purchase, loan or lease, resale value and the real cost per km, net of carpooling revenue and tire wear.</p>
+        <p data-i18n="c1_p">Cash purchase, loan or lease, resale value, economic vs cash cost per km, net of carpooling revenue and tire wear.</p>
         <div class="bars" aria-hidden="true">
           <div><span data-i18n="b1">Energy</span><b style="width:92%"></b></div>
           <div><span data-i18n="b2">Financing</span><b style="width:78%"></b></div>
@@ -343,6 +356,7 @@ footer{margin-top:96px;border-top:1px solid var(--line);background:#030818;paddi
       <li><svg class="i" aria-hidden="true"><use href="#i-route"/></svg><span data-i18n="a3">Tolls and mileage allowance report</span></li>
       <li><svg class="i" aria-hidden="true"><use href="#i-battery-charging"/></svg><span data-i18n="a4">Battery health</span></li>
       <li><svg class="i" aria-hidden="true"><use href="#i-wrench"/></svg><span data-i18n="a5">Reminder templates</span></li>
+      <li><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span data-i18n="a7">Shared vehicles</span></li>
       <li><svg class="i" aria-hidden="true"><use href="#i-database"/></svg><span data-i18n="a6">Scheduled backups</span></li>
     </ul>
   </div>
@@ -386,7 +400,7 @@ footer{margin-top:96px;border-top:1px solid var(--line);background:#030818;paddi
         <h2 data-i18n="as_h">Ask your assistant what your car costs</h2>
         <p class="sub" data-i18n="as_sub">Turn on the MCP endpoint and Claude, Cursor or any MCP client can answer questions about your costs, from your own server.</p>
         <ul class="ticks">
-          <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="as1"><strong>Read-only.</strong> Nothing an assistant can call changes your account.</span></li>
+          <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="as1"><strong>Read-only by default, optional write.</strong> An assistant reads by default; you can also allow it to record or edit trips, carpools, expenses, charges, fill-ups and odometer readings.</span></li>
           <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="as2"><strong>You choose the vehicles</strong> it can read, all or only some, on a consent page you approve.</span></li>
           <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="as3"><strong>VINs, plates, GPS positions and documents</strong> are never served.</span></li>
           <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="as4"><strong>See what it did.</strong> The account page lists the last 50 calls of each access, and one click cuts it off.</span></li>
@@ -394,7 +408,7 @@ footer{margin-top:96px;border-top:1px solid var(--line);background:#030818;paddi
         <p class="more"><a class="btn" href="https://github.com/Rem7474/AutoLedger/blob/main/docs/mcp.md" data-i18n="as_btn">Connect an assistant</a> <a href="https://github.com/Rem7474/AutoLedger/blob/main/docs/oauth.md" data-i18n="as_doc">How the authorization works</a></p>
       </div>
       <figure class="shot">
-        <img src="img/shots/consent.en.png" data-shot="consent" width="512" height="742" loading="lazy" alt="">
+        <button type="button" class="shot-btn"><img src="img/shots/consent.en.png" data-shot="consent" width="512" height="742" loading="lazy" alt=""></button>
         <figcaption data-i18n="as_cap">The consent page: what the assistant can do, and the vehicles you let it read</figcaption>
       </figure>
     </div>
@@ -405,8 +419,8 @@ footer{margin-top:96px;border-top:1px solid var(--line);background:#030818;paddi
   <div class="wrap">
     <div class="split">
       <div class="browser">
-        <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>autoledger.local/fleet</span></div>
-        <img src="img/fleet.png" width="1440" height="900" loading="lazy" alt="Household fleet comparing an electric car and a petrol car" data-i18n-alt="alt_fleet">
+        <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>autoledger.local/?scope=all</span></div>
+        <button type="button" class="shot-btn"><img src="img/fleet.png" width="1440" height="900" loading="lazy" alt="Household fleet comparing an electric car and a petrol car" data-i18n-alt="alt_fleet"></button>
       </div>
       <div>
         <p class="kicker" data-i18n="sc_k">Screens</p>
@@ -418,25 +432,29 @@ footer{margin-top:96px;border-top:1px solid var(--line);background:#030818;paddi
         </ul>
       </div>
     </div>
-    <div class="gallery" role="list">
+    <div class="gallery">
       <figure>
-        <img src="img/shots/dashboard-ev.en.png" data-shot="dashboard-ev" width="1440" height="900" loading="lazy" alt="" >
+        <button type="button" class="shot-btn"><img src="img/shots/dashboard-ev.en.png" data-shot="dashboard-ev" width="1440" height="900" loading="lazy" alt="" ></button>
         <figcaption data-i18n="g1">Cost dashboard of an electric car</figcaption>
       </figure>
       <figure>
-        <img src="img/shots/energy.en.png" data-shot="energy" width="1440" height="900" loading="lazy" alt="" >
+        <button type="button" class="shot-btn"><img src="img/shots/energy.en.png" data-shot="energy" width="1440" height="900" loading="lazy" alt="" ></button>
         <figcaption data-i18n="g2">Charging sessions and electricity cost</figcaption>
       </figure>
       <figure>
-        <img src="img/shots/tires.en.png" data-shot="tires" width="1440" height="900" loading="lazy" alt="" >
+        <button type="button" class="shot-btn"><img src="img/shots/expenses.en.png" data-shot="expenses" width="1440" height="900" loading="lazy" alt="" ></button>
+        <figcaption data-i18n="g6">Costs journal, analysis and receipts</figcaption>
+      </figure>
+      <figure>
+        <button type="button" class="shot-btn"><img src="img/shots/tires.en.png" data-shot="tires" width="1440" height="900" loading="lazy" alt="" ></button>
         <figcaption data-i18n="g3">Tire sets, wear and projection</figcaption>
       </figure>
       <figure>
-        <img src="img/shots/maintenance.en.png" data-shot="maintenance" width="1440" height="900" loading="lazy" alt="" >
+        <button type="button" class="shot-btn"><img src="img/shots/maintenance.en.png" data-shot="maintenance" width="1440" height="900" loading="lazy" alt="" ></button>
         <figcaption data-i18n="g4">Maintenance history and reminders</figcaption>
       </figure>
       <figure>
-        <img src="img/shots/comparison.en.png" data-shot="comparison" width="1440" height="900" loading="lazy" alt="" >
+        <button type="button" class="shot-btn"><img src="img/shots/comparison.en.png" data-shot="comparison" width="1440" height="900" loading="lazy" alt="" ></button>
         <figcaption data-i18n="g5">Electric vs combustion comparison</figcaption>
       </figure>
     </div>
@@ -517,9 +535,17 @@ footer{margin-top:96px;border-top:1px solid var(--line);background:#030818;paddi
   </div>
 </footer>
 
+<dialog id="lightbox" class="lightbox" closedby="any" aria-labelledby="lb-cap">
+  <div class="lb-bar">
+    <p id="lb-cap"></p>
+    <form method="dialog"><button type="submit" class="lb-close" id="lb-close" aria-label="Close" autofocus>✕</button></form>
+  </div>
+  <div class="lb-body"><img id="lb-img" src="" alt=""></div>
+</dialog>
+
 <script>
 (function(){
-  var FR = {"h1": "Combien vous coûte <span class=\"grad\">vraiment</span> votre véhicule ?", "lead": "AutoLedger est un registre auto-hébergé qui additionne tout ce que coûte un véhicule, au centime près : carburant et électricité, financement, dépréciation, pneus, péages, entretien et assurance. Électrique, hybride ou thermique, toutes marques, sur votre propre serveur.", "cta1": "Installer avec Docker", "cta2": "Voir sur GitHub", "p1": "Auto-hébergé", "p2": "Open source", "p3": "Aucune télémétrie", "p4": "Go + Vue 3", "p5": "PostgreSQL", "p6": "PWA", "f_h": "Un registre, tous les coûts", "f_sub": "Un seul registre de coûts alimente tous les chiffres : le coût au km du tableau de bord est la somme de ce que vous avez réellement payé.", "c1_h": "Moteur TCO complet", "c1_p": "Achat comptant, crédit ou location, valeur de revente et coût réel au km, net des revenus de covoiturage et de l’usure des pneus.", "c2_h": "Carburant et électricité", "c2_p": "Pleins et recharges au même endroit, avec des tarifs fixes ou heures pleines/creuses appliqués à chaque session.", "c3_h": "Tarifs d’électricité", "c3_p": "Pour les véhicules qui se rechargent : forfaits fixes ou heures creuses/pleines avec préréglages publics, appliqués à chaque session à son enregistrement.", "c4_h": "Pneus par essieu", "c4_p": "Montez, permutez et stockez les pneus par position, relevez la profondeur de sculpture et projetez le kilométrage restant.", "c5_h": "Covoiturage", "c5_p": "Partagez un trajet équitablement avec le prix réel de l’énergie et une part d’assurance au km.", "c6_h": "Rappels et documents", "c6_p": "Rappels par date ou kilométrage, envoyés sur Discord, Telegram, Gotify ou un webhook. Les factures restent sur votre serveur.", "c7_h": "Flotte et comparaison", "c7_p": "Plusieurs véhicules dans un compte, un tableau de bord de flotte, et des scénarios électrique contre thermique construits sur vos propres données.", "c8_h": "Documents", "c8_p": "Joignez factures, tickets et cartes grises à vos enregistrements, stockés sur votre propre volume.", "c9_h": "Privé et sécurisé", "c9_p": "Comptes locaux ou SSO OIDC, identifiants chiffrés, limitation de débit et en-têtes de sécurité.", "i_h": "Vos données, à votre façon", "i_sub": "Le véhicule est décrit par ce que vous avez vraiment. Rien n’est lié à une marque ou à une motorisation.", "i1_h": "PWA en saisie manuelle", "i1_p": "Ajoutez un plein, une recharge, un péage ou un relevé kilométrique en quelques appuis. Les saisies hors ligne sont mises en file et envoyées au retour du réseau.", "i2_h": "Import CSV", "i2_p": "Mappage des colonnes avec aperçu, profils enregistrés, dédoublonnage et annulation d’un lot entier en un clic. Pour les pleins, recharges, trajets et relevés kilométriques.", "i3_h": "API d’ingestion et Home Assistant", "i3_p": "Envoyez trajets, recharges, pleins et relevés avec des jetons à portée limitée, depuis un boîtier OBD2, un script ou Home Assistant. L’<a href=\"https://github.com/Rem7474/autoledger-homeassistant\">intégration Home Assistant officielle</a> (HACS) détecte les sessions de wallbox pour vous.", "i4_h": "Synchronisation télémétrie", "i4_p": "Synchronisation continue optionnelle avec <a href=\"https://github.com/teslamate-org/teslamate\">TeslaMate</a> pour les véhicules qu’il prend en charge : kilométrage, trajets et recharges.", "t_h": "Comparaison", "th1": "AutoLedger", "th2": "Tableur", "th3": "SaaS payant", "th4": "App constructeur", "r0_0": "Auto-hébergé, privé", "r0_1": "Oui", "r0_2": "Oui", "r0_3": "Non", "r0_4": "Non", "r1_0": "Toutes marques et motorisations", "r1_1": "Oui", "r1_2": "Manuel", "r1_3": "Souvent une seule motorisation", "r1_4": "Une marque", "r2_0": "Financement, dépréciation, pneus, péages", "r2_1": "Oui", "r2_2": "Manuel", "r2_3": "Énergie seule", "r2_4": "Non", "r3_0": "Documents et rappels", "r3_1": "Oui", "r3_2": "Non", "r3_3": "Limité", "r3_4": "Non", "s_h": "En ligne en quelques minutes", "s_sub": "Image multi-architecture (amd64 et arm64) avec PostgreSQL inclus.", "ft": "AutoLedger est open source.", "title": "AutoLedger : le vrai coût de votre véhicule", "nav_f": "Fonctionnalités", "nav_i": "Données", "nav_s": "Installation", "skip": "Aller au contenu", "nav_c": "Comparatif", "nav_sc": "Aperçus", "star": "Mettre une étoile sur GitHub", "pill": "Auto-hébergé · Open source · Toutes marques", "t1": "Aucune télémétrie, vos données restent chez vous", "t2": "PWA installable, fonctionne hors ligne", "t3": "Go, Vue 3 et PostgreSQL", "alt_dash": "Tableau de bord TCO d’une citadine essence : coût total, coût complet au km, carburant et péages, tendance mensuelle", "alt_mobile": "Saisie rapide d’un plein sur téléphone", "alt_fleet": "Flotte du foyer comparant une voiture électrique et une essence", "f_k": "Fonctionnalités", "b1": "Énergie", "b2": "Financement", "b3": "Dépréciation", "b4": "Assurance", "b5": "Entretien", "b6": "Pneus", "b7": "Péages", "i_p": "Saisie manuelle, depuis le téléphone, par CSV, via l’API ou automatiquement avec <a href=\"https://github.com/Rem7474/autoledger-homeassistant\">Home Assistant</a> et TeslaMate.", "s1": "PWA hors ligne", "s2": "Import CSV", "s3": "API d’ingestion", "s4": "Boîtier OBD2", "a1": "Pneus par essieu", "a2": "Covoiturage", "a3": "Péages et indemnités kilométriques", "a4": "Santé de la batterie", "a5": "Modèles de rappels", "a6": "Sauvegardes planifiées", "sc_k": "Aperçus", "sc_h": "Lisible sur un bureau, rapide dans la poche", "sc1": "<strong>Comparez chaque véhicule</strong> du foyer sur le même coût réel au kilomètre.", "sc2": "<strong>Ajoutez un plein en quelques appuis</strong> depuis votre téléphone, même sans réseau : les saisies sont mises en file puis envoyées.", "sc3": "<strong>Voyez ce qui manque</strong> : un score de complétude indique quelles données affineraient le résultat.", "t_k": "Pourquoi AutoLedger", "t_cap": "Comparaison d’AutoLedger avec un tableur, un service payant et une application constructeur", "t_crit": "Critère", "s_k": "Démarrage rapide", "copy": "Copier", "copied": "Copié", "copy_fail": "Copie impossible, sélectionnez le texte à la main.", "ft_tag": "Le registre auto-hébergé de ce que coûte vraiment votre véhicule.", "ft_p": "Projet", "ft_gh": "Dépôt GitHub", "ft_rel": "Versions", "ft_iss": "Tickets", "ft_d": "Documentation", "ft_csv": "Import CSV", "ft_l": "Légal", "ft_lic": "Licence MIT", "ft_auth": "Auteur : Rem7474", "ft_c": "AutoLedger est open source, créé par Rem7474.", "nav_a": "Sources", "au_k": "Sources de données", "au_h": "Vos données, d’où qu’elles viennent", "au_sub": "Saisissez-les à la main ou laissez-les arriver automatiquement. AutoLedger n’est lié à aucune marque.", "au1_h": "1. L’intégration de votre véhicule", "au1_p": "Une intégration Home Assistant pour votre marque expose le kilométrage, le niveau de batterie et l’état de charge sous forme d’entités.", "au2_h": "2. Le module AutoLedger", "au2_p": "Installé via HACS, il surveille votre wallbox ou votre compteur d’énergie, fusionne en une seule session les pauses dues aux nuages et relève le kilométrage.", "au3_h": "3. Votre registre", "au3_p": "Chaque session de recharge est valorisée avec votre tarif et ajoutée au bon véhicule. Le kilométrage maintient le coût au kilomètre à jour.", "au_oth_h": "Et aussi", "au_btn": "Module Home Assistant", "au_ha_h": "Module Home Assistant", "au_ha_p": "Suit le kilométrage, les trajets et la batterie de votre véhicule, ainsi que vos charges si une wallbox est connectée à Home Assistant. Installé via HACS.", "au_ha_doc": "Intégrations compatibles", "au_tm_h": "Synchronisation TeslaMate", "au_tm_p": "Pour une Tesla déjà suivie par <a href=\"https://github.com/teslamate-org/teslamate\">TeslaMate</a> : connectez votre <a href=\"https://github.com/tobiasehlert/teslamateapi\">TeslaMateApi</a> et AutoLedger importe le kilométrage, les trajets et les charges. Pas besoin de Home Assistant.", "au_tm_doc": "Configurer TeslaMate", "au_o_csv": "Import et export CSV", "au_o_api": "API d’ingestion", "au_o_rec": "Recettes wallbox", "menu": "Menu", "in1_h": "Ouvrez-le", "in1_p": "Rendez-vous sur <code>http://localhost:8080</code>, créez votre compte et ajoutez votre premier véhicule.", "in2_h": "Vos propres réglages", "in2_p": "Facultatif : copiez <a href=\"https://raw.githubusercontent.com/Rem7474/AutoLedger/main/.env.example\"><code>.env.example</code></a> en <code>.env</code> pour définir vos mots de passe, le SSO ou le fuseau horaire.", "in3_h": "En production", "in3_p": "Placez-le derrière un reverse proxy pour le TLS. Sauvegardes, restauration et mises à jour sont décrites dans le <a href=\"https://github.com/Rem7474/AutoLedger/blob/main/README.md\">README</a>.", "g1": "Tableau de bord des coûts d’une voiture électrique", "g2": "Sessions de charge et coût de l’électricité", "g3": "Jeux de pneus, usure et projection", "g4": "Historique d’entretien et rappels", "g5": "Comparaison électrique et thermique", "nav_as": "Assistants", "as_k": "Assistants", "as_h": "Demandez à votre assistant ce que coûte votre voiture", "as_sub": "Activez le point d’accès MCP et Claude, Cursor ou tout client MCP peut répondre à vos questions sur vos coûts, depuis votre propre serveur.", "as1": "<strong>En lecture seule.</strong> Rien de ce qu’un assistant peut appeler ne modifie votre compte.", "as2": "<strong>Vous choisissez les véhicules</strong> qu’il peut lire, tous ou seulement certains, sur une page de consentement que vous approuvez.", "as3": "<strong>Les VIN, plaques, positions GPS et documents</strong> ne sont jamais servis.", "as4": "<strong>Voyez ce qu’il a fait.</strong> La page du compte liste les 50 derniers appels de chaque accès, et un clic le coupe.", "as_btn": "Connecter un assistant", "as_doc": "Comment fonctionne l’autorisation", "as_cap": "La page de consentement : ce que l’assistant peut faire, et les véhicules que vous lui laissez lire"};
+  var FR = {"h1": "Combien vous coûte <span class=\"grad\">vraiment</span> votre véhicule ?", "lead": "AutoLedger est un registre auto-hébergé qui additionne tout ce que coûte un véhicule, au centime près : carburant et électricité, financement, dépréciation, pneus, péages, entretien et assurance. Électrique, hybride ou thermique, toutes marques, sur votre propre serveur.", "cta1": "Installer avec Docker", "cta2": "Voir sur GitHub", "p1": "Auto-hébergé", "p2": "Open source", "p3": "Aucune télémétrie", "p4": "Go + Vue 3", "p5": "PostgreSQL", "p6": "PWA", "f_h": "Un registre, tous les coûts", "f_sub": "Un seul registre de coûts alimente tous les chiffres : le coût au km du tableau de bord est la somme de ce que vous avez réellement payé.", "c1_h": "Moteur TCO complet", "c1_p": "Achat comptant, crédit ou location, valeur de revente, coût économique ou payé au km, net des revenus de covoiturage et de l’usure des pneus.", "c2_h": "Carburant et électricité", "c2_p": "Pleins et recharges au même endroit, avec des tarifs fixes ou heures pleines/creuses appliqués à chaque session.", "c3_h": "Tarifs d’électricité", "c3_p": "Pour les véhicules qui se rechargent : forfaits fixes ou heures creuses/pleines avec préréglages publics, appliqués à chaque session à son enregistrement.", "c4_h": "Pneus par essieu", "c4_p": "Montez, permutez et stockez les pneus par position, relevez la profondeur de sculpture et projetez le kilométrage restant.", "c5_h": "Covoiturage", "c5_p": "Partagez un trajet équitablement avec le prix réel de l’énergie et une part d’assurance au km.", "c6_h": "Rappels et documents", "c6_p": "Rappels par date ou kilométrage, envoyés sur Discord, Telegram, Gotify ou un webhook. Les factures restent sur votre serveur.", "c7_h": "Flotte et comparaison", "c7_p": "Plusieurs véhicules dans un compte, un tableau de bord de flotte, et des scénarios électrique contre thermique construits sur vos propres données.", "c8_h": "Documents", "c8_p": "Joignez factures, tickets et cartes grises à vos enregistrements, stockés sur votre propre volume.", "c9_h": "Privé et sécurisé", "c9_p": "Comptes locaux ou SSO OIDC, identifiants chiffrés, limitation de débit et en-têtes de sécurité.", "i_h": "Vos données, à votre façon", "i_sub": "Le véhicule est décrit par ce que vous avez vraiment. Rien n’est lié à une marque ou à une motorisation.", "i1_h": "PWA en saisie manuelle", "i1_p": "Ajoutez un plein, une recharge, un péage ou un relevé kilométrique en quelques appuis. Les saisies hors ligne sont mises en file et envoyées au retour du réseau.", "i2_h": "Import CSV", "i2_p": "Mappage des colonnes avec aperçu, profils enregistrés, dédoublonnage et annulation d’un lot entier en un clic. Pour les pleins, recharges, trajets et relevés kilométriques.", "i3_h": "API d’ingestion et Home Assistant", "i3_p": "Envoyez trajets, recharges, pleins et relevés avec des jetons à portée limitée, depuis un boîtier OBD2, un script ou Home Assistant. L’<a href=\"https://github.com/Rem7474/autoledger-homeassistant\">intégration Home Assistant officielle</a> (HACS) détecte les sessions de wallbox pour vous.", "i4_h": "Synchronisation télémétrie", "i4_p": "Synchronisation continue optionnelle avec <a href=\"https://github.com/teslamate-org/teslamate\">TeslaMate</a> pour les véhicules qu’il prend en charge : kilométrage, trajets et recharges.", "t_h": "Comparaison", "th1": "AutoLedger", "th2": "Tableur", "th3": "SaaS payant", "th4": "App constructeur", "r0_0": "Auto-hébergé, privé", "r0_1": "Oui", "r0_2": "Oui", "r0_3": "Non", "r0_4": "Non", "r1_0": "Toutes marques et motorisations", "r1_1": "Oui", "r1_2": "Manuel", "r1_3": "Souvent une seule motorisation", "r1_4": "Une marque", "r2_0": "Financement, dépréciation, pneus, péages", "r2_1": "Oui", "r2_2": "Manuel", "r2_3": "Énergie seule", "r2_4": "Non", "r3_0": "Documents et rappels", "r3_1": "Oui", "r3_2": "Non", "r3_3": "Limité", "r3_4": "Non", "s_h": "En ligne en quelques minutes", "s_sub": "Image multi-architecture (amd64 et arm64) avec PostgreSQL inclus.", "ft": "AutoLedger est open source.", "title": "AutoLedger : le vrai coût de votre véhicule", "nav_f": "Fonctionnalités", "nav_i": "Données", "nav_s": "Installation", "skip": "Aller au contenu", "nav_c": "Comparatif", "nav_sc": "Aperçus", "star": "Mettre une étoile sur GitHub", "pill": "Auto-hébergé · Open source · Toutes marques", "t1": "Aucune télémétrie, vos données restent chez vous", "t2": "PWA installable, fonctionne hors ligne", "t3": "Go, Vue 3 et PostgreSQL", "alt_dash": "Tableau de bord TCO d’une voiture électrique : coût courant, coût économique au km, tendance mensuelle et rappels", "alt_mobile": "Saisie rapide d’une recharge sur téléphone", "alt_fleet": "Flotte du foyer comparant une voiture électrique et une essence", "f_k": "Fonctionnalités", "b1": "Énergie", "b2": "Financement", "b3": "Dépréciation", "b4": "Assurance", "b5": "Entretien", "b6": "Pneus", "b7": "Péages", "i_p": "Saisie manuelle, depuis le téléphone, par CSV, via l’API ou automatiquement avec <a href=\"https://github.com/Rem7474/autoledger-homeassistant\">Home Assistant</a> et TeslaMate.", "s1": "PWA hors ligne", "s2": "Import CSV", "s3": "API d’ingestion", "s4": "Boîtier OBD2", "a1": "Pneus par essieu", "a2": "Covoiturage", "a3": "Péages et indemnités kilométriques", "a4": "Santé de la batterie", "a5": "Modèles de rappels", "a7": "Véhicules partagés", "a6": "Sauvegardes planifiées", "sc_k": "Aperçus", "sc_h": "Lisible sur un bureau, rapide dans la poche", "sc1": "<strong>Comparez chaque véhicule</strong> du foyer sur le même coût réel au kilomètre.", "sc2": "<strong>Ajoutez un plein en quelques appuis</strong> depuis votre téléphone, même sans réseau : les saisies sont mises en file puis envoyées.", "sc3": "<strong>Voyez ce qui manque</strong> : un score de complétude indique quelles données affineraient le résultat.", "t_k": "Pourquoi AutoLedger", "t_cap": "Comparaison d’AutoLedger avec un tableur, un service payant et une application constructeur", "t_crit": "Critère", "s_k": "Démarrage rapide", "copy": "Copier", "copied": "Copié", "copy_fail": "Copie impossible, sélectionnez le texte à la main.", "ft_tag": "Le registre auto-hébergé de ce que coûte vraiment votre véhicule.", "ft_p": "Projet", "ft_gh": "Dépôt GitHub", "ft_rel": "Versions", "ft_iss": "Tickets", "ft_d": "Documentation", "ft_csv": "Import CSV", "ft_l": "Légal", "ft_lic": "Licence MIT", "ft_auth": "Auteur : Rem7474", "ft_c": "AutoLedger est open source, créé par Rem7474.", "nav_a": "Sources", "au_k": "Sources de données", "au_h": "Vos données, d’où qu’elles viennent", "au_sub": "Saisissez-les à la main ou laissez-les arriver automatiquement. AutoLedger n’est lié à aucune marque.", "au1_h": "1. L’intégration de votre véhicule", "au1_p": "Une intégration Home Assistant pour votre marque expose le kilométrage, le niveau de batterie et l’état de charge sous forme d’entités.", "au2_h": "2. Le module AutoLedger", "au2_p": "Installé via HACS, il surveille votre wallbox ou votre compteur d’énergie, fusionne en une seule session les pauses dues aux nuages et relève le kilométrage.", "au3_h": "3. Votre registre", "au3_p": "Chaque session de recharge est valorisée avec votre tarif et ajoutée au bon véhicule. Le kilométrage maintient le coût au kilomètre à jour.", "au_oth_h": "Et aussi", "au_btn": "Module Home Assistant", "au_ha_h": "Module Home Assistant", "au_ha_p": "Suit le kilométrage, les trajets et la batterie de votre véhicule, ainsi que vos charges si une wallbox est connectée à Home Assistant. Installé via HACS.", "au_ha_doc": "Intégrations compatibles", "au_tm_h": "Synchronisation TeslaMate", "au_tm_p": "Pour une Tesla déjà suivie par <a href=\"https://github.com/teslamate-org/teslamate\">TeslaMate</a> : connectez votre <a href=\"https://github.com/tobiasehlert/teslamateapi\">TeslaMateApi</a> et AutoLedger importe le kilométrage, les trajets et les charges. Pas besoin de Home Assistant.", "au_tm_doc": "Configurer TeslaMate", "au_o_csv": "Import et export CSV", "au_o_api": "API d’ingestion", "au_o_rec": "Recettes wallbox", "menu": "Menu", "in1_h": "Ouvrez-le", "in1_p": "Rendez-vous sur <code>http://localhost:8080</code>, créez votre compte et ajoutez votre premier véhicule.", "in2_h": "Vos propres réglages", "in2_p": "Facultatif : copiez <a href=\"https://raw.githubusercontent.com/Rem7474/AutoLedger/main/.env.example\"><code>.env.example</code></a> en <code>.env</code> pour définir vos mots de passe, le SSO ou le fuseau horaire.", "in3_h": "En production", "in3_p": "Placez-le derrière un reverse proxy pour le TLS. Sauvegardes, restauration et mises à jour sont décrites dans le <a href=\"https://github.com/Rem7474/AutoLedger/blob/main/README.md\">README</a>.", "g1": "Tableau de bord des coûts d’une voiture électrique", "g2": "Sessions de charge et coût de l’électricité", "g3": "Jeux de pneus, usure et projection", "g4": "Historique d’entretien et rappels", "g5": "Comparaison électrique et thermique", "g6": "Journal des dépenses, analyse et justificatifs", "nav_as": "Assistants", "as_k": "Assistants", "as_h": "Demandez à votre assistant ce que coûte votre voiture", "as_sub": "Activez le point d’accès MCP et Claude, Cursor ou tout client MCP peut répondre à vos questions sur vos coûts, depuis votre propre serveur.", "as1": "<strong>Lecture seule par défaut, écriture en option.</strong> Un assistant lit par défaut ; vous pouvez aussi l’autoriser à enregistrer ou modifier trajets, covoiturages, dépenses, recharges, pleins et relevés.", "as2": "<strong>Vous choisissez les véhicules</strong> qu’il peut lire, tous ou seulement certains, sur une page de consentement que vous approuvez.", "as3": "<strong>Les VIN, plaques, positions GPS et documents</strong> ne sont jamais servis.", "as4": "<strong>Voyez ce qu’il a fait.</strong> La page du compte liste les 50 derniers appels de chaque accès, et un clic le coupe.", "as_btn": "Connecter un assistant", "as_doc": "Comment fonctionne l’autorisation", "as_cap": "La page de consentement : ce que l’assistant peut faire, et les véhicules que vous lui laissez lire"};
   var EN = {}, ENA = {};
   var nodes = document.querySelectorAll('[data-i18n]');
   var anodes = document.querySelectorAll('[data-i18n-alt]');
@@ -543,9 +569,12 @@ footer{margin-top:96px;border-top:1px solid var(--line);background:#030818;paddi
     });
     document.querySelectorAll('img[data-shot]').forEach(function(i){
       i.src = 'img/shots/' + i.getAttribute('data-shot') + '.' + lang + '.png';
-      i.alt = i.nextElementSibling.textContent;
+      var fig = i.closest('figure');
+      if (fig) { var cap = fig.querySelector('figcaption'); if (cap) i.alt = cap.textContent; }
     });
     document.querySelectorAll('.menu summary').forEach(function(n){ n.setAttribute('aria-label', d.menu || 'Menu'); });
+    var lbClose = document.getElementById('lb-close');
+    if (lbClose) lbClose.setAttribute('aria-label', lang === 'fr' ? 'Fermer' : 'Close');
     document.documentElement.lang = lang;
     meta.content = lang === 'fr' ? metaFR : metaEN;
     document.title = lang === 'fr' ? FR.title : titleEN;
@@ -577,6 +606,33 @@ footer{margin-top:96px;border-top:1px solid var(--line);background:#030818;paddi
   fetch(api).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
     if (j && j.stargazers_count > 0) { var s = document.getElementById('stars'); s.querySelector('span').textContent = j.stargazers_count; s.hidden = false; }
   }).catch(function(){});
+
+  var lb = document.getElementById('lightbox'), lbImg = document.getElementById('lb-img'), lbCap = document.getElementById('lb-cap');
+  if (lb && lbImg && lbCap) {
+    document.querySelectorAll('.shot-btn').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var img = btn.querySelector('img');
+        if (!img) return;
+        var fig = btn.closest('figure');
+        var cap = fig ? fig.querySelector('figcaption') : null;
+        var text = (cap ? cap.textContent : img.alt) || '';
+        lbImg.src = img.currentSrc || img.src;
+        lbImg.alt = img.alt || text;
+        lbCap.textContent = text;
+        lb.showModal();
+      });
+    });
+    lb.addEventListener('close', function(){ lb.returnValue = ''; lbImg.src = ''; });
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      var outside = function(e){
+        var r = lb.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      var downOut = false;
+      lb.addEventListener('pointerdown', function(e){ downOut = outside(e); });
+      lb.addEventListener('pointerup', function(e){ if (downOut && outside(e)) lb.close(); });
+    }
+  }
 })();
 </script>
 <script src="demo.js" defer></script>

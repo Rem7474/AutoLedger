@@ -18,15 +18,15 @@ const mobile = { viewport: { width: 390, height: 800 }, deviceScaleFactor: 2, ha
 const desktopShots = [
   ['dashboard-ev', '/', 'EV'],
   ['dashboard-ice', '/', 'ICE'],
-  ['fleet', '/fleet', 'EV'],
+  ['fleet', '/?scope=all', 'EV'],
   ['drives', '/drives', 'EV'],
-  ['expenses', '/expenses', 'EV'],
+  ['expenses', '/costs', 'EV'],
   ['energy', '/energy', 'EV'],
   ['energy-fuel', '/energy', 'ICE'],
   ['maintenance', '/maintenance', 'EV'],
   ['tires', '/tires', 'EV'],
   ['comparison', '/comparison', 'EV', async (page) => {
-    await page.locator('button.text-left').first().click()
+    await page.locator('main ul button').first().click()
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(1500)
   }],
