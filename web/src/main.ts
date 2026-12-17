@@ -5,6 +5,7 @@ import router from './router'
 import { i18n } from './i18n'
 import { vDialog } from './directives/dialog'
 import { vClickable } from './directives/clickable'
+import { initPwaUpdates, installPreloadErrorRecovery } from './composables/usePwaUpdate'
 import './assets/main.css'
 
 const app = createApp(App)
@@ -15,10 +16,9 @@ app.directive('dialog', vDialog)
 app.directive('clickable', vClickable)
 app.mount('#app')
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+if (import.meta.env.PROD) {
+  installPreloadErrorRecovery()
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((err) => {
-      console.warn('SW registration failed:', err)
-    })
+    void initPwaUpdates()
   })
 }
