@@ -23,7 +23,8 @@
     "testApi": "Test the API",
     "selectNamed": "Select {name}",
     "active": "Active",
-    "dataSources": "Data sources"
+    "dataSources": "Data sources",
+    "openSheet": "Open vehicle sheet"
   },
   "vehicleFormModal": {
     "teslamateapiConnectionOptional": "TeslaMateApi connection (optional)",

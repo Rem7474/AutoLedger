@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Bell, Download, Eye, Paperclip, Plus, Radio, Wrench } from '@/icons'
+import { Bell, Download, Eye, Paperclip, Plus, Wrench } from '@/icons'
 import PageHeader from '@/components/PageHeader.vue'
 import TabBar, { type TabItem } from '@/components/TabBar.vue'
 import LoadError from '@/components/LoadError.vue'
 import ListSkeleton from '@/components/ListSkeleton.vue'
+import ListSummary from '@/components/ListSummary.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import SwipeToDelete from '@/components/SwipeToDelete.vue'
 import RemindersPanel from '@/components/expenses/RemindersPanel.vue'
@@ -114,6 +115,7 @@ const serviceRecords = computed(() =>
     .filter((m) => m.category === 'MAINTENANCE' || m.category === 'REPAIR')
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
 )
+const serviceTotal = computed(() => serviceRecords.value.reduce((sum, m) => sum + Number(m.amount || 0), 0))
 
 async function loadHistory(silent = false) {
   if (!vehicle.value) return
@@ -205,16 +207,6 @@ onMounted(() => {
       {{ $t('expenses.expensesView.maintenanceSubtitle') }}
       <template #actions>
         <div v-if="activeTab === 'REMINDERS' && vehicleStore.canEdit" class="flex items-center gap-2">
-          <button
-            type="button"
-            class="btn btn-lg btn-secondary"
-            :title="$t('expenses.expensesView.setUpTheWebhookTo')"
-            @click="openWebhookModal"
-          >
-            <Radio class="w-4 h-4" />
-            <span class="hidden sm:inline">{{ $t('expenses.expensesView.homelabWebhook') }}</span>
-            <span class="sm:hidden">{{ $t('expenses.expensesView.webhook') }}</span>
-          </button>
           <button type="button" class="btn btn-lg btn-primary" @click="openAddReminderModal()">
             <Plus class="w-4 h-4" />
             {{ $t('expenses.expensesView.newReminder') }}
@@ -227,10 +219,12 @@ onMounted(() => {
             :disabled="exportingBook"
             class="btn btn-lg btn-secondary"
             :title="$t('expenses.maintenancePanel.serviceBookShort')"
+            :aria-label="$t('expenses.maintenancePanel.serviceBook')"
             @click="downloadServiceBook"
           >
-            <Download class="w-4 h-4" />
+            <Download class="w-4 h-4" aria-hidden="true" />
             <span class="hidden sm:inline">{{ $t('expenses.maintenancePanel.serviceBook') }}</span>
+            <span class="sm:hidden">PDF</span>
           </button>
           <button v-if="vehicleStore.canEdit" type="button" class="btn btn-lg btn-primary" @click="openAddMaintenance">
             <Plus class="w-4 h-4" />
@@ -277,32 +271,41 @@ onMounted(() => {
           </button>
         </template>
       </EmptyState>
-      <div v-else class="space-y-2">
-        <SwipeToDelete
-          v-for="m in serviceRecords"
-          :key="m.id"
-          :disabled="!vehicleStore.canEdit"
-          @delete="removeMaintenance(m)"
+      <div v-else class="space-y-3">
+        <ListSummary
+          :chips="[{ label: $t('expenses.costHistory.total'), value: formatAmount(serviceTotal, vehicleStore.currency) }]"
         >
-          <button
-            type="button"
-            class="card flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-800/60"
-            @click="vehicleStore.canEdit ? openEditMaintenance(m) : undefined"
+          {{ $t('expenses.maintenancePanel.count', { n: serviceRecords.length }, serviceRecords.length) }}
+        </ListSummary>
+        <div class="space-y-2">
+          <SwipeToDelete
+            v-for="m in serviceRecords"
+            :key="m.id"
+            :disabled="!vehicleStore.canEdit"
+            @delete="removeMaintenance(m)"
           >
-            <div class="min-w-0 flex-1">
-              <p class="truncate text-sm font-semibold text-white">{{ m.description }}</p>
-              <p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-400">
-                <span>{{ formatDate(m.date) }}</span>
-                <span v-if="m.odometer">· {{ formatDistance(m.odometer) }}</span>
-                <span>· {{ $t(`expenses.categories.${m.category}`) }}</span>
-                <Paperclip v-if="m.document_id" class="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-              </p>
-            </div>
-            <span class="shrink-0 text-sm font-bold tabular-nums text-white">
-              {{ formatAmount(Number(m.amount || 0), m.currency || vehicleStore.currency) }}
-            </span>
-          </button>
-        </SwipeToDelete>
+            <component
+              :is="vehicleStore.canEdit ? 'button' : 'div'"
+              :type="vehicleStore.canEdit ? 'button' : undefined"
+              class="card flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors"
+              :class="vehicleStore.canEdit ? 'hover:bg-slate-800/60' : ''"
+              @click="vehicleStore.canEdit ? openEditMaintenance(m) : undefined"
+            >
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-semibold text-white">{{ m.description }}</p>
+                <p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-400">
+                  <span>{{ formatDate(m.date) }}</span>
+                  <span v-if="m.odometer">· {{ formatDistance(m.odometer) }}</span>
+                  <span>· {{ $t(`expenses.categories.${m.category}`) }}</span>
+                  <Paperclip v-if="m.document_id" class="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                </p>
+              </div>
+              <span class="shrink-0 text-sm font-bold tabular-nums text-white">
+                {{ formatAmount(Number(m.amount || 0), m.currency || vehicleStore.currency) }}
+              </span>
+            </component>
+          </SwipeToDelete>
+        </div>
       </div>
     </div>
 

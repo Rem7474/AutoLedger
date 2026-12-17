@@ -95,6 +95,9 @@ function clearCardTestResult() {
           <Edit2 class="h-4 w-4" aria-hidden="true" />
         </button>
         <ActionMenu phone :label="$t('common.moreActions')" :heading="v.name">
+          <router-link to="/vehicle" role="menuitem" class="menu-item" @click="vehicleStore.setActiveVehicle(v.id)">
+            <Car class="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />{{ $t('vehicles.vehicleCard.openSheet') }}
+          </router-link>
           <button v-if="v.role === 'OWNER'" type="button" role="menuitem" class="menu-item" @click="emit('ownership', v)">
             <FileText class="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />{{ $t('vehicles.vehicleCard.acquisitionAndFinancing') }}
           </button>

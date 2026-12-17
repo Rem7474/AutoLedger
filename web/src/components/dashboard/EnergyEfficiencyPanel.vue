@@ -34,6 +34,8 @@ const props = defineProps<{
   showEmpty?: boolean
   // Dashboard: a closed disclosure with the headline figures; the charts, charging habits, temperature and battery stay on the energy page
   summary?: boolean
+  // Energy page renders ChargingInsights right below, so the link to place details would be redundant
+  hidePlaceLink?: boolean
 }>()
 
 const vehicleStore = useVehicleStore()
@@ -301,7 +303,7 @@ onBeforeUnmount(() => {
     </div>
 
     <EnergyChargingBreakdown :place="placeBreakdown" :speed="speedBreakdown" :currency="currency" :unknown-speed-sessions="acDc.unknownSessions" />
-    <router-link v-if="placeRows.length > 0" to="/energy?tab=HISTORY" class="tap-text -mt-2 inline-block text-xs font-semibold text-slate-100 underline">
+    <router-link v-if="placeRows.length > 0 && !hidePlaceLink" to="/energy?tab=HISTORY" class="tap-text -mt-2 inline-block text-xs font-semibold text-slate-100 underline">
       {{ $t('dashboard.energyEfficiencyPanel.placeLink') }}
     </router-link>
 

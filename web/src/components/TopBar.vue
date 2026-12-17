@@ -68,11 +68,11 @@ const syncSummary = computed(() => {
             <ChevronDown class="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
           </button>
 
-          <!-- Odometer pill -->
+          <!-- Odometer pill (shown from sm up so the mobile TopBar stays roomy for vehicle name, sync, + and account) -->
           <router-link
             v-if="showVehicleControls"
             to="/odometer"
-            class="hidden min-[360px]:flex min-h-11 sm:min-h-0 shrink-0 items-center gap-1.5 bg-slate-800/80 hover:bg-slate-700/80 px-2.5 py-1 rounded-lg text-xs text-slate-300 hover:text-white border border-slate-700/50 hover:border-slate-600 transition-colors"
+            class="hidden sm:flex shrink-0 items-center gap-1.5 bg-slate-800/80 hover:bg-slate-700/80 px-2.5 py-1 rounded-lg text-xs text-slate-300 hover:text-white border border-slate-700/50 hover:border-slate-600 transition-colors"
             :title="$t('shell.topBar.openOdometer')"
             :aria-label="`${$t('shell.topBar.openOdometer')}: ${formatDistance(vehicleStore.activeVehicle?.current_odometer || 0)}`"
           >

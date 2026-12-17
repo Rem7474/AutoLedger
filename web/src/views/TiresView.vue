@@ -404,13 +404,18 @@ function onDeleteEditedLog() {
 
     <!-- TAB 2: CATALOGUE & STOCK AU GARAGE -->
     <div v-if="ready && activeTab === 'storage'" class="space-y-4">
-      <div v-if="storageTires.length === 0" class="bg-slate-900/60 border border-slate-800 rounded-3xl p-12 text-center text-slate-400 space-y-3">
-        <Package class="w-10 h-10 mx-auto text-slate-400" />
-        <h3 class="text-base font-bold text-white">{{ $t('tires.tiresView.noTireInGarageStorage') }}</h3>
-        <p class="text-xs text-slate-400 max-w-sm mx-auto">
-          {{ $t('tires.tiresView.youCanRecordYourWinter') }}
-        </p>
-      </div>
+      <EmptyState
+        v-if="storageTires.length === 0"
+        :icon="Package"
+        :title="$t('tires.tiresView.noTireInGarageStorage')"
+      >
+        {{ $t('tires.tiresView.youCanRecordYourWinter') }}
+        <template v-if="vehicleStore.canEdit" #actions>
+          <button type="button" @click="openAddModal()" class="btn btn-primary">
+            {{ $t('tires.tiresView.addTires') }}
+          </button>
+        </template>
+      </EmptyState>
 
       <div v-else class="space-y-4">
         <!-- Garage batch actions bar -->
@@ -462,11 +467,13 @@ function onDeleteEditedLog() {
     </div>
 
     <!-- TAB 3: PNEUS MIS AU REBUT -->
-    <div v-if="ready && activeTab === 'disposed' && disposedTires.length === 0" class="bg-slate-900/60 border border-slate-800 rounded-3xl p-12 text-center text-slate-400 space-y-3">
-      <Archive class="w-10 h-10 mx-auto text-slate-400" />
-      <h3 class="text-base font-bold text-white">{{ $t('tires.tiresView.noScrappedTire') }}</h3>
-      <p class="text-xs text-slate-400 max-w-sm mx-auto">{{ $t('tires.tiresView.noScrappedTireHint') }}</p>
-    </div>
+    <EmptyState
+      v-if="ready && activeTab === 'disposed' && disposedTires.length === 0"
+      :icon="Archive"
+      :title="$t('tires.tiresView.noScrappedTire')"
+    >
+      {{ $t('tires.tiresView.noScrappedTireHint') }}
+    </EmptyState>
 
     <div v-if="ready && activeTab === 'disposed' && disposedTires.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       <TireDisposedCard

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import NumberInput from '@/components/NumberInput.vue'
+import StatusLabel from '@/components/StatusLabel.vue'
 import { intlLocale, t } from '@/i18n'
 import DistanceInput from '@/components/DistanceInput.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { Zap, CheckCircle2 } from '@/icons'
+import { Zap } from '@/icons'
 import { useConfirm } from '@/composables/useConfirm'
 import { useVehicleStore } from '@/stores/vehicle'
 import { api } from '@/services/api'
@@ -94,24 +95,23 @@ onMounted(() => {
 
 <template>
   <div class="space-y-5">
-    <div class="bg-gradient-to-br from-theme-energy/10 to-slate-950/60 border border-theme-energy/20 rounded-xl p-4 space-y-4">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div class="p-2 bg-theme-energy/10 text-theme-energy rounded-lg">
+    <div class="card p-4 space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="p-2 bg-theme-energy/10 text-theme-energy rounded-lg shrink-0">
             <Zap class="w-4 h-4" />
           </div>
-          <div>
-            <h4 class="text-xs font-bold text-theme-energy">{{ $t('manual.estimatedEnergyPanel.energyEstimate') }}</h4>
+          <div class="min-w-0">
+            <h4 class="text-xs font-bold text-white">{{ $t('manual.estimatedEnergyPanel.energyEstimate') }}</h4>
             <p class="text-xs text-slate-400">{{ $t('manual.estimatedEnergyPanel.automaticallyFillInTheEnergy') }}</p>
           </div>
         </div>
-        <span
+        <StatusLabel
           v-if="hasEnergyEstimate(vehicle)"
-          class="text-xs px-2.5 py-0.5 rounded-full bg-success-500/10 text-success-400 border border-success-500/20 font-semibold flex items-center gap-1"
-        >
-          <CheckCircle2 class="w-3 h-3" /> {{ $t('manual.estimatedEnergyPanel.active') }}
-        </span>
-        <span v-else class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">{{ $t('manual.estimatedEnergyPanel.notConfigured') }}</span>
+          tone="info"
+          :label="$t('manual.estimatedEnergyPanel.active')"
+        />
+        <StatusLabel v-else tone="neutral" :label="$t('manual.estimatedEnergyPanel.notConfigured')" />
       </div>
 
       <form class="space-y-3" @submit.prevent="save">

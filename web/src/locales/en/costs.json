@@ -20,6 +20,14 @@
     "title": "Efficiency, tariffs & charging places",
     "hint": "Real consumption, electricity rates and location breakdown"
   },
+  "maintenanceHub": {
+    "title": "Maintenance reminders & service book",
+    "hint": "Upcoming services, service history and PDF export"
+  },
+  "tcoSection": {
+    "title": "Full cost summary (TCO)",
+    "subtitle": "Since tracking started"
+  },
   "filtersLabel": "Cost theme",
   "filters": {
     "all": "All",

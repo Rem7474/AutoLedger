@@ -19,7 +19,7 @@ import ChargeModal from '@/components/expenses/ChargeModal.vue'
 import QualifyChargesModal from '@/components/expenses/QualifyChargesModal.vue'
 import DocumentPreviewModal from '@/components/expenses/DocumentPreviewModal.vue'
 import CSVImportModal from '@/components/CSVImportModal.vue'
-import { api, type ExpenseDocumentHeader } from '@/services/api'
+import { api, type ExpenseDocumentHeader, type TariffPlan } from '@/services/api'
 import { useVehicleStore } from '@/stores/vehicle'
 import { useConfirm } from '@/composables/useConfirm'
 import { useDocumentPreview } from '@/composables/useDocumentPreview'
@@ -117,6 +117,30 @@ const showPlacesModal = ref(false)
 const showQualifyModal = ref(false)
 const showCSVImportModal = ref(false)
 const fuelReloadKey = ref(0)
+
+// Vehicle tariff plan assignment (directly editable on the Settings tab)
+const tariffPlans = ref<TariffPlan[]>([])
+const savingTariffSetting = ref(false)
+async function loadTariffPlans() {
+  if (!hasCharges.value) return
+  try {
+    tariffPlans.value = (await api.getTariffPlans()).plans ?? []
+  } catch {
+    // Non-blocking: TariffPlansPanel handles its own error state
+  }
+}
+async function saveVehicleTariff(patch: { tariff_plan_id?: string | null; is_home_charger_default?: boolean }) {
+  if (!vehicle.value || !vehicleStore.canEdit || savingTariffSetting.value) return
+  savingTariffSetting.value = true
+  try {
+    await api.updateVehicle(vehicle.value.id, { ...vehicle.value, ...patch })
+    await vehicleStore.fetchVehicles()
+  } catch (err: any) {
+    void showAlert(t('common.errorWithMessage', { message: err?.message ?? '' }), t('shell.confirm.error'), 'danger')
+  } finally {
+    savingTariffSetting.value = false
+  }
+}
 
 async function ensureDocumentsLoaded() {
   if (!vehicle.value) return
@@ -228,11 +252,13 @@ watch(
   () => [vehicle.value?.id, activeTab.value, missingCostOnly.value, vehicleStore.lastSyncTimestamp],
   () => {
     if (activeTab.value === 'HISTORY' && hasCharges.value) void loadCharges()
+    if (activeTab.value === 'SETTINGS' && hasCharges.value) void loadTariffPlans()
   },
 )
 
 onMounted(() => {
   if (activeTab.value === 'HISTORY' && hasCharges.value) void loadCharges()
+  if (activeTab.value === 'SETTINGS' && hasCharges.value) void loadTariffPlans()
 })
 
 const showChargeActions = computed(() => activeTab.value === 'HISTORY' && hasCharges.value && (!isHybrid.value || historySubTab.value === 'CHARGES'))
@@ -273,6 +299,7 @@ const showFuelImport = computed(() => activeTab.value === 'HISTORY' && hasRefuel
         :grafana-url="vehicle.teslamate_grafana_url"
         :sync-key="vehicleStore.lastSyncTimestamp"
         show-empty
+        hide-place-link
       />
 
       <ChargingInsights
@@ -350,8 +377,39 @@ const showFuelImport = computed(() => activeTab.value === 'HISTORY' && hasRefuel
       />
     </div>
 
-    <!-- TAB 3: SETTINGS (Charging places, Tariff plans, Pre-tracking energy estimate) -->
+    <!-- TAB 3: SETTINGS (Vehicle tariff assignment, Charging places, Tariff plans, Pre-tracking energy estimate) -->
     <div v-if="activeTab === 'SETTINGS' && hasCharges" class="space-y-6">
+      <div v-if="vehicleStore.canEdit" class="card p-4 space-y-3">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
+          <div>
+            <label for="energy-vehicle-tariff" class="block text-xs font-semibold text-slate-300 mb-1">{{ $t('tariffs.planSelectLabel') }}</label>
+            <select
+              id="energy-vehicle-tariff"
+              :value="vehicle.tariff_plan_id ?? ''"
+              :disabled="savingTariffSetting"
+              class="field"
+              @change="saveVehicleTariff({ tariff_plan_id: ($event.target as HTMLSelectElement).value || null })"
+            >
+              <option value="">{{ $t('tariffs.noPlanManual') }}</option>
+              <option v-for="p in tariffPlans" :key="p.id" :value="p.id">
+                {{ p.name }} ({{ p.plan_type }})
+              </option>
+            </select>
+          </div>
+          <label for="energy-home-charger-default" class="flex min-h-11 items-center gap-2.5 rounded-xl bg-slate-800 px-3 py-2 cursor-pointer">
+            <input
+              id="energy-home-charger-default"
+              type="checkbox"
+              :checked="!!vehicle.is_home_charger_default"
+              :disabled="savingTariffSetting"
+              class="select-box"
+              @change="saveVehicleTariff({ is_home_charger_default: ($event.target as HTMLInputElement).checked })"
+            />
+            <span class="text-xs font-semibold text-white">{{ $t('vehicles.homeChargerDefaultLabel') }}</span>
+          </label>
+        </div>
+      </div>
+
       <div class="card flex flex-wrap items-center justify-between gap-3 p-4">
         <div class="flex min-w-0 items-center gap-3">
           <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-slate-300">
@@ -367,7 +425,9 @@ const showFuelImport = computed(() => activeTab.value === 'HISTORY' && hasRefuel
         </button>
       </div>
 
-      <TariffPlansPanel />
+      <div class="card p-4">
+        <TariffPlansPanel />
+      </div>
 
       <EstimatedEnergyPanel
         v-if="!hasRefuels"

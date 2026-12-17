@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { ChevronRight } from '@/icons'
 import { useVehicleStore } from '@/stores/vehicle'
 import { formatAmount, formatAmountOrUnknown } from '@/currency'
 import { distanceUnit, perDistance } from '@/units'
@@ -19,8 +20,11 @@ const dashboardPeriod = DEFAULT_PERIOD
 
 <template>
   <section class="card p-5" data-testid="year-overview">
-    <router-link to="/costs" class="block rounded-xl">
-      <h2 class="text-xs font-semibold text-slate-400">{{ $t('dashboard.year.title', { months: overview.months }) }}</h2>
+    <router-link to="/costs" class="group block rounded-xl">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-xs font-semibold text-slate-400">{{ $t('dashboard.year.title', { months: overview.months }) }}</h2>
+        <ChevronRight class="h-4 w-4 shrink-0 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-300" aria-hidden="true" />
+      </div>
       <dl class="mt-2 grid grid-cols-3 gap-3">
         <div>
           <dt class="text-xs text-slate-400">{{ $t('dashboard.year.total') }}</dt>
