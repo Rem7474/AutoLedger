@@ -182,4 +182,105 @@ describe('usePwaUpdate', () => {
     expect(third.defaultPrevented).toBe(true)
     expect(reload).toHaveBeenCalledTimes(2)
   })
+
+  it('handles missing serviceWorker, registration failure, and update errors gracefully', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      // No swContainer available
+      const noopCleanup = await initPwaUpdates({})
+      noopCleanup()
+      await checkForPwaUpdate()
+
+      // Registration throws
+      const failingContainer = {
+        ...makeTarget(),
+        controller: null,
+        register: vi.fn().mockRejectedValue(new Error('blocked')),
+      }
+      const failCleanup = await initPwaUpdates({ swContainer: failingContainer as any })
+      failCleanup()
+      expect(warn).toHaveBeenCalled()
+
+      // Update check throws
+      const reg = makeMockRegistration()
+      reg.update.mockRejectedValue(new Error('offline'))
+      const okContainer = makeMockSwContainer(reg, true)
+      let clock = 100_000
+      cleanups.push(await initPwaUpdates({ swContainer: okContainer as any, now: () => clock }))
+      clock += 61_000
+      await checkForPwaUpdate(() => clock)
+      expect(reg.update).toHaveBeenCalledTimes(1)
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('reloads via fallback when applyPwaUpdate has no waiting worker or controllerchange stalls', async () => {
+    vi.useFakeTimers()
+    const reloadDirect = vi.fn()
+    applyPwaUpdate(reloadDirect)
+    expect(reloadDirect).toHaveBeenCalledTimes(1)
+
+    resetPwaUpdateStateForTest()
+    const waiting = makeMockWorker('installed')
+    const reg = makeMockRegistration({ waiting })
+    const swContainer = makeMockSwContainer(reg, true)
+    const reloadFallback = vi.fn()
+    cleanups.push(await initPwaUpdates({ swContainer: swContainer as any, reload: reloadFallback }))
+
+    applyPwaUpdate(reloadFallback)
+    expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
+    expect(reloadFallback).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1500)
+    expect(reloadFallback).toHaveBeenCalledTimes(1)
+  })
+
+  it('checks for updates on online event and periodic interval, and cleans up listeners', async () => {
+    vi.useFakeTimers()
+    const reg = makeMockRegistration()
+    const swContainer = makeMockSwContainer(reg, true)
+    const doc = { ...makeTarget(), visibilityState: 'visible' as DocumentVisibilityState }
+    const win = makeTarget()
+    let clock = 100_000
+
+    const stop = await initPwaUpdates({
+      swContainer: swContainer as any,
+      doc: doc as any,
+      win: win as any,
+      now: () => clock,
+    })
+
+    clock += 61_000
+    win.emit('online')
+    expect(reg.update).toHaveBeenCalledTimes(1)
+
+    clock += 30 * 60_000
+    vi.advanceTimersByTime(30 * 60_000)
+    expect(reg.update).toHaveBeenCalledTimes(2)
+
+    stop()
+    clock += 61_000
+    win.emit('online')
+    doc.emit('visibilitychange')
+    expect(reg.update).toHaveBeenCalledTimes(2)
+  })
+
+  it('still reloads once on vite:preloadError when sessionStorage throws', () => {
+    const reload = vi.fn()
+    const win = makeTarget()
+    const brokenStorage = {
+      getItem: () => {
+        throw new Error('denied')
+      },
+      setItem: () => {
+        throw new Error('denied')
+      },
+    }
+    cleanups.push(installPreloadErrorRecovery(reload, Date.now, { win: win as any, storage: brokenStorage }))
+
+    const evt = new Event('vite:preloadError', { cancelable: true })
+    win.emit('vite:preloadError', evt)
+    expect(evt.defaultPrevented).toBe(true)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
 })
