@@ -18,8 +18,6 @@ export const costsApi = {
   createTire: (vehicleId: string, data: any) => request<any>(`/vehicles/${vehicleId}/tires`, { method: 'POST', body: JSON.stringify(data) }),
   batchCreateTires: (vehicleId: string, data: any) =>
     request<any>(`/vehicles/${vehicleId}/tires/batch`, { method: 'POST', body: JSON.stringify(data) }),
-  updateTire: (vehicleId: string, tireId: string, data: any) =>
-    request<any>(`/vehicles/${vehicleId}/tires/${tireId}`, { method: 'PUT', body: JSON.stringify(data) }),
   quickRotateTires: (vehicleId: string, data: { mode: string; odometer: number; swap_with_pack_tire_ids?: string[] }) =>
     request<any>(`/vehicles/${vehicleId}/tires/quick-rotate`, { method: 'POST', body: JSON.stringify(data) }),
   getTireHistory: (vehicleId: string, tireId: string) =>
@@ -46,11 +44,8 @@ export const costsApi = {
     request<any>(`/vehicles/${vehicleId}/tires/${tireId}/logs/${logId}`, { method: 'DELETE' }),
   addTireLog: (vehicleId: string, tireId: string, data: any) =>
     request<any>(`/vehicles/${vehicleId}/tires/${tireId}/logs`, { method: 'POST', body: JSON.stringify(data) }),
-  rotateTires: (vehicleId: string, data: any) =>
-    request<any>(`/vehicles/${vehicleId}/tire-rotations`, { method: 'POST', body: JSON.stringify(data) }),
 
   // Expenses & Charges
-  getDriveExpenses: (vehicleId: string) => request<any[]>(`/vehicles/${vehicleId}/expenses`),
   createDriveExpense: (vehicleId: string, data: any) =>
     request<any>(`/vehicles/${vehicleId}/expenses`, { method: 'POST', body: JSON.stringify(data) }, t('shell.api.toll', { amount: formatAmount(Number(data.amount), data.currency ?? '') })),
   updateDriveExpense: (vehicleId: string, expenseId: string, data: any) =>
@@ -85,8 +80,6 @@ export const costsApi = {
     const q = new URLSearchParams('months' in period ? { months: String(period.months) } : { from: period.from, to: period.to })
     return request<EnergyOverviewData>(`/vehicles/${vehicleId}/energy-overview?${q.toString()}`)
   },
-  getCostHistory: (vehicleId: string, kind: 'tolls' | 'service' | 'fixed') =>
-    request<{ kind: string; current_month: string; months: { month: string; amount: number }[] }>(`/vehicles/${vehicleId}/cost-history?kind=${kind}`),
   getCostEntries: (vehicleId: string, params: { from?: string; to?: string; categories?: string[]; limit?: number; offset?: number } = {}) => {
     const q = new URLSearchParams()
     if (params.from) q.set('from', params.from)
@@ -104,8 +97,6 @@ export const costsApi = {
   getChargingPlaces: (vehicleId: string) => request<any>(`/vehicles/${vehicleId}/charging-places`),
   createChargingPlace: (vehicleId: string, data: { name: string; category: string }) =>
     request<any>(`/vehicles/${vehicleId}/charging-places`, { method: 'POST', body: JSON.stringify(data) }),
-  updateChargingPlace: (vehicleId: string, placeId: string, data: { name: string; category: string }) =>
-    request<any>(`/vehicles/${vehicleId}/charging-places/${placeId}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteChargingPlace: (vehicleId: string, placeId: string) =>
     request<any>(`/vehicles/${vehicleId}/charging-places/${placeId}`, { method: 'DELETE' }),
   setChargingPlaceAlias: (vehicleId: string, text: string, placeId: string | null) =>
@@ -278,8 +269,6 @@ export const costsApi = {
   getPublicPresets: () => request<{ presets: PublicChargingPreset[] }>('/tariffs/public-presets'),
   createPublicPreset: (data: Partial<PublicChargingPreset>) =>
     request<PublicChargingPreset>('/tariffs/public-presets', { method: 'POST', body: JSON.stringify(data) }),
-  deletePublicPreset: (id: string) =>
-    request<{ success: boolean }>(`/tariffs/public-presets/${id}`, { method: 'DELETE' }),
   calculatePublicCharge: (data: PublicChargingCalculationRequest) =>
     request<PublicChargingBreakdown>('/tariffs/calculate-public', { method: 'POST', body: JSON.stringify(data) }),
 
