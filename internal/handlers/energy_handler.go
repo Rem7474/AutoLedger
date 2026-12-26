@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
-	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -12,6 +11,7 @@ import (
 	"github.com/teslacost/teslacost/internal/apierror"
 	"github.com/teslacost/teslacost/internal/database"
 	"github.com/teslacost/teslacost/internal/middleware"
+	"github.com/teslacost/teslacost/internal/safego"
 	"github.com/teslacost/teslacost/internal/services"
 )
 
@@ -140,50 +140,37 @@ func (h *EnergyHandler) GetOverview(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var (
-		wg               sync.WaitGroup
 		energyStats      *services.EnergyStats
-		energyErr        error
 		placeStats       *services.ChargingPlaceStats
-		placeErr         error
 		estimates        []services.EstimatedEnergyMonth
-		estimatesErr     error
 		missingCostCount int
 	)
 	now := time.Now()
 
-	wg.Add(4)
-	go func() {
-		defer wg.Done()
-		energyStats, energyErr = h.service.Compute(r.Context(), vehicleID)
-	}()
-	go func() {
-		defer wg.Done()
-		placeStats, placeErr = h.service.PlaceStats(r.Context(), vehicleID, vehicle.UserID, period, now)
-	}()
-	go func() {
-		defer wg.Done()
-		estimates, estimatesErr = h.tco.EstimatedEnergyByMonth(r.Context(), vehicleID)
-	}()
-	go func() {
-		defer wg.Done()
-		missingCostCount, _ = h.repo.CountChargesWithoutCost(r.Context(), vehicleID)
-	}()
-	wg.Wait()
-
-	if errors.Is(placeErr, services.ErrInvalidPlacePeriod) {
+	g := safego.Group{Attrs: []any{"vehicle_id", vehicleID}}
+	g.Go("energy_overview.stats", func() (err error) {
+		energyStats, err = h.service.Compute(r.Context(), vehicleID)
+		return err
+	})
+	g.Go("energy_overview.places", func() (err error) {
+		placeStats, err = h.service.PlaceStats(r.Context(), vehicleID, vehicle.UserID, period, now)
+		return err
+	})
+	g.Go("energy_overview.estimates", func() (err error) {
+		estimates, err = h.tco.EstimatedEnergyByMonth(r.Context(), vehicleID)
+		return err
+	})
+	g.Optional("energy_overview.charges_without_cost", func() (err error) {
+		missingCostCount, err = h.repo.CountChargesWithoutCost(r.Context(), vehicleID)
+		return err
+	})
+	err = g.Wait()
+	if errors.Is(err, services.ErrInvalidPlacePeriod) {
 		writeAPIError(w, http.StatusBadRequest, apierror.New("request.invalid_date_range", "from and to must be two days (YYYY-MM-DD), from not after to"))
 		return
 	}
-	if energyErr != nil {
-		writeRepoError(w, r, energyErr, "Failed to compute energy statistics")
-		return
-	}
-	if placeErr != nil {
-		writeRepoError(w, r, placeErr, "Failed to compute charging statistics")
-		return
-	}
-	if estimatesErr != nil {
-		writeRepoError(w, r, estimatesErr, "Failed to compute charging statistics")
+	if err != nil {
+		writeRepoError(w, r, err, "Failed to compute energy statistics")
 		return
 	}
 	placeStats.AddEstimatedEnergy(estimates, period, h.loc, now)

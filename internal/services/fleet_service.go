@@ -4,12 +4,12 @@ import (
 	"context"
 	"log/slog"
 	"math"
-	"sync"
 	"time"
 
 	"github.com/teslacost/teslacost/internal/database"
 	"github.com/teslacost/teslacost/internal/models"
 	"github.com/teslacost/teslacost/internal/money"
+	"github.com/teslacost/teslacost/internal/safego"
 )
 
 const (
@@ -62,15 +62,17 @@ func (s *FleetService) GetSummary(ctx context.Context, userID string) (*models.F
 	}
 	now := time.Now().In(loc)
 	tcos := make([]*TCOSummary, len(res.Vehicles))
-	forEachVehicleConcurrently(len(res.Vehicles), func(i int) {
+	// A vehicle that fails is only left without its TCO figures
+	_ = safego.ForEach("fleet.vehicle", len(res.Vehicles), fleetConcurrency, func(i int) error {
 		id := res.Vehicles[i].VehicleID
 		res.Vehicles[i].EnergyCostPer100Km = s.energyCostPer100Km(ctx, id)
 		sum, err := s.tco.ComputeVehicleTCO(ctx, id)
 		if err != nil {
 			slog.Warn("fleet comparison without TCO", "vehicle_id", id, "error", err)
-			return
+			return nil
 		}
 		tcos[i] = sum
+		return nil
 	})
 	sums := make(map[string]*TCOSummary, len(res.Vehicles))
 	for i := range res.Vehicles {
@@ -89,23 +91,6 @@ func (s *FleetService) GetSummary(ctx context.Context, userID string) (*models.F
 // fleetConcurrency bounds the vehicles computed at once, so a large fleet answers faster without taking every
 // connection of the pool.
 const fleetConcurrency = 4
-
-// forEachVehicleConcurrently runs fn for every index below n, at most fleetConcurrency at a time, and returns once all
-// are done. fn must only write to the slot of its own index.
-func forEachVehicleConcurrently(n int, fn func(i int)) {
-	var wg sync.WaitGroup
-	slots := make(chan struct{}, fleetConcurrency)
-	for i := 0; i < n; i++ {
-		slots <- struct{}{}
-		wg.Add(1)
-		go func(i int) {
-			defer wg.Done()
-			defer func() { <-slots }()
-			fn(i)
-		}(i)
-	}
-	wg.Wait()
-}
 
 // energyCostPer100Km is the cost per 100 km of the energy statistics, nil when there is no tracked distance or no
 // priced charge to derive it from.

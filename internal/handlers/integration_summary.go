@@ -4,11 +4,11 @@ import (
 	"context"
 	"math"
 	"net/http"
-	"sync"
 	"time"
 
 	"github.com/teslacost/teslacost/internal/middleware"
 	"github.com/teslacost/teslacost/internal/models"
+	"github.com/teslacost/teslacost/internal/safego"
 	"github.com/teslacost/teslacost/internal/services"
 )
 
@@ -158,23 +158,12 @@ func (h *IntegrationReadHandler) Summary(ctx context.Context, userID string, inc
 	}
 	// The vehicles are independent: a few are computed at once, each writing to its own slot
 	rows := make([]IntegrationSummaryVehicle, len(allowed))
-	errs := make([]error, len(allowed))
-	var wg sync.WaitGroup
-	slots := make(chan struct{}, summaryConcurrency)
-	for i := range allowed {
-		slots <- struct{}{}
-		wg.Add(1)
-		go func(i int) {
-			defer wg.Done()
-			defer func() { <-slots }()
-			rows[i], errs[i] = h.summaryVehicle(ctx, allowed[i], include, pending)
-		}(i)
-	}
-	wg.Wait()
-	for _, err := range errs {
-		if err != nil {
-			return nil, err
-		}
+	err = safego.ForEach("integration_summary.vehicle", len(allowed), summaryConcurrency, func(i int) (err error) {
+		rows[i], err = h.summaryVehicle(ctx, allowed[i], include, pending)
+		return err
+	})
+	if err != nil {
+		return nil, err
 	}
 	return &IntegrationSummary{Vehicles: append([]IntegrationSummaryVehicle{}, rows...)}, nil
 }

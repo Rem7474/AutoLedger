@@ -2,11 +2,11 @@ package services
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"time"
 
 	"github.com/teslacost/teslacost/internal/models"
+	"github.com/teslacost/teslacost/internal/safego"
 )
 
 // StartBackgroundWorker runs periodic incremental sync for all vehicles with TeslaMate configured.
@@ -53,6 +53,8 @@ func (s *SyncService) runBackgroundSyncCycle(ctx context.Context) {
 // so that one vehicle failing unexpectedly does not take down the whole background worker
 // (and, by extension, the server process) for every other vehicle.
 func (s *SyncService) runScheduledSyncSafe(ctx context.Context, v models.Vehicle) {
-	defer recoverPanic(fmt.Sprintf("sync.scheduled(%s)", v.ID))
-	s.runScheduledSync(ctx, v)
+	_ = safego.Protect("sync.scheduled", func() error {
+		s.runScheduledSync(ctx, v)
+		return nil
+	})
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/teslacost/teslacost/internal/models"
+	"github.com/teslacost/teslacost/internal/safego"
 )
 
 // CreateAPIToken stores a hashed API token.
@@ -104,11 +105,11 @@ func (r *Repository) ValidateAPITokenGrant(ctx context.Context, tokenHash string
 	}
 
 	// Update last_used_at asynchronously
-	go func() {
+	safego.Background("tokens.last_used", func() {
 		updateCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		_, _ = r.pool.Exec(updateCtx, `UPDATE api_tokens SET last_used_at = NOW() WHERE id = $1;`, g.TokenID)
-	}()
+	})
 
 	return g, nil
 }

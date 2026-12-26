@@ -8,15 +8,17 @@ import (
 
 	"github.com/teslacost/teslacost/internal/apierror"
 	"github.com/teslacost/teslacost/internal/models"
+	"github.com/teslacost/teslacost/internal/safego"
 )
 
-// recoverPanic logs and swallows a panic recovered from a background goroutine so that
-// an unexpected error in a single background job (e.g. a malformed TeslaMate response)
-// cannot crash the whole server process.
-func recoverPanic(tag string) {
-	if r := recover(); r != nil {
-		slog.Error("recovered panic in background goroutine", "component", tag, "panic", r)
-	}
+// syncVehicleSafe synchronizes a vehicle and reports a panic (e.g. on a malformed TeslaMate response) as a failed
+// synchronization, so its job ends and the next one can start.
+func (s *SyncService) syncVehicleSafe(ctx context.Context, v *models.Vehicle) (res *SyncResult, err error) {
+	err = safego.Protect("sync.vehicle", func() (err error) {
+		res, err = s.SyncVehicle(ctx, v)
+		return err
+	})
+	return res, err
 }
 
 // recordSyncFailure records a sync failure on the vehicle's circuit breaker and, only on the
@@ -30,14 +32,13 @@ func (s *SyncService) recordSyncFailure(v models.Vehicle, cb *CircuitBreaker, sy
 		return
 	}
 	retryAt := cb.NextRetry()
-	go func(veh models.Vehicle, cause error, retry time.Time) {
-		defer recoverPanic("sync.circuitBreakerAlert")
+	safego.Background("sync.circuit_breaker_alert", func() {
 		alertCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		if err := s.notifications.NotifySyncCircuitOpen(alertCtx, &veh, cause, retry); err != nil {
-			slog.Error("failed to alert on circuit breaker open", "component", "notification", "vehicle_id", veh.ID, "error", err)
+		if err := s.notifications.NotifySyncCircuitOpen(alertCtx, &v, syncErr, retryAt); err != nil {
+			slog.Error("failed to alert on circuit breaker open", "component", "notification", "vehicle_id", v.ID, "error", err)
 		}
-	}(v, syncErr, retryAt)
+	})
 }
 
 // Sync job statuses.
@@ -131,11 +132,10 @@ func (s *SyncService) StartSync(v models.Vehicle) (job *SyncJob, started bool) {
 	if !started {
 		return job, false
 	}
-	go func() {
-		defer recoverPanic("sync.StartSync")
+	safego.Background("sync.start", func() {
 		ctx, cancel := context.WithTimeout(context.Background(), manualSyncTimeout)
 		defer cancel()
-		res, err := s.SyncVehicle(ctx, &v)
+		res, err := s.syncVehicleSafe(ctx, &v)
 		cb := s.getCircuitBreaker(v.ID)
 		if err != nil {
 			s.recordSyncFailure(v, cb, err)
@@ -143,7 +143,7 @@ func (s *SyncService) StartSync(v models.Vehicle) (job *SyncJob, started bool) {
 			cb.RecordSuccess()
 		}
 		s.jobs.finish(v.ID, res, err)
-	}()
+	})
 	return job, true
 }
 
@@ -165,7 +165,7 @@ func (s *SyncService) runScheduledSync(ctx context.Context, v models.Vehicle) {
 		return
 	}
 	vCtx, cancel := context.WithTimeout(ctx, scheduledSyncTimeout)
-	res, err := s.SyncVehicle(vCtx, &v)
+	res, err := s.syncVehicleSafe(vCtx, &v)
 	cancel()
 
 	if err != nil {
