@@ -46,7 +46,7 @@ func TestIntegrationSummaryRefusesAnUnknownSection(t *testing.T) {
 func TestIntegrationSummaryIncludesSourcesOwnershipAndBatteryWhenAsked(t *testing.T) {
 	f := newWhoAmIFixture(t)
 	ctx := context.Background()
-	h := NewIntegrationReadHandler(f.repo, services.NewTCOService(f.repo.Pool(), "UTC")).WithEnergy(services.NewEnergyStatsService(f.repo.Pool(), "UTC"))
+	h := NewIntegrationReadHandler(f.repo, services.NewTCOService(f.repo.Pool(), "UTC")).WithEnergy(services.NewEnergyStatsService(f.repo, "UTC"))
 
 	health, capacity := 91.5, 70.0
 	if err := f.repo.UpsertBatterySnapshot(ctx, f.daily.ID, time.Now().UTC().AddDate(0, 0, -2), models.BatterySnapshot{HealthPercent: &health, CurrentCapacityKwh: &capacity}); err != nil {
@@ -86,7 +86,7 @@ func TestIntegrationSummaryTiresAreTheWorstOfTheMountedOnes(t *testing.T) {
 	f := newWhoAmIFixture(t)
 	ctx := context.Background()
 	h := NewIntegrationReadHandler(f.repo, services.NewTCOService(f.repo.Pool(), "UTC")).
-		WithEnergy(services.NewEnergyStatsService(f.repo.Pool(), "UTC")).WithTires(services.NewTireWearService(f.repo))
+		WithEnergy(services.NewEnergyStatsService(f.repo, "UTC")).WithTires(services.NewTireWearService(f.repo))
 
 	mounted := 0.0
 	add := func(pos models.TirePosition, lifespan int, driven float64) {
