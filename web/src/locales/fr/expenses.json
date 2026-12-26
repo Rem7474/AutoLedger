@@ -539,19 +539,7 @@
     "analysisHint": "Période, graphiques et lieux"
   },
   "costHistory": {
-    "title": "Historique : {label}",
-    "tolls": "péages et parkings",
-    "service": "entretien et réparations",
-    "fixed": "coûts fixes",
-    "total": "Total payé",
-    "average": "Moyenne mensuelle",
-    "smoothedAverage": "Moyenne sur 12 mois",
-    "perMonth": "/mois",
-    "months": "{count} mois | {count} mois",
-    "smoothed": "Moyenne sur 12 mois",
-    "monthly": "Payé par mois ({cur})",
-    "noFullMonth": "Cette plage ne couvre aucun mois complet. Choisissez-en une qui en couvre au moins un.",
-    "analysisHint": "Période, moyenne mensuelle et graphique"
+    "total": "Total payé"
   },
   "analysis": {
     "title": "Analyse"

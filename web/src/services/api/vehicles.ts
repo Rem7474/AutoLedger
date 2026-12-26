@@ -71,8 +71,6 @@ export const vehiclesApi = {
   getVehiclePeople: (vehicleId: string) => request<VehiclePerson[]>(`/vehicles/${vehicleId}/people`),
   createVehiclePerson: (vehicleId: string, name: string) =>
     request<VehiclePerson>(`/vehicles/${vehicleId}/people`, { method: 'POST', body: JSON.stringify({ name }) }),
-  renameVehiclePerson: (vehicleId: string, personId: string, name: string) =>
-    request<VehiclePerson>(`/vehicles/${vehicleId}/people/${personId}`, { method: 'PUT', body: JSON.stringify({ name }) }),
   linkVehiclePerson: (vehicleId: string, personId: string, userId: string) =>
     request<VehiclePerson>(`/vehicles/${vehicleId}/people/${personId}/link`, { method: 'PUT', body: JSON.stringify({ user_id: userId }) }),
   setDefaultVehiclePerson: (vehicleId: string, personId: string) =>
