@@ -945,9 +945,9 @@ test('a definition opens on touch, and Back closes it', async ({ page }) => {
   await tip.tap()
   const sheet = page.getByRole('dialog', { name: 'Cash paid' })
   await expect(sheet).toBeVisible()
-  await expect(sheet).toContainText('Costs spread over the period')
+  await expect(sheet).toContainText('Amounts actually paid')
   // Above the bottom bar, not stacked under it by the card that holds the tip
-  const definition = sheet.getByText('Costs spread over the period')
+  const definition = sheet.getByText('Amounts actually paid')
   await expect
     .poll(() =>
       definition.evaluate((el) => {
