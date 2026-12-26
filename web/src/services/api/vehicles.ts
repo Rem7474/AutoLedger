@@ -49,6 +49,8 @@ export const vehiclesApi = {
   deleteOwnership: (id: string) => request<any>(`/vehicles/${id}/ownership`, { method: 'DELETE' }),
   updateEstimatedEnergy: (id: string, data: { estimated_kwh_100km?: number | null; estimated_price_per_kwh?: number | null }) =>
     request<any>(`/vehicles/${id}/estimated-energy`, { method: 'PUT', body: JSON.stringify(data) }),
+  saveVehicleModules: (id: string, disabled: string[]) =>
+    request<{ disabled_modules: string[] }>(`/vehicles/${id}/modules`, { method: 'PUT', body: JSON.stringify({ disabled_modules: disabled }) }),
   getOdometerAt: (vehicleId: string, date: string) =>
     request<{ odometer: number; source: string }>(`/vehicles/${vehicleId}/odometer-at?date=${encodeURIComponent(date)}`),
   getOdometerEstimate: (vehicleId: string, date: string) =>

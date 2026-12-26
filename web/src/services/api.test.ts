@@ -329,6 +329,7 @@ describe('endpoint contract', () => {
     ['getOwnership', () => api.getOwnership('v1'), 'GET', '/vehicles/v1/ownership'],
     ['saveOwnership', () => api.saveOwnership('v1', { a: 1 }), 'PUT', '/vehicles/v1/ownership', { a: 1 }],
     ['deleteOwnership', () => api.deleteOwnership('v1'), 'DELETE', '/vehicles/v1/ownership'],
+    ['saveVehicleModules', () => api.saveVehicleModules('v1', ['tires']), 'PUT', '/vehicles/v1/modules', { disabled_modules: ['tires'] }],
     ['updateEstimatedEnergy', () => api.updateEstimatedEnergy('v1', { estimated_kwh_100km: 15 }), 'PUT', '/vehicles/v1/estimated-energy', { estimated_kwh_100km: 15 }],
     ['getDataQuality', () => api.getDataQuality('v1'), 'GET', '/vehicles/v1/data-quality'],
     ['getDataAlerts', () => api.getDataAlerts('v1'), 'GET', '/vehicles/v1/data-alerts'],

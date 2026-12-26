@@ -292,7 +292,7 @@
     "modules": "Optional modules",
     "modulesAllActive": "All enabled",
     "modulesDisabledCount": "{count} hidden | {count} hidden",
-    "modulesIntro": "Hide modules you do not use for this vehicle. Existing data is kept.",
+    "modulesIntro": "Hide modules you do not use for this vehicle, for everyone who has access to it. Existing data is kept.",
     "moduleHints": {
       "tires": "Tire sets, tread wear and seasonal swaps",
       "carpools": "Shared trips and passenger cost splitting",

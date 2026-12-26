@@ -61,9 +61,13 @@ type Vehicle struct {
 	TollDetection        string              `json:"toll_detection"`        // TollDetectionAuto | TollDetectionOn | TollDetectionOff
 	TollDetectionActive  bool                `json:"toll_detection_active"` // Derived by the repository, never entered
 	Capabilities         VehicleCapabilities `json:"capabilities"`          // Derived by the repository (ComputeCapabilities), never entered
+	DisabledModules      []string            `json:"disabled_modules"`      // Optional modules hidden for this vehicle (OptionalModules)
 	CreatedAt            time.Time           `json:"created_at"`
 	UpdatedAt            time.Time           `json:"updated_at"`
 }
+
+// OptionalModules are the parts of the app a vehicle can hide. A hidden module keeps its records, and they still count.
+var OptionalModules = []string{"tires", "carpools", "comparison"}
 
 // Toll detection modes of a vehicle. The detection (GPS trace matched against the French motorway dataset) and the
 // qualification of the motorway drives that follows it are shown only where it is active; manual tolls always are.

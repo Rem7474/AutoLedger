@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { vehicleSheetGroups, type VehicleSheetInput } from './vehicleSheet'
 
-const base: VehicleSheetInput = { charges: true, refuels: false, isOwner: true, hasTco: true, vehicleCount: 2 }
+const base: VehicleSheetInput = { charges: true, refuels: false, isOwner: true, canEdit: true, hasTco: true, vehicleCount: 2 }
 
 describe('vehicle sheet groups', () => {
   it('puts the comparison simulator in possession, not in follow-up or settings', () => {
@@ -29,6 +29,11 @@ describe('vehicle sheet groups', () => {
     expect(g.ownership).not.toContain('contract')
     expect(g.settings).not.toContain('edit')
     expect(g.settings).toContain('sharing')
+    expect(g.settings).toContain('modules')
+  })
+
+  it('someone who only reads the vehicle does not choose its modules', () => {
+    expect(vehicleSheetGroups({ ...base, isOwner: false, canEdit: false }).settings).not.toContain('modules')
   })
 
   it('always keeps the vehicle manager accessible even for a single vehicle', () => {

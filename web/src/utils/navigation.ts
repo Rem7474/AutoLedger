@@ -1,6 +1,6 @@
 import type { Component } from 'vue'
 import { Bell, Car, Disc, Garage, Gauge, LayoutDashboard, Navigation as NavIcon, Receipt, Scale, Zap } from '@/icons'
-import type { OptionalModule } from '@/stores/preferences'
+import type { OptionalModule } from '@/utils/vehicleModules'
 
 /**
  * A main destination of the app. The bottom bar of a phone and the sidebar of a desktop are both drawn from this list;
