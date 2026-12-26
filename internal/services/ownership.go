@@ -98,24 +98,10 @@ func ComputeOwnershipCosts(o *models.VehicleOwnership, now time.Time, kmSinceSta
 	return c
 }
 
-// depreciation of an owned vehicle: realized at sale, otherwise spread linearly over the expected holding period.
+// depreciation of an owned vehicle so far: realized at sale, otherwise spread linearly over the expected holding period.
 func depreciation(base money.Cents, from time.Time, o *models.VehicleOwnership, now time.Time) (money.Cents, bool) {
-	if o.EndDate != nil && !now.Before(*o.EndDate) && o.SalePrice != nil {
-		return base - *o.SalePrice, true
-	}
-	if o.ExpectedResaleValue == nil || o.ExpectedHoldingMonths == nil || *o.ExpectedHoldingMonths <= 0 {
-		return 0, false
-	}
-	until := now
-	if o.EndDate != nil && o.EndDate.Before(until) {
-		until = *o.EndDate
-	}
-	depreciable := base - *o.ExpectedResaleValue
-	if depreciable <= 0 {
-		return 0, true
-	}
-	ratio := clamp01(monthsBetween(from, until) / float64(*o.ExpectedHoldingMonths))
-	return money.FromFloat(depreciable.Float() * ratio), true
+	schedule, ok := newDepreciationSchedule(base, from, o, now)
+	return schedule.at(now), ok
 }
 
 func computeLease(c *OwnershipCosts, o *models.VehicleOwnership, now time.Time, kmSinceStart float64) {
