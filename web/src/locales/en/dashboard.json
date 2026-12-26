@@ -91,6 +91,8 @@
   },
   "energyEfficiencyPanel": {
     "derivedNote": "Consumption and cost per 100 km are derived from your odometer readings and charges (energy added to the battery over the distance between readings), not measured by the car. Add readings regularly to keep them accurate.",
+    "chartOf": "Chart shown",
+    "chartCost": "Cost",
     "howTheCarIsCharged": "Charging speed",
     "3MonthAverage100Km": "3-month average {cur}/100 {unit}",
     "month": "Month",
@@ -109,7 +111,6 @@
     "energyEfficiency": "Energy efficiency",
     "chargeSWithoutAKnown": "{sessions_without_cost} charge(s) without a known cost: they are not counted in the cost per 100 {unit}.",
     "thatIsKwhOnAverage": "That is {price_per_kwh}/kWh on average when charging.",
-    "noCharge": "No charge",
     "unknownDurationSessions": "+ {count} charge(s) with no known duration (manual entries), not shown above.",
     "chargeClass": {
       "AC": {
@@ -124,11 +125,6 @@
     "consumption": "Consumption",
     "threeMonthAverage": "3-month average",
     "noData": "No efficiency data yet",
-    "byPlace": "Where it is charged",
-    "placeUnknown": "{count} session(s) without a cost, not in the price",
-    "charging": "Charging",
-    "breakdownPlace": "Place",
-    "breakdownSpeed": "Speed",
     "noDataHint": "It appears once odometer readings and charges cover the same period."
   },
   "energyTemperatureSection": {

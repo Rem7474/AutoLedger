@@ -168,11 +168,6 @@ async function loadCharges(silent = false) {
   await loadChargePages(silent)
 }
 
-async function loadMoreCharges() {
-  await loadMore()
-  if (moreError.value !== null) void showAlert(t('common.errorWithMessage', { message: moreError.value }), t('shell.confirm.error'), 'danger')
-}
-
 function toggleMissingCost() {
   missingCostOnly.value = !missingCostOnly.value
   const query: Record<string, any> = { ...route.query, tab: 'HISTORY' }
@@ -311,10 +306,11 @@ const showFuelImport = computed(() => activeTab.value === 'HISTORY' && hasRefuel
           :charges-without-cost="chargesWithoutCost"
           :loading="loadingCharges"
           :loading-more-charges="loadingMoreCharges"
+          :more-error="moreError"
           :missing-cost-only="missingCostOnly"
           @toggle-missing-cost="toggleMissingCost"
           @import-csv="showCSVImportModal = true"
-          @load-more="loadMoreCharges"
+          @load-more="loadMore"
           @edit="openEditChargeModal"
           @delete="handleDeleteCharge"
           @delete-many="handleDeleteCharges"

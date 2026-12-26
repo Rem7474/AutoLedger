@@ -186,17 +186,13 @@ test('the energy figures follow the chosen period', async ({ page }) => {
   await expect(page.getByText('No charge in this period.')).toBeVisible()
 })
 
-test('the efficiency tab splits the charged energy with one toggle, one donut and a legend of figures', async ({ page }) => {
+test('the efficiency tab shows one chart, and the others once their section is opened', async ({ page }) => {
   await useVehicle(page, ev.id, '/energy')
-  const block = page.getByTestId('charging-breakdown')
-  await expect(block).toBeVisible()
-  await expect(block.locator('canvas')).toHaveCount(1)
-  const toggle = block.getByRole('radiogroup')
-  await expect(toggle.getByRole('radio', { name: 'Place' })).toHaveAttribute('aria-checked', 'true')
-  await expect(block.getByRole('listitem').first()).toContainText(/\d+ % · .*kWh/)
-  await toggle.getByRole('radio', { name: 'Speed' }).click()
-  await expect(toggle.getByRole('radio', { name: 'Speed' })).toHaveAttribute('aria-checked', 'true')
-  await expect(block.locator('canvas')).toHaveCount(1)
+  const speed = page.getByTestId('charging-breakdown')
+  await expect(speed.getByRole('listitem').first()).toContainText(/\d+ % · .*kWh/)
+  await expect(page.locator('main canvas')).toHaveCount(1)
+  await page.getByText('Month by month').click()
+  await expect(page.locator('main canvas')).toHaveCount(3)
   await expect(page.getByText('Needs the energy drawn from the grid')).toHaveCount(0)
 })
 

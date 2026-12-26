@@ -2,14 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   OUTSIDE_COLOR,
   UNCLASSIFIED_COLOR,
-  donutItems,
+  placeShares,
   estimatedSeries,
   groupColors,
   groupLabel,
   monthlyDatasets,
   monthlyPrices,
-  placeCategoryRows,
-  categoryColor,
   savingsView,
   totalsWithEstimate,
   unclassifiedShare,
@@ -60,12 +58,12 @@ describe('groupLabel', () => {
   })
 })
 
-describe('donutItems', () => {
+describe('placeShares', () => {
   it('switches between energy and cost', () => {
     const groups = [group({})]
     const colors = groupColors(groups)
-    expect(donutItems(groups, 'energy', colors, 'U')[0].amount).toBe(100)
-    expect(donutItems(groups, 'cost', colors, 'U')[0].amount).toBe(20)
+    expect(placeShares(groups, 'energy', colors, 'U')[0].amount).toBe(100)
+    expect(placeShares(groups, 'cost', colors, 'U')[0].amount).toBe(20)
   })
 })
 
@@ -113,44 +111,6 @@ describe('unclassifiedShare', () => {
   })
 })
 
-describe('placeCategoryRows', () => {
-  const group = (key: string, category: string | undefined, kwh: number, cost: number, priced: number, unknown = 0) => ({
-    key, category, sessions: 1, kwh_added: kwh, cost, priced_kwh: priced, price_per_kwh: priced ? cost / priced : null, free_sessions: 0, unknown_sessions: unknown, unknown_kwh: 0,
-  })
-  const stats = {
-    months: 12,
-    summary: { sessions: 5, kwh_added: 100, cost: 0, priced_kwh: 0, price_per_kwh: null, free_sessions: 0, unknown_sessions: 0, unknown_kwh: 0, zero_kwh_sessions: 0 },
-    groups: [
-      group('h1', 'HOME', 40, 8, 40),
-      group('h2', 'HOME', 20, 6, 20),
-      group('p1', 'PUBLIC', 30, 15, 20, 1),
-      group('', undefined, 10, 0, 0, 2),
-    ],
-    series: [],
-    home_savings: { home_price_per_kwh: null, home_priced_kwh: 0, away_sessions: 0, away_priced_kwh: 0, away_cost: 0, hypothetical_cost: 0, savings: 0, unclassified_kwh: 0 },
-  } as any
-
-  it('folds the places of a category, the busiest first', () => {
-    const rows = placeCategoryRows(stats)
-    expect(rows.map((r) => r.category)).toEqual(['HOME', 'PUBLIC', ''])
-    expect(rows[0].kwh).toBe(60)
-    expect(rows[0].sharePct).toBe(60)
-    expect(rows[0].pricePerKwh).toBeCloseTo(14 / 60, 6)
-  })
-
-  it('prices over the priced energy only and leaves unclassified charges unclassified', () => {
-    const rows = placeCategoryRows(stats)
-    expect(rows[1].pricePerKwh).toBeCloseTo(15 / 20, 6)
-    expect(rows[1].unknownSessions).toBe(1)
-    expect(rows[2].category).toBe('')
-    expect(rows[2].pricePerKwh).toBeNull()
-  })
-
-  it('is empty without energy', () => {
-    expect(placeCategoryRows({ ...stats, groups: [] })).toEqual([])
-  })
-})
-
 describe('estimated energy before tracking', () => {
   const withEstimate = (): PlaceStats => {
     const s = stats([group({})])
@@ -177,15 +137,5 @@ describe('estimated energy before tracking', () => {
     expect(estimatedSeries(s, 'energy')).toEqual([40, 0])
     expect(estimatedSeries(s, 'cost')).toEqual([10, 0])
     expect(estimatedSeries(stats([]), 'energy')).toBeNull()
-  })
-})
-
-describe('categoryColor', () => {
-  it('gives each category its own hue, with a neutral colour for the unclassified ones', () => {
-    expect(categoryColor('HOME')).toBe('#34d399')
-    expect(categoryColor('PUBLIC')).toBe('#fbbf24')
-    expect(categoryColor('OUTSIDE')).toBe(OUTSIDE_COLOR)
-    expect(categoryColor('')).toBe(UNCLASSIFIED_COLOR)
-    expect(categoryColor('UNKNOWN')).toBe(UNCLASSIFIED_COLOR)
   })
 })

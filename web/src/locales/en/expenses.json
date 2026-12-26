@@ -98,7 +98,6 @@
     "batteryOrder": "The battery must end the charge higher than it started."
   },
   "chargesPanel": {
-    "chargeSShownOutOf": "{length} charge(s) shown out of {chargesTotal}",
     "deleteThisCharge": "Delete this charge",
     "missingCost": "Missing cost",
     "kwh": "{cost}/kWh",
@@ -492,6 +491,7 @@
   },
   "chargingInsights": {
     "title": "Charging by place",
+    "monthByMonth": "Month by month",
     "places": "Places",
     "energy": "Energy",
     "price": "Average price",

@@ -23,7 +23,7 @@ describe('useVehicleCharges', () => {
     await charges.loadMore()
     expect(charges.items.value.map((c) => c.id)).toEqual(['a', 'b'])
     expect(charges.withoutCost.value).toBe(2)
-    expect(api.getCharges).toHaveBeenLastCalledWith('v1', { page: 2, missingCost: true })
+    expect(api.getCharges).toHaveBeenLastCalledWith('v1', { page: 2, limit: 20, missingCost: true })
   })
 
   it('reads nothing without a vehicle', async () => {

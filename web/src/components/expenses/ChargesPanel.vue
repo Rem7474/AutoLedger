@@ -10,6 +10,7 @@ import { Zap, ExternalLink } from '@/icons'
 import BulkSelectionBar from '@/components/BulkSelectionBar.vue'
 import SelectionHint from '@/components/SelectionHint.vue'
 import ChargeCard from '@/components/expenses/ChargeCard.vue'
+import InfiniteSentinel from '@/components/InfiniteSentinel.vue'
 import SwipeToDelete from '@/components/SwipeToDelete.vue'
 import ToQualifyFilter from '@/components/drives/ToQualifyFilter.vue'
 import { useRowSelection } from '@/composables/useRowSelection'
@@ -31,6 +32,7 @@ const props = defineProps<{
   chargesWithoutCost: number
   loading: boolean
   loadingMoreCharges: boolean
+  moreError?: string | null
   missingCostOnly: boolean
   /** The list is the charges to complete only: no filter to switch, the page links to the whole list. */
   toCompleteOnly?: boolean
@@ -140,17 +142,7 @@ const months = computed(() => {
         />
         </SwipeToDelete>
       </section>
-      <div class="flex items-center justify-between text-xs text-slate-400 px-1">
-        <span>{{ $t('expenses.chargesPanel.chargeSShownOutOf', { length: charges.length, chargesTotal }) }}</span>
-        <button
-          v-if="charges.length < chargesTotal"
-          @click="emit('load-more')"
-          :disabled="loadingMoreCharges"
-          class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-xl border border-slate-700 disabled:opacity-50"
-        >
-          {{ loadingMoreCharges ? $t('common.loading') : $t('expenses.chargesPanel.loadMore') }}
-        </button>
-      </div>
+      <InfiniteSentinel v-if="charges.length < chargesTotal" :loading="loadingMoreCharges" :error="moreError" :label="$t('expenses.chargesPanel.loadMore')" @more="emit('load-more')" />
     </div>
   </div>
 </template>
