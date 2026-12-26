@@ -202,7 +202,7 @@ func TestIntegrationPlaceStatsSeparateConfirmedFreeFromUnknown(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	s, err := NewEnergyStatsService(db.Pool, "UTC").PlaceStats(ctx, v.ID, v.UserID, PlacePeriod{Months: 12}, time.Now())
+	s, err := NewEnergyStatsService(database.NewRepository(db.Pool), "UTC").PlaceStats(ctx, v.ID, v.UserID, PlacePeriod{Months: 12}, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}

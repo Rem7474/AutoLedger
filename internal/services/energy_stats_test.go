@@ -332,10 +332,10 @@ func TestComputeTemperatureWithoutDrives(t *testing.T) {
 func TestMonthlyOdometerDistanceSpreadsReadingsOverMonths(t *testing.T) {
 	d := func(m time.Month, day int) time.Time { return time.Date(2026, m, day, 0, 0, 0, 0, time.UTC) }
 	got := monthlyOdometerDistance([]odometerPoint{
-		{d(time.March, 1), 1000},
-		{d(time.January, 1), 0},  // out of order on purpose
-		{d(time.April, 1), 1000}, // same mileage: parked
-		{d(time.May, 1), 900},    // goes backwards: ignored
+		{Date: d(time.March, 1), Odometer: 1000},
+		{Date: d(time.January, 1), Odometer: 0},  // out of order on purpose
+		{Date: d(time.April, 1), Odometer: 1000}, // same mileage: parked
+		{Date: d(time.May, 1), Odometer: 900},    // goes backwards: ignored
 	}, time.UTC)
 	// Jan 1 -> Mar 1 is 59 days for 1000 km, spread by day.
 	if v := got["2026-01"]; v < 525 || v > 526 {

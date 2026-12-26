@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/teslacost/teslacost/internal/database"
 	"github.com/teslacost/teslacost/internal/models"
 	"github.com/teslacost/teslacost/internal/money"
 )
@@ -153,7 +154,7 @@ func TestIntegrationPlaceStatsReconcileWithTheLedger(t *testing.T) {
 	add(v.ID, 8, nil, 12, &paid)                // reports no location at all
 	add(other.ID, 7, addr("Maison"), 99, &paid) // another vehicle, another account
 
-	svc := NewEnergyStatsService(db.Pool, "UTC")
+	svc := NewEnergyStatsService(database.NewRepository(db.Pool), "UTC")
 	s, err := svc.PlaceStats(ctx, v.ID, v.UserID, PlacePeriod{Months: 12}, time.Now())
 	if err != nil {
 		t.Fatal(err)

@@ -47,7 +47,7 @@ func TestEnergyHandlerGetOverviewAndFilteredCharges(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	energySvc := services.NewEnergyStatsService(repo.Pool(), "UTC")
+	energySvc := services.NewEnergyStatsService(repo, "UTC")
 	tcoSvc := services.NewTCOService(repo.Pool(), "UTC")
 	eh := NewEnergyHandler(repo, energySvc, tcoSvc, time.UTC)
 	exh := NewExpenseHandler(repo, nil)
