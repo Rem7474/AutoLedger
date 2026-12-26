@@ -3,7 +3,7 @@ package services
 import (
 	"context"
 	"errors"
-	"log/slog"
+	"fmt"
 	"time"
 
 	"github.com/teslacost/teslacost/internal/database"
@@ -66,6 +66,8 @@ type VehicleSheet struct {
 	FuelStats           *FuelSheetStats              `json:"fuel_stats,omitempty"`
 	HybridShare         *HybridShareSummary          `json:"hybrid_share,omitempty"`
 	Tires               []TireWearStats              `json:"tires,omitempty"`
+	// Unavailable names the sections that could not be read, so an empty one is not taken for "nothing recorded".
+	Unavailable []string `json:"unavailable,omitempty"`
 }
 
 // VehicleSheetService builds the aggregated summary for the Vehicle sheet screen.
@@ -154,9 +156,9 @@ func (s *VehicleSheetService) GetSheet(ctx context.Context, v *models.Vehicle, i
 	}
 
 	if s.residual != nil {
-		g.Optional("vehicle_sheet.resale_value", func() error {
-			sheet.ResaleValue = estimatedResaleValue(ctx, s.residual, v)
-			return nil
+		g.Optional("vehicle_sheet.resale_value", func() (err error) {
+			sheet.ResaleValue, err = estimatedResaleValue(ctx, s.residual, v)
+			return err
 		})
 	}
 
@@ -175,16 +177,16 @@ func (s *VehicleSheetService) GetSheet(ctx context.Context, v *models.Vehicle, i
 	}
 
 	if !canCharge && canRefuel {
-		g.Optional("vehicle_sheet.fuel", func() error {
-			sheet.FuelStats = s.computeFuelStats(ctx, v)
-			return nil
+		g.Optional("vehicle_sheet.fuel", func() (err error) {
+			sheet.FuelStats, err = s.computeFuelStats(ctx, v)
+			return err
 		})
 	}
 
 	if isHybrid {
-		g.Optional("vehicle_sheet.hybrid_share", func() error {
-			sheet.HybridShare = s.computeHybridShare(ctx, v)
-			return nil
+		g.Optional("vehicle_sheet.hybrid_share", func() (err error) {
+			sheet.HybridShare, err = s.computeHybridShare(ctx, v)
+			return err
 		})
 	}
 
@@ -195,51 +197,48 @@ func (s *VehicleSheetService) GetSheet(ctx context.Context, v *models.Vehicle, i
 		})
 	}
 
-	// Every section is optional: there is no error to report
+	// Every section is optional: there is no error to report, only the sections left out
 	_ = g.Wait()
+	sheet.Unavailable = g.LeftOut()
 	return sheet
 }
 
-func (s *VehicleSheetService) loadFuelAndOdometerRefs(ctx context.Context, vehicleID string) ([]models.FuelLog, []OdometerRef, bool) {
+func (s *VehicleSheetService) loadFuelAndOdometerRefs(ctx context.Context, vehicleID string) ([]models.FuelLog, []OdometerRef, error) {
 	logs, err := s.repo.ListFuelLogs(ctx, vehicleID)
 	if err != nil {
-		slog.Warn("vehicle sheet: fuel logs unavailable", "vehicle_id", vehicleID, "error", err)
-		return nil, nil, false
+		return nil, nil, fmt.Errorf("fuel logs unavailable: %w", err)
 	}
 	readings, err := s.repo.ListOdometerCheckpoints(ctx, vehicleID)
 	if err != nil {
-		slog.Warn("vehicle sheet: odometer checkpoints unavailable", "vehicle_id", vehicleID, "error", err)
-		return nil, nil, false
+		return nil, nil, fmt.Errorf("odometer checkpoints unavailable: %w", err)
 	}
 	ownership, err := s.repo.GetVehicleOwnership(ctx, vehicleID)
 	if err != nil && !errors.Is(err, database.ErrNotFound) {
-		slog.Warn("vehicle sheet: ownership unavailable for refs", "vehicle_id", vehicleID, "error", err)
-		return nil, nil, false
+		return nil, nil, fmt.Errorf("ownership unavailable for refs: %w", err)
 	}
-	return logs, BuildOdometerRefs(readings, ownership), true
+	return logs, BuildOdometerRefs(readings, ownership), nil
 }
 
-func (s *VehicleSheetService) computeFuelStats(ctx context.Context, v *models.Vehicle) *FuelSheetStats {
-	logs, refs, ok := s.loadFuelAndOdometerRefs(ctx, v.ID)
-	if !ok {
-		return nil
+func (s *VehicleSheetService) computeFuelStats(ctx context.Context, v *models.Vehicle) (*FuelSheetStats, error) {
+	logs, refs, err := s.loadFuelAndOdometerRefs(ctx, v.ID)
+	if err != nil {
+		return nil, err
 	}
 	stats := ComputeFuelStats(logs, refs)
 	return &FuelSheetStats{
 		ConsumptionL100:  stats.ConsumptionL100,
 		AvgPricePerLiter: stats.AvgPricePerLiter,
-	}
+	}, nil
 }
 
-func (s *VehicleSheetService) computeHybridShare(ctx context.Context, v *models.Vehicle) *HybridShareSummary {
-	fuel, refs, ok := s.loadFuelAndOdometerRefs(ctx, v.ID)
-	if !ok {
-		return nil
+func (s *VehicleSheetService) computeHybridShare(ctx context.Context, v *models.Vehicle) (*HybridShareSummary, error) {
+	fuel, refs, err := s.loadFuelAndOdometerRefs(ctx, v.ID)
+	if err != nil {
+		return nil, err
 	}
 	charges, _, err := s.repo.ListCharges(ctx, v.ID, false, hybridSheetChargeLimit, 0)
 	if err != nil {
-		slog.Warn("vehicle sheet: hybrid charges unavailable", "vehicle_id", v.ID, "error", err)
-		return nil
+		return nil, fmt.Errorf("hybrid charges unavailable: %w", err)
 	}
 	result := ComputeHybridShare(HybridShareInput{
 		Fuel:            fuel,
@@ -256,5 +255,5 @@ func (s *VehicleSheetService) computeHybridShare(ctx context.Context, v *models.
 			FuelL100km:    v.HybridFuelL100km,
 			BatteryKwh:    v.BatteryUsableKwh,
 		},
-	}
+	}, nil
 }

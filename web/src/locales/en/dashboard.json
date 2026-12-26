@@ -426,5 +426,19 @@
     "inProgress": "in progress",
     "partialNote": "The last month, hatched, is not over: it is left out of the figures.",
     "depreciationMissing": "Cost per {unit} without depreciation, not entered."
+  },
+  "unavailable": {
+    "title": "Some information could not be loaded: {sections}.",
+    "row": "Could not be loaded",
+    "sections": {
+      "reminders": "maintenance",
+      "data_alerts": "entries to check",
+      "battery_health": "battery",
+      "resale_value": "resale value",
+      "carpools": "carpools",
+      "tires": "tires",
+      "ownership": "purchase or contract",
+      "tco": "costs"
+    }
   }
 }

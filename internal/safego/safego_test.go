@@ -2,6 +2,7 @@ package safego
 
 import (
 	"errors"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -26,11 +27,15 @@ func TestGroupReportsOnlyTheFailuresOfRequiredParts(t *testing.T) {
 	g.Go("a", func() error { return first })
 	g.Go("b", func() error { return second })
 	g.Go("c", func() error { panic("boom") })
-	g.Optional("d", func() error { return errors.New("left out") })
-	g.Optional("e", func() error { panic("left out") })
+	g.Optional("part.e", func() error { panic("left out") })
+	g.Optional("part.d", func() error { return errors.New("left out") })
+	g.Optional("part.f", func() error { return nil })
 	err := g.Wait()
 	if !errors.Is(err, first) || !errors.Is(err, second) || !errors.Is(err, ErrPanic) || done.Load() != 1 {
 		t.Fatalf("unexpected result: %v", err)
+	}
+	if left := g.LeftOut(); !slices.Equal(left, []string{"d", "e"}) {
+		t.Fatalf("the optional parts that failed, a panic included, must be named: %v", left)
 	}
 
 	var optional Group

@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/teslacost/teslacost/internal/database"
@@ -111,6 +112,9 @@ func TestDashboardServiceHandlesNilICEAndOptionalErrors(t *testing.T) {
 	}
 	if out.BatteryHealthPct != nil || out.ResaleValue != nil || out.CarpoolSummary != nil || len(out.Tires) != 0 {
 		t.Fatalf("expected empty optional fields, got %+v", out)
+	}
+	if want := []string{"carpools", "data_alerts", "reminders", "resale_value", "tires"}; !slices.Equal(out.Unavailable, want) {
+		t.Fatalf("unavailable sections: got %v, want %v", out.Unavailable, want)
 	}
 
 	// TCO error must propagate

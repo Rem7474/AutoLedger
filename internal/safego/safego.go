@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"log/slog"
 	"runtime/debug"
+	"sort"
+	"strings"
 	"sync"
 )
 
@@ -42,6 +44,7 @@ type Group struct {
 	wg   sync.WaitGroup
 	mu   sync.Mutex
 	errs []error
+	left []string
 }
 
 // Go runs a part the answer cannot do without: its error, or its panic, is returned by Wait.
@@ -57,15 +60,28 @@ func (g *Group) Go(tag string, fn func() error) {
 	}()
 }
 
-// Optional runs a part the answer can be sent without: a failure is logged and leaves it out.
+// Optional runs a part the answer can be sent without: a failure is logged and leaves it out, and LeftOut names it.
 func (g *Group) Optional(tag string, fn func() error) {
 	g.wg.Add(1)
 	go func() {
 		defer g.wg.Done()
-		if err := Protect(tag, fn); err != nil && !errors.Is(err, ErrPanic) {
+		err := Protect(tag, fn)
+		if err == nil {
+			return
+		}
+		if !errors.Is(err, ErrPanic) {
 			slog.Warn("optional section unavailable", append([]any{"component", tag, "error", err}, g.Attrs...)...)
 		}
+		g.mu.Lock()
+		g.left = append(g.left, tag[strings.LastIndex(tag, ".")+1:])
+		g.mu.Unlock()
 	}()
+}
+
+// LeftOut names the optional parts that failed, sorted, by what follows the last dot of their tag. Call it after Wait.
+func (g *Group) LeftOut() []string {
+	sort.Strings(g.left)
+	return g.left
 }
 
 // Wait returns once every part is done, with the errors of the required ones joined.
