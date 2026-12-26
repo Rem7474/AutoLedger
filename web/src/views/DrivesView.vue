@@ -13,6 +13,7 @@ import { CAPABILITY_FALLBACK } from '@/utils/capabilityRoutes'
 import { drivesTabQuery, parseDrivesTab, type DrivesTab } from '@/utils/drivesTab'
 import { useVehicleStore } from '@/stores/vehicle'
 import { usePreferencesStore } from '@/stores/preferences'
+import { isModuleEnabled } from '@/utils/vehicleModules'
 import { useConfirm } from '@/composables/useConfirm'
 import { useDriveSelection } from '@/composables/useDriveSelection'
 import { useCarpoolEditor } from '@/composables/useCarpoolEditor'
@@ -406,7 +407,7 @@ const viewTabs = computed<TabItem[]>(() => [
   { key: 'DRIVES', label: t('drives.drivesView.drives'), icon: List },
   { key: 'TRIPS', label: t('drives.drivesView.trips'), icon: Layers },
   // Carpooling applies to any vehicle that has drives, unless disabled in optional modules
-  ...(vehicleStore.capabilities.drives && prefs.isModuleEnabled(vehicleId.value, 'carpools')
+  ...(vehicleStore.capabilities.drives && isModuleEnabled(vehicleStore.activeVehicle, 'carpools')
     ? [{ key: 'CARPOOLS', label: t('drives.drivesView.carpools'), icon: Users }]
     : []),
 ])

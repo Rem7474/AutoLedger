@@ -1,3 +1,4 @@
+import type { Vehicle } from '@/services/api'
 import { describe, expect, it } from 'vitest'
 import { formatAmount } from '@/currency'
 import {
@@ -30,6 +31,9 @@ import {
 } from './vehicles'
 
 const form = (over: Record<string, any> = {}) => ({ ...emptyOwnership(), ...over })
+
+// An answer that holds only these fields: the forms fill in the others
+const vehicle = (fields: Partial<Vehicle>) => fields as Vehicle
 
 describe('nextTeslaMateCarId', () => {
   it('returns 1 when no vehicles exist or list is empty', () => {
@@ -69,14 +73,14 @@ describe('vehicle form', () => {
 
   it('carries the toll detection mode, falling back to automatic', () => {
     expect(emptyVehicleForm().toll_detection).toBe('auto')
-    expect(vehicleFormFrom({ name: 'M3', toll_detection: 'off' }).toll_detection).toBe('off')
-    expect(vehicleFormFrom({ name: 'M3', toll_detection: 'on' }).toll_detection).toBe('on')
-    expect(vehicleFormFrom({ name: 'M3' }).toll_detection).toBe('auto')
-    expect(vehicleFormFrom({ name: 'M3', toll_detection: 'sometimes' }).toll_detection).toBe('auto')
+    expect(vehicleFormFrom(vehicle({ name: 'M3', toll_detection: 'off' })).toll_detection).toBe('off')
+    expect(vehicleFormFrom(vehicle({ name: 'M3', toll_detection: 'on' })).toll_detection).toBe('on')
+    expect(vehicleFormFrom(vehicle({ name: 'M3' })).toll_detection).toBe('auto')
+    expect(vehicleFormFrom(vehicle({ name: 'M3', toll_detection: 'sometimes' as 'auto' })).toll_detection).toBe('auto')
   })
 
   it('fills an existing vehicle, rounding the odometer and never restoring secrets', () => {
-    const f = vehicleFormFrom({ name: 'M3', current_odometer: 1234.6, teslamate_api_url: 'http://x', teslamate_auth_type: 'BASIC', teslamate_basic_user: 'me', estimated_kwh_100km: 15 })
+    const f = vehicleFormFrom(vehicle({ name: 'M3', current_odometer: 1234.6, teslamate_api_url: 'http://x', teslamate_auth_type: 'BASIC', teslamate_basic_user: 'me', estimated_kwh_100km: 15 }))
     expect(f.current_odometer).toBe(1235)
     expect(f.teslamate_api_key).toBe('')
     expect(f.teslamate_basic_pass).toBe('')
@@ -85,7 +89,7 @@ describe('vehicle form', () => {
   })
 
   it('falls back to defaults for a bare vehicle', () => {
-    const f = vehicleFormFrom({ name: 'Clio' })
+    const f = vehicleFormFrom(vehicle({ name: 'Clio' }))
     expect(f.powertrain).toBe('EV')
     expect(f.current_odometer).toBe(0)
     expect(f.teslamate_car_id).toBe(1)
@@ -111,11 +115,11 @@ describe('helpers', () => {
 describe('contract form', () => {
   it('starts a new contract at the vehicle odometer', () => {
     expect(ownershipFormFrom(null, { current_odometer: 1500.4 }).start_odometer).toBe(1500)
-    expect(ownershipFormFrom(null, {}).start_odometer).toBeNull()
+    expect(ownershipFormFrom(null, null).start_odometer).toBeNull()
   })
 
   it('fills the saved contract with date inputs and defaults for missing fields', () => {
-    const f = ownershipFormFrom({ acquisition_type: 'LOAN', start_date: '2024-03-01T00:00:00Z', purchase_price: 45000, option_exercised_date: null }, {})
+    const f = ownershipFormFrom({ acquisition_type: 'LOAN', start_date: '2024-03-01T00:00:00Z', purchase_price: 45000, option_exercised_date: null }, null)
     expect(f.start_date).toBe('2024-03-01')
     expect(f.option_exercised_date).toBe('')
     expect(f.purchase_price).toBe(45000)
@@ -269,19 +273,19 @@ describe('hasEnergyEstimate', () => {
 })
 
 describe('TeslaMate connection', () => {
-  const connected = {
+  const connected = vehicle({
     id: 'v1', name: 'M3', powertrain: 'EV', version: 4, currency: 'EUR', tariff_plan_id: 'p1', estimated_kwh_100km: 15,
     teslamate_api_url: 'http://tm:8080', teslamate_url: 'http://tm:4000', teslamate_car_id: 2, teslamate_auth_type: 'BASIC', teslamate_basic_user: 'me',
-  }
+  })
 
   it('reads the connection of a vehicle, proposing the next free car id when it has none', () => {
     const c = connectionFormFrom(connected)
     expect(c).toMatchObject({ teslamate_api_url: 'http://tm:8080', teslamate_car_id: 2, teslamate_basic_user: 'me', teslamate_api_key: '' })
     expect(Object.keys(c)).not.toContain('name')
 
-    const blank = connectionFormFrom({ id: 'v2', name: 'Y', powertrain: 'EV' }, [connected, { id: 'v2', teslamate_car_id: 9 }])
+    const blank = connectionFormFrom(vehicle({ id: 'v2', name: 'Y', powertrain: 'EV' }), [connected, { id: 'v2', teslamate_car_id: 9 }])
     expect(blank.teslamate_car_id).toBe(3)
-    expect(connectionFormFrom({ id: 'v2', name: 'Y' }).teslamate_car_id).toBe(1)
+    expect(connectionFormFrom(vehicle({ id: 'v2', name: 'Y' })).teslamate_car_id).toBe(1)
   })
 
   it('lists the other connected vehicles', () => {
@@ -295,7 +299,7 @@ describe('TeslaMate connection', () => {
     expect(copiedConnection(connected)).toEqual({
       teslamate_api_url: 'http://tm:8080', teslamate_grafana_url: '', teslamate_url: 'http://tm:4000', teslamate_auth_type: 'BASIC', teslamate_basic_user: 'me',
     })
-    expect(copiedConnection({}).teslamate_auth_type).toBe('NONE')
+    expect(copiedConnection(vehicle({})).teslamate_auth_type).toBe('NONE')
   })
 
   it('saves a connection with the rest of the vehicle untouched and its version', () => {

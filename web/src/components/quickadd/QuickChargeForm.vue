@@ -2,7 +2,7 @@
 import { t } from '@/i18n'
 import { onMounted, reactive, ref, watch } from 'vue'
 import { ChevronDown } from '@/icons'
-import { api } from '@/services/api'
+import { api, type Vehicle } from '@/services/api'
 import ChargeAmountFields from '@/components/charges/ChargeAmountFields.vue'
 import QuickFormShell from './QuickFormShell.vue'
 import QuickPhotoField from './QuickPhotoField.vue'
@@ -22,7 +22,7 @@ import {
   toLocalDateTimeInput,
 } from '@/utils/quickAdd'
 
-const props = defineProps<{ vehicle: any }>()
+const props = defineProps<{ vehicle: Vehicle }>()
 const currency: string = props.vehicle.currency
 const emit = defineEmits<{ saved: [result: { queued: boolean; message: string }] }>()
 

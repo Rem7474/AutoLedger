@@ -18,7 +18,7 @@ import KpiCard from '@/components/KpiCard.vue'
 import FigureSecondary from '@/components/FigureSecondary.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { useVehicleStore } from '@/stores/vehicle'
-import { api } from '@/services/api'
+import { api, type Vehicle } from '@/services/api'
 import { useStaleWrite } from '@/composables/useStaleWrite'
 import { distanceUnit, formatDistance, formatDistanceValue } from '@/units'
 import { useSubmit } from '@/composables/useSubmit'
@@ -32,7 +32,7 @@ import MonthSection from '@/components/MonthSection.vue'
 import InfiniteSentinel from '@/components/InfiniteSentinel.vue'
 
 const props = defineProps<{
-  vehicle: any
+  vehicle: Vehicle
   canEdit: boolean
 }>()
 

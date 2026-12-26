@@ -15,7 +15,7 @@ import OwnershipWizardModal from '@/components/vehicles/OwnershipWizardModal.vue
 import VehicleMembersModal from '@/components/vehicles/VehicleMembersModal.vue'
 import VehicleDataSourcesModal from '@/components/vehicles/VehicleDataSourcesModal.vue'
 import { useVehicleStore } from '@/stores/vehicle'
-import { OPTIONAL_MODULES, usePreferencesStore } from '@/stores/preferences'
+import { OPTIONAL_MODULES, disabledModulesOf, isModuleEnabled, type OptionalModule } from '@/utils/vehicleModules'
 import { api } from '@/services/api'
 import { t } from '@/i18n'
 import { formatDistance } from '@/units'
@@ -24,14 +24,15 @@ import { formatPercent } from '@/utils/numbers'
 import { summarizeFittedTires, wearAndRemaining } from '@/utils/tires'
 import { nextDueReminder } from '@/utils/dashboard'
 import { vehicleSheetGroups, type VehicleSheetEntry } from '@/utils/vehicleSheet'
+import { useConfirm } from '@/composables/useConfirm'
 import { useRefreshHandler } from '@/composables/usePullToRefresh'
 
 // The sheet of the active vehicle: its odometer on top, then what is recorded about it, one line each. Each line opens
 // the screen that already exists at its own address, and the system Back comes back here.
 const vehicleStore = useVehicleStore()
-const prefs = usePreferencesStore()
+const { showAlert } = useConfirm()
 const vehicle = computed(() => vehicleStore.activeVehicle)
-const disabledModules = computed(() => prefs.disabledModulesFor(vehicle.value?.id))
+const disabledModules = computed(() => disabledModulesOf(vehicle.value))
 const modulesHint = computed(() => {
   const count = disabledModules.value.length
   return count > 0 ? t('vehicles.vehicleView.modulesDisabledCount', { count }, count) : t('vehicles.vehicleView.modulesAllActive')
@@ -63,7 +64,7 @@ const hasMountedTires = computed(() => Object.values(mountedTires.value).some(Bo
 async function load() {
   const v = vehicle.value
   if (!v) return
-  const sheet = await api.getVehicleSheet(v.id, { includeTires: prefs.isModuleEnabled(v.id, 'tires') }).catch((err: Error) => err)
+  const sheet = await api.getVehicleSheet(v.id, { includeTires: isModuleEnabled(v, 'tires') }).catch((err: Error) => err)
   if (v.id !== vehicle.value?.id) return
   loadError.value = sheet instanceof Error ? sheet.message : null
   if (sheet instanceof Error) return
@@ -76,7 +77,7 @@ async function load() {
   sheetTires.value = sheet.tires ?? []
 }
 onMounted(load)
-watch([() => vehicle.value?.id, resaleRefresh, () => prefs.isModuleEnabled(vehicle.value?.id, 'tires')], load)
+watch([() => vehicle.value?.id, resaleRefresh, () => isModuleEnabled(vehicle.value, 'tires')], load)
 useRefreshHandler(async () => {
   await vehicleStore.fetchVehicles()
   await load()
@@ -108,6 +109,7 @@ const shown = computed(() => {
     charges: vehicleStore.capabilities.charges,
     refuels: vehicleStore.capabilities.refuels,
     isOwner: isOwner.value,
+    canEdit: vehicleStore.canEdit,
     hasTco: !!tco.value,
     vehicleCount: vehicleStore.vehicles.length,
     disabledModules: disabledModules.value,
@@ -115,6 +117,16 @@ const shown = computed(() => {
   return new Set<VehicleSheetEntry>([...g.follow, ...g.ownership, ...g.settings])
 })
 const shows = (entry: VehicleSheetEntry) => shown.value.has(entry)
+
+async function toggleModule(mod: OptionalModule, box: HTMLInputElement) {
+  const enabled = box.checked
+  try {
+    await vehicleStore.setModuleEnabled(vehicle.value!.id, mod, enabled)
+  } catch (err) {
+    box.checked = !enabled
+    void showAlert(t('common.errorWithMessage', { message: (err as Error).message }), t('shell.confirm.error'), 'danger')
+  }
+}
 
 const showEdit = ref(false)
 const showOwnership = ref(false)
@@ -188,8 +200,8 @@ async function onSaved() {
                   type="checkbox"
                   role="switch"
                   class="h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-slate-700 transition-colors checked:bg-rose-500 relative before:absolute before:left-0.5 before:top-0.5 before:h-4 before:w-4 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4"
-                  :checked="prefs.isModuleEnabled(vehicle.id, mod)"
-                  @change="prefs.setModuleEnabled(vehicle.id, mod, ($event.target as HTMLInputElement).checked)"
+                  :checked="isModuleEnabled(vehicle, mod)"
+                  @change="toggleModule(mod, $event.target as HTMLInputElement)"
                 />
               </label>
             </div>

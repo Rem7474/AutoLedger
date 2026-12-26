@@ -23,7 +23,7 @@ func newApplication(cfg *config.Config, trustedProxies []netip.Prefix, pool *pgx
 		sync:         syncService,
 		tireWear:     services.NewTireWearService(repo),
 		tco:          tcoService,
-		energyStats:  services.NewEnergyStatsService(pool, cfg.ReportingTimezone),
+		energyStats:  services.NewEnergyStatsService(repo, cfg.ReportingTimezone),
 		comparison:   services.NewComparisonService(tcoService),
 		carpool:      services.NewCarpoolService(pool, repo),
 		notification: notificationService,

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { usePreferencesStore } from '@/stores/preferences'
+import { disabledModulesOf } from '@/utils/vehicleModules'
 import { useQuickAddStore } from '@/stores/quickAdd'
 import { useVehicleStore } from '@/stores/vehicle'
 import { LogOut, Zap, Plus } from '@/icons'
@@ -15,7 +15,6 @@ const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const vehicleStore = useVehicleStore()
-const prefs = usePreferencesStore()
 const quickAdd = useQuickAddStore()
 
 // One list of five destinations feeds the sidebar of a desktop and the bottom bar of a phone (see `navDestinations`).
@@ -25,7 +24,7 @@ const vehicleShortcuts = computed(() =>
     drives: vehicleStore.capabilities.drives,
     charges: vehicleStore.capabilities.charges,
     refuels: vehicleStore.capabilities.refuels,
-    disabledModules: prefs.disabledModulesFor(vehicleStore.activeVehicle?.id),
+    disabledModules: disabledModulesOf(vehicleStore.activeVehicle),
   }),
 )
 const currentRouteName = computed(() => route.name)

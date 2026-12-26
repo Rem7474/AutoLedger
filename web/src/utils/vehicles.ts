@@ -1,6 +1,7 @@
 import { t } from '@/i18n'
 import { todayIso } from '@/utils/dates'
 import { formatAmount } from '@/currency'
+import type { Vehicle, VehicleInput } from '@/services/api'
 
 export const acquisitionLabel = (type: string): string => t(`vehicles.acquisition.${type}`)
 
@@ -93,7 +94,7 @@ export function emptyVehicleForm(existingVehicles?: { teslamate_car_id?: number 
     teslamate_api_url: '',
     teslamate_grafana_url: '',
     teslamate_url: '',
-    teslamate_auth_type: 'NONE',
+    teslamate_auth_type: 'NONE' as Vehicle['teslamate_auth_type'],
     teslamate_api_key: '',
     teslamate_basic_user: '',
     teslamate_basic_pass: '',
@@ -109,7 +110,7 @@ export function emptyVehicleForm(existingVehicles?: { teslamate_car_id?: number 
 export type VehicleForm = ReturnType<typeof emptyVehicleForm>
 
 /** Form values of an existing vehicle; secrets are never sent back by the API so they start empty. */
-export function vehicleFormFrom(v: any): VehicleForm {
+export function vehicleFormFrom(v: Vehicle): VehicleForm {
   return {
     name: v.name,
     powertrain: v.powertrain || 'EV',
@@ -153,7 +154,7 @@ export type ConnectionForm = Pick<VehicleForm, (typeof CONNECTION_KEYS)[number]>
  * Connection form of a vehicle. One that is not connected yet proposes the next free car id, since vehicles of the same
  * TeslaMate instance have each their own.
  */
-export function connectionFormFrom(v: any, vehicles?: { id?: string; teslamate_car_id?: number | null }[] | null): ConnectionForm {
+export function connectionFormFrom(v: Vehicle, vehicles?: { id?: string; teslamate_car_id?: number | null }[] | null): ConnectionForm {
   const form = vehicleFormFrom(v)
   const connection = Object.fromEntries(CONNECTION_KEYS.map((k) => [k, form[k]])) as ConnectionForm
   if (!v.teslamate_api_url) connection.teslamate_car_id = nextTeslaMateCarId((vehicles ?? []).filter((o) => o.id !== v.id))
@@ -166,7 +167,7 @@ export function connectedVehiclesExcept<T extends { id?: string; teslamate_api_u
 }
 
 /** The settings of another vehicle's connection; secrets are never sent by the API, so they have to be typed again. */
-export function copiedConnection(source: any): Partial<ConnectionForm> {
+export function copiedConnection(source: Vehicle): Partial<ConnectionForm> {
   return {
     teslamate_api_url: source.teslamate_api_url || '',
     teslamate_grafana_url: source.teslamate_grafana_url || '',
@@ -181,8 +182,8 @@ export function copiedConnection(source: any): Partial<ConnectionForm> {
  * without a teslamateapi URL is tracked by hand and sends none, and a powertrain that cannot plug in sends no electric
  * settings at all.
  */
-export function vehicleSavePayload(form: VehicleForm): Record<string, any> {
-  const payload: Record<string, any> = { ...form }
+export function vehicleSavePayload(form: VehicleForm): VehicleInput {
+  const payload: VehicleInput = { ...form }
   if (!canLinkTeslaMate(payload.powertrain)) {
     payload.tariff_plan_id = null
     payload.is_home_charger_default = false
@@ -204,13 +205,13 @@ export function vehicleSavePayload(form: VehicleForm): Record<string, any> {
 }
 
 /** Saves a vehicle with this connection and everything else as it is; `null` disconnects it. */
-export function connectionPayload(v: any, connection: ConnectionForm | null): Record<string, any> {
+export function connectionPayload(v: Vehicle, connection: ConnectionForm | null): VehicleInput {
   const form = { ...vehicleFormFrom(v), ...(connection ?? { teslamate_api_url: '' }) }
   return { ...vehicleSavePayload(form), expected_version: v.version }
 }
 
 /** Saves the tariff settings of a vehicle and everything else as it is. */
-export function tariffSettingsPayload(v: any, patch: Partial<Pick<VehicleForm, 'tariff_plan_id' | 'is_home_charger_default'>>): Record<string, any> {
+export function tariffSettingsPayload(v: Vehicle, patch: Partial<Pick<VehicleForm, 'tariff_plan_id' | 'is_home_charger_default'>>): VehicleInput {
   return { ...vehicleSavePayload({ ...vehicleFormFrom(v), ...patch }), expected_version: v.version }
 }
 
@@ -229,7 +230,7 @@ export function toDateInput(v?: string | null) {
 }
 
 /** Form for the contract of a vehicle: its saved contract, or a new one starting at the vehicle's odometer. */
-export function ownershipFormFrom(o: any | null | undefined, vehicle: any): OwnershipForm {
+export function ownershipFormFrom(o: any | null | undefined, vehicle: Pick<Vehicle, 'current_odometer'> | null): OwnershipForm {
   return o
     ? {
         ...emptyOwnership(),
@@ -238,7 +239,7 @@ export function ownershipFormFrom(o: any | null | undefined, vehicle: any): Owne
         option_exercised_date: toDateInput(o.option_exercised_date),
         end_date: toDateInput(o.end_date),
       }
-    : { ...emptyOwnership(), start_odometer: vehicle.current_odometer ? Math.round(vehicle.current_odometer) : null }
+    : { ...emptyOwnership(), start_odometer: vehicle?.current_odometer ? Math.round(vehicle.current_odometer) : null }
 }
 
 /** The payload of a contract: empty numeric fields become null. */

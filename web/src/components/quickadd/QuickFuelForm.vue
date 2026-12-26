@@ -4,7 +4,7 @@ import DistanceInput from '@/components/DistanceInput.vue'
 import { t } from '@/i18n'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ChevronDown } from '@/icons'
-import { api } from '@/services/api'
+import { api, type Vehicle } from '@/services/api'
 import QuickFormShell from './QuickFormShell.vue'
 import QuickOdometerField from './QuickOdometerField.vue'
 import QuickDateLine from './QuickDateLine.vue'
@@ -14,7 +14,7 @@ import { formatDistance, volumeUnitLabel } from '@/units'
 import { isHybridCapabilities } from '@/utils/hybridForms'
 import { capabilitiesOf } from '@/utils/capabilities'
 
-const props = defineProps<{ vehicle: any }>()
+const props = defineProps<{ vehicle: Vehicle }>()
 const currency: string = props.vehicle.currency
 const emit = defineEmits<{ saved: [result: { queued: boolean; message: string }] }>()
 

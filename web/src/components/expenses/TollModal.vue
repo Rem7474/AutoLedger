@@ -5,7 +5,7 @@ import NumberInput from '@/components/NumberInput.vue'
 import { t } from '@/i18n'
 import { formatDistance } from '@/units'
 import { computed, ref, watch } from 'vue'
-import { api, type ExpenseDocumentHeader } from '@/services/api'
+import { api, type ExpenseDocumentHeader, type DriveExpense } from '@/services/api'
 import { useStaleWrite } from '@/composables/useStaleWrite'
 import { useConfirm } from '@/composables/useConfirm'
 import { useDocumentAttach } from '@/composables/useDocumentAttach'
@@ -19,7 +19,7 @@ import { formatDayTime } from '@/utils/dates'
 import { useSubmit } from '@/composables/useSubmit'
 
 // Adds a toll / parking expense, or edits it when `editing` is set. Its form is seeded when the modal opens.
-const props = defineProps<{ vehicleId: string; editing: any | null; documents: ExpenseDocumentHeader[] }>()
+const props = defineProps<{ vehicleId: string; editing: DriveExpense | null; documents: ExpenseDocumentHeader[] }>()
 const emit = defineEmits<{
   saved: []
   'document-added': [doc: ExpenseDocumentHeader]

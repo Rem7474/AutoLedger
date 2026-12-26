@@ -31,7 +31,7 @@ func TestDashboardHandlerGetDashboard(t *testing.T) {
 	}
 
 	tcoSvc := services.NewTCOService(repo.Pool(), "UTC")
-	energySvc := services.NewEnergyStatsService(repo.Pool(), "UTC")
+	energySvc := services.NewEnergyStatsService(repo, "UTC")
 	residualSvc := services.NewResidualService(repo, energySvc)
 	tireSvc := services.NewTireWearService(repo)
 	dashSvc := services.NewDashboardService(repo, tcoSvc, residualSvc, tireSvc)

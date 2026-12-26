@@ -54,7 +54,7 @@ async function loadPending() {
   if (!vehicle.value || !vehicleStore.capabilities.charges || !vehicleStore.canEdit || !offlineStore.isOnline) return
   try {
     const res = await api.getCharges(vehicle.value.id, { missingCost: true, limit: PENDING_LIMIT })
-    pending.value = (res.charges || []).filter((c: any) => !c.is_manual)
+    pending.value = (res.charges || []).filter((c) => !c.is_manual)
     pendingTotal.value = res.charges_without_cost || 0
   } catch {
     // Offline or transient error: keep what is known, the sheet stays usable without this list

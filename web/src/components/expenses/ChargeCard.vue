@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Charge } from '@/services/api'
 import { computed } from 'vue'
 import { useVehicleStore } from '@/stores/vehicle'
 import { MapPin, Coins, Paperclip, Zap, Check } from '@/icons'
@@ -19,11 +20,11 @@ import { chargeCostToReview, teslamateCostEditUrl } from '@/utils/teslamateCharg
 // selection bar; where the data comes from is said in the detail, not on the row. On a phone the card follows the drive card: a glyph that becomes the check once the charge is
 // selected, the place and the amount on the first line, the details under them, and the two taps across the full width.
 // A long press selects the charge and starts the selection (`selecting`), where a tap toggles it instead of opening it.
-const props = defineProps<{ c: any; selected: boolean; selecting?: boolean }>()
+const props = defineProps<{ c: Charge; selected: boolean; selecting?: boolean }>()
 const emit = defineEmits<{
-  open: [charge: any]
-  toggle: [charge: any]
-  'review-cost': [charge: any, reviewed: boolean]
+  open: [charge: Charge]
+  toggle: [charge: Charge]
+  'review-cost': [charge: Charge, reviewed: boolean]
   'view-document': [docId: string | null | undefined, filename?: string | null, download?: boolean]
 }>()
 const vehicleStore = useVehicleStore()
@@ -74,7 +75,7 @@ const costInTeslaMate = computed(() => (toComplete.value ? teslamateCostEditUrl(
       </label>
       <div class="min-w-0 flex-1">
         <div class="flex items-start justify-between gap-3">
-          <p class="min-w-0 truncate text-sm font-semibold text-white" :title="c.address">{{ c.address || $t('expenses.chargesPanel.unknownPlace') }}</p>
+          <p class="min-w-0 truncate text-sm font-semibold text-white" :title="c.address ?? undefined">{{ c.address || $t('expenses.chargesPanel.unknownPlace') }}</p>
           <div class="shrink-0 text-right">
             <StatusLabel v-if="review" tone="attention" size="md">{{ $t(reviewLabel) }}</StatusLabel>
             <template v-else-if="c.cost !== null">
@@ -138,7 +139,7 @@ const costInTeslaMate = computed(() => (toComplete.value ? teslamateCostEditUrl(
       </div>
       <div class="text-sm text-slate-300 flex items-center gap-1.5 min-w-0">
         <MapPin class="w-3.5 h-3.5 text-rose-400 shrink-0" />
-        <span class="truncate font-medium" :title="c.address">{{ c.address || $t('expenses.chargesPanel.unknownPlace') }}</span>
+        <span class="truncate font-medium" :title="c.address ?? undefined">{{ c.address || $t('expenses.chargesPanel.unknownPlace') }}</span>
       </div>
       </div>
     </div>

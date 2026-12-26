@@ -14,6 +14,7 @@ import {
   driveCsvRows,
   filterTrips,
   formatMonthLabel,
+  monthInSentence,
   formatTripDates,
   monthRange,
   needsTollQualification,
@@ -102,6 +103,8 @@ describe('month helpers', () => {
   it('capitalizes the month label', () => {
     expect(formatMonthLabel('2026-05')).toBe('Mai 2026')
     expect(formatMonthLabel('')).toBe('')
+    expect(monthInSentence('2026-05')).toBe('mai 2026')
+    expect(monthInSentence('')).toBe('')
   })
 })
 

@@ -151,7 +151,7 @@ Before adding a new screen or navigation entry, apply the first matching rule:
 2. Actionable alert/signal → a row in Home's Upcoming or Check list.
 3. Analysis of an existing collection → the Analysis tab of its destination.
 4. Dated activity stream → a segment under Drives, gated by vehicle capabilities.
-5. Vehicle-specific follow-up → an optional module row on the Vehicle sheet (`disabled_modules` per vehicle).
+5. Vehicle-specific follow-up → an optional module row on the Vehicle sheet (`vehicles.disabled_modules`).
 6. Household/cross-vehicle tool → Garage or the Household scope (`/?scope=all`).
 7. None of the above → API/MCP/Home Assistant only, or out of scope.
 

@@ -21,6 +21,7 @@ func (h *apiHandlers) registerVehicleRoutes(r chi.Router) {
 	r.Put("/{id}/ownership", h.vehicle.SaveOwnership)
 	r.Delete("/{id}/ownership", h.vehicle.DeleteOwnership)
 	r.Put("/{id}/estimated-energy", h.vehicle.UpdateEstimatedEnergy)
+	r.Put("/{id}/modules", h.vehicle.UpdateModules)
 	r.Get("/{id}/odometer-at", h.vehicle.GetOdometerAtDate)
 	r.Get("/{id}/odometer-estimate", h.vehicle.GetOdometerEstimate)
 	r.Get("/{id}/data-sources", h.vehicle.GetDataSources)

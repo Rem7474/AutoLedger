@@ -6,6 +6,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -436,6 +437,43 @@ func (h *VehicleHandler) Update(w http.ResponseWriter, r *http.Request) {
 	_ = h.repo.FillVehicleCapabilities(r.Context(), existing)
 
 	writeJSON(w, http.StatusOK, existing)
+}
+
+// UpdateModules replaces the list of optional modules hidden for the vehicle.
+func (h *VehicleHandler) UpdateModules(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		DisabledModules []string `json:"disabled_modules"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeAPIError(w, http.StatusBadRequest, apierror.New("request.invalid_body", "Invalid request body"))
+		return
+	}
+	modules := []string{}
+	for _, m := range req.DisabledModules {
+		if !slices.Contains(models.OptionalModules, m) {
+			writeAPIError(w, http.StatusBadRequest, apierror.New("request.invalid_body", "Invalid request body"))
+			return
+		}
+		if !slices.Contains(modules, m) {
+			modules = append(modules, m)
+		}
+	}
+
+	userID, vehicleID := middleware.GetUserID(r.Context()), chi.URLParam(r, "id")
+	v, err := h.repo.GetVehicleByID(r.Context(), vehicleID, userID)
+	if err != nil {
+		writeAPIError(w, http.StatusNotFound, apierror.New("vehicle.not_found", "Vehicle not found"))
+		return
+	}
+	if !v.Role.CanEdit() {
+		writeAPIError(w, http.StatusForbidden, apierror.New("access.insufficient_rights", "Insufficient rights to change this setting"))
+		return
+	}
+	if err := h.repo.SetVehicleDisabledModules(r.Context(), v.ID, modules); err != nil {
+		writeRepoError(w, r, err, "Failed to update the modules of the vehicle")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"disabled_modules": modules})
 }
 
 type SaveEstimatedEnergyRequest struct {

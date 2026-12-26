@@ -3,7 +3,7 @@ import NumberInput from '@/components/NumberInput.vue'
 import { t } from '@/i18n'
 import DistanceInput from '@/components/DistanceInput.vue'
 import { computed, ref, watch } from 'vue'
-import { api, type ExpenseDocumentHeader } from '@/services/api'
+import { api, type ExpenseDocumentHeader, type Charge } from '@/services/api'
 import { useStaleWrite } from '@/composables/useStaleWrite'
 import { useConfirm } from '@/composables/useConfirm'
 import { useDocumentAttach } from '@/composables/useDocumentAttach'
@@ -24,11 +24,11 @@ import { isHybridCapabilities, odometerRequired, readBatteryLevels } from '@/uti
 import { chargeCostToReview, teslamateChargeUrl, teslamateCostEditUrl } from '@/utils/teslamateCharges'
 
 // Records a charge, or edits `editing`: the facts reported by TeslaMate are read-only, the cost and the notes are AutoLedger's.
-const props = defineProps<{ vehicleId: string; editing: any | null; documents: ExpenseDocumentHeader[]; currentOdometer: number }>()
+const props = defineProps<{ vehicleId: string; editing: Charge | null; documents: ExpenseDocumentHeader[]; currentOdometer: number }>()
 const emit = defineEmits<{
   saved: []
   // The charge goes with an Undo, handled by the page; the detail closes first
-  delete: [charge: any]
+  delete: [charge: Charge]
   'document-added': [doc: ExpenseDocumentHeader]
   'view-document': [docId: string | null | undefined, filename?: string | null, download?: boolean]
 }>()
@@ -185,6 +185,7 @@ const handleSaveCharge = () => runOnce(handleSaveChargeAction)
 const canConfirmFree = computed(() => !!editingCharge.value && editingCharge.value.cost !== null && chargeCostToReview(editingCharge.value))
 const canReopenCost = computed(() => !!editingCharge.value?.cost_reviewed_at && editingCharge.value.cost_source !== 'MANUAL')
 async function reviewCost(reviewed: boolean) {
+  if (!editingCharge.value) return
   try {
     await api.setChargeCostReview(props.vehicleId, editingCharge.value.id, reviewed)
     open.value = false

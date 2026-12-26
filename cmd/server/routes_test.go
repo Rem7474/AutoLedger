@@ -432,6 +432,7 @@ var updateRoutesExempt = map[string]string{
 	"PATCH /api/vehicles/{vehicleId}/drives/{driveId}/toll-review":   "flags one field of a drive; advances its version so an open editor is refused",
 	"PATCH /api/vehicles/{vehicleId}/charges/{chargeId}/cost-review": "flags one field of a charge; advances its version so an open editor is refused",
 	"PUT /api/vehicles/{id}/estimated-energy":                        "sets two fields of a vehicle; advances its version so an open editor is refused",
+	"PUT /api/vehicles/{id}/modules":                                 "display setting the vehicle form does not carry; the last choice wins",
 	"PUT /api/vehicles/{vehicleId}/drives/driver":                    "sets one field on several drives; advances their version",
 	"PUT /api/vehicles/{vehicleId}/drives/{driveId}/driver":          "sets one field of a drive; advances its version",
 	"PUT /api/auth/distance-unit":                                    "personal setting, a single editor",

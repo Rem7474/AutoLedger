@@ -6,7 +6,7 @@ import { Car, ChevronRight } from '@/icons'
 import { useRefreshHandler } from '@/composables/usePullToRefresh'
 import { ref, onMounted, watch, computed } from 'vue'
 import { useVehicleStore } from '@/stores/vehicle'
-import { usePreferencesStore } from '@/stores/preferences'
+import { isModuleEnabled } from '@/utils/vehicleModules'
 import { api, type MaintenanceReminder } from '@/services/api'
 
 import TodayHero from '@/components/dashboard/TodayHero.vue'
@@ -27,10 +27,9 @@ import { t } from '@/i18n'
 
 // The page of the present: loaded in a single BFF request (`GET /vehicles/:id/dashboard`).
 const vehicleStore = useVehicleStore()
-const prefs = usePreferencesStore()
 const vehicleId = computed(() => vehicleStore.activeVehicle?.id ?? '')
-const tiresEnabled = computed(() => prefs.isModuleEnabled(vehicleId.value, 'tires'))
-const carpoolsEnabled = computed(() => prefs.isModuleEnabled(vehicleId.value, 'carpools'))
+const tiresEnabled = computed(() => isModuleEnabled(vehicleStore.activeVehicle, 'tires'))
+const carpoolsEnabled = computed(() => isModuleEnabled(vehicleStore.activeVehicle, 'carpools'))
 
 const tco = ref<any | null>(null)
 const selectedMonth = ref<any | null>(null)

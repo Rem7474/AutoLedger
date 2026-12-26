@@ -46,7 +46,7 @@ type FleetService struct {
 }
 
 func NewFleetService(repo *database.Repository, tco *TCOService) *FleetService {
-	return &FleetService{repo: repo, tco: tco, energy: NewEnergyStatsService(tco.pool, tco.timezone), timezone: tco.timezone}
+	return &FleetService{repo: repo, tco: tco, energy: NewEnergyStatsService(repo, tco.timezone), timezone: tco.timezone}
 }
 
 // GetSummary returns consolidated KPIs, monthly breakdown and driver shares for all vehicles of a household, with

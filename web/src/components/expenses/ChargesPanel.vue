@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Charge } from '@/services/api'
 import ListSkeleton from '@/components/ListSkeleton.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import EmptySourceHints from '@/components/EmptySourceHints.vue'
@@ -26,7 +27,7 @@ import { distanceUnit, formatPerDistanceValue, perDistance } from '@/units'
 import { hasEnergyEstimate } from '@/utils/vehicles'
 
 const props = defineProps<{
-  charges: any[]
+  charges: Charge[]
   chargesTotal: number
   chargesWithoutCost: number
   loading: boolean
@@ -39,10 +40,10 @@ const emit = defineEmits<{
   'toggle-missing-cost': []
   'import-csv': []
   'load-more': []
-  edit: [charge: any]
-  'review-cost': [charge: any, reviewed: boolean]
-  delete: [charge: any]
-  'delete-many': [charges: any[]]
+  edit: [charge: Charge]
+  'review-cost': [charge: Charge, reviewed: boolean]
+  delete: [charge: Charge]
+  'delete-many': [charges: Charge[]]
   'view-document': [docId: string | null | undefined, filename?: string | null, download?: boolean]
 }>()
 const router = useRouter()
@@ -89,8 +90,8 @@ const months = computed(() => {
         <Zap class="w-4 h-4 shrink-0 text-info-400" />
         <span>
           {{ $t('expenses.chargesPanel.energyEstimateActive') }}
-          <strong>{{ $t('expenses.chargesPanel.kwh100km', { unit: distanceUnit(), estimated_kwh_100km: formatPerDistanceValue(Number(vehicleStore.activeVehicle.estimated_kwh_100km)) }) }}</strong> {{ $t('expenses.chargesPanel.at') }}
-          <strong>{{ $t('expenses.chargesPanel.kwh3', { estimated_price_per_kwh: formatAmount(Number(vehicleStore.activeVehicle.estimated_price_per_kwh), vehicleStore.currency, 4) }) }}</strong>
+          <strong>{{ $t('expenses.chargesPanel.kwh100km', { unit: distanceUnit(), estimated_kwh_100km: formatPerDistanceValue(Number(vehicleStore.activeVehicle?.estimated_kwh_100km)) }) }}</strong> {{ $t('expenses.chargesPanel.at') }}
+          <strong>{{ $t('expenses.chargesPanel.kwh3', { estimated_price_per_kwh: formatAmount(Number(vehicleStore.activeVehicle?.estimated_price_per_kwh), vehicleStore.currency, 4) }) }}</strong>
           {{ $t('expenses.chargesPanel.automaticallyIncludedInTheTco') }}
         </span>
       </div>

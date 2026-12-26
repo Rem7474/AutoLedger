@@ -1,6 +1,10 @@
 package services
 
-import "sort"
+import (
+	"sort"
+
+	"github.com/teslacost/teslacost/internal/database"
+)
 
 const (
 	tempBinWidthC = 5
@@ -36,12 +40,7 @@ type TemperatureEffect struct {
 }
 
 // tempBinRaw is the drives of a temperature bin, aggregated by the database.
-type tempBinRaw struct {
-	MinC       int
-	Drives     int
-	DistanceKm float64
-	Kwh        float64
-}
+type tempBinRaw = database.EnergyTemperatureBin
 
 // computeTemperature derives the displayed bins and the winter effect from the aggregated drives.
 func computeTemperature(raw []tempBinRaw, pricePerKwh *float64) ([]TemperatureBin, TemperatureEffect) {

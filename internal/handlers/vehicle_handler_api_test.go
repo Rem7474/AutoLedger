@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -70,6 +71,7 @@ func newVehicleAPI(t *testing.T, tag string) *vehicleAPI {
 	r.Post("/{id}/sync", h.Sync)
 	r.Get("/{id}/sync", h.GetSyncStatus)
 	r.Put("/{id}/estimated-energy", h.UpdateEstimatedEnergy)
+	r.Put("/{id}/modules", h.UpdateModules)
 	r.Get("/{id}/odometer-at", h.GetOdometerAtDate)
 	r.Get("/{id}/odometer-estimate", h.GetOdometerEstimate)
 	r.Get("/{id}/data-sources", h.GetDataSources)
@@ -211,6 +213,35 @@ func TestVehicleEstimatedEnergy(t *testing.T) {
 	out := decodeObj(t, a.do(a.editor, http.StatusOK, "PUT", path, `{"estimated_kwh_100km":16.5,"estimated_price_per_kwh":0.25}`))
 	if out["estimated_kwh_100km"].(float64) != 16.5 {
 		t.Fatalf("unexpected vehicle: %v", out)
+	}
+}
+
+func TestVehicleModules(t *testing.T) {
+	a := newVehicleAPI(t, "mod")
+	path := "/" + a.vid + "/modules"
+	a.do(a.ownerID, http.StatusBadRequest, "PUT", path, `{`)
+	a.do(a.ownerID, http.StatusBadRequest, "PUT", path, `{"disabled_modules":["maintenance"]}`)
+	a.do(a.other, http.StatusNotFound, "PUT", path, `{"disabled_modules":["tires"]}`)
+	a.do(a.viewer, http.StatusForbidden, "PUT", path, `{"disabled_modules":["tires"]}`)
+
+	before := decodeObj(t, a.do(a.ownerID, http.StatusOK, "GET", "/"+a.vid, ""))
+	if list, ok := before["disabled_modules"].([]any); !ok || len(list) != 0 {
+		t.Fatalf("every module is shown by default: %v", before["disabled_modules"])
+	}
+	a.do(a.editor, http.StatusOK, "PUT", path, `{"disabled_modules":["tires","comparison","tires"]}`)
+
+	// Another member reads the same choice, and a form opened before it still saves without undoing it
+	if got := fmt.Sprint(decodeObj(t, a.do(a.viewer, http.StatusOK, "GET", "/"+a.vid, ""))["disabled_modules"]); got != "[tires comparison]" {
+		t.Fatalf("disabled modules = %s", got)
+	}
+	saved := decodeObj(t, a.do(a.ownerID, http.StatusOK, "PUT", "/"+a.vid, fmt.Sprintf(`{"name":"Model 3","expected_version":%v}`, before["version"])))
+	if got := fmt.Sprint(saved["disabled_modules"]); got != "[tires comparison]" {
+		t.Fatalf("the vehicle form changed the modules: %s", got)
+	}
+
+	a.do(a.ownerID, http.StatusOK, "PUT", path, `{"disabled_modules":[]}`)
+	if got := decodeObj(t, a.do(a.ownerID, http.StatusOK, "GET", "/"+a.vid, ""))["disabled_modules"].([]any); len(got) != 0 {
+		t.Fatalf("disabled modules = %v", got)
 	}
 }
 

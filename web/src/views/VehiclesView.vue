@@ -8,7 +8,7 @@ import { useRefreshHandler } from '@/composables/usePullToRefresh'
 import { useRoute, useRouter } from 'vue-router'
 import { useVehicleStore } from '@/stores/vehicle'
 import { useConfirm } from '@/composables/useConfirm'
-import { api } from '@/services/api'
+import { api, type Vehicle } from '@/services/api'
 import VehicleCard from '@/components/vehicles/VehicleCard.vue'
 import VehicleFormModal from '@/components/vehicles/VehicleFormModal.vue'
 import OwnershipWizardModal from '@/components/vehicles/OwnershipWizardModal.vue'
@@ -24,18 +24,18 @@ const router = useRouter()
 
 // Add / edit vehicle
 const showModal = ref(false)
-const editingVehicle = ref<any | null>(null)
+const editingVehicle = ref<Vehicle | null>(null)
 
 // Ownership contracts (purchase, loan, LOA, LLD) by vehicle id
 const ownerships = ref<Record<string, any | null>>({})
 const showOwnershipModal = ref(false)
-const ownershipVehicle = ref<any | null>(null)
+const ownershipVehicle = ref<Vehicle | null>(null)
 
 // Shared vehicle members
 const showMembersModal = ref(false)
-const membersVehicle = ref<any | null>(null)
+const membersVehicle = ref<Vehicle | null>(null)
 const showDataSourcesModal = ref(false)
-const dataSourcesVehicle = ref<any | null>(null)
+const dataSourcesVehicle = ref<Vehicle | null>(null)
 
 async function loadOwnerships() {
   const entries = await Promise.all(
@@ -78,7 +78,7 @@ function openCreateModal() {
   showModal.value = true
 }
 
-function openEditModal(v: any) {
+function openEditModal(v: Vehicle) {
   editingVehicle.value = v
   showModal.value = true
 }
@@ -87,7 +87,8 @@ async function onVehicleSaved() {
   await vehicleStore.fetchVehicles()
   await loadOwnerships()
   // The open Data sources modal keeps working on the saved vehicle, with its new version
-  if (dataSourcesVehicle.value) dataSourcesVehicle.value = vehicleStore.vehicles.find((v) => v.id === dataSourcesVehicle.value.id) ?? null
+  const open = dataSourcesVehicle.value
+  if (open) dataSourcesVehicle.value = vehicleStore.vehicles.find((v) => v.id === open.id) ?? null
 }
 
 async function handleDelete(id: string) {
@@ -106,7 +107,7 @@ async function handleDelete(id: string) {
   }
 }
 
-function openOwnershipModal(v: any) {
+function openOwnershipModal(v: Vehicle) {
   ownershipVehicle.value = v
   showOwnershipModal.value = true
 }
@@ -124,12 +125,12 @@ function onOwnershipDeleted() {
   vehicleStore.lastSyncTimestamp = Date.now()
 }
 
-function openDataSourcesModal(v: any) {
+function openDataSourcesModal(v: Vehicle) {
   dataSourcesVehicle.value = v
   showDataSourcesModal.value = true
 }
 
-function openMembersModal(v: any) {
+function openMembersModal(v: Vehicle) {
   membersVehicle.value = v
   showMembersModal.value = true
 }

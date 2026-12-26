@@ -1,13 +1,14 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { api } from '@/services/api'
+import { api, type Vehicle } from '@/services/api'
 import { t } from '@/i18n'
 import { apiErrorMessage } from '@/services/apiError'
 import { capabilitiesOf } from '@/utils/capabilities'
+import { BROWSER_MODULES_KEY, browserModules, disabledModulesOf, modulesToRecord, withModule, type OptionalModule } from '@/utils/vehicleModules'
 import { checkSyncProgress, POLL_INTERVAL_MS, STALE_AFTER_HIDDEN_MS, type SyncSeen } from '@/utils/syncWatch'
 
 export const useVehicleStore = defineStore('vehicle', () => {
-  const vehicles = ref<any[]>([])
+  const vehicles = ref<Vehicle[]>([])
   const activeVehicleId = ref<string | null>(localStorage.getItem('teslacost_active_vehicle'))
   const isInitialized = ref(false)
   const isLoading = ref(false)
@@ -59,12 +60,37 @@ export const useVehicleStore = defineStore('vehicle', () => {
         setActiveVehicle(list[0].id)
       }
       lastSyncTimestamp.value = Date.now()
+      await recordBrowserModules()
     } catch (err) {
       console.error('Failed to fetch vehicles', err)
       loadError.value = (err as Error)?.message ?? ''
     } finally {
       isLoading.value = false
       isInitialized.value = true
+    }
+  }
+
+  async function saveModules(id: string, modules: OptionalModule[]) {
+    const saved = await api.saveVehicleModules(id, modules)
+    vehicles.value = vehicles.value.map((v) => (v.id === id ? { ...v, disabled_modules: saved.disabled_modules } : v))
+  }
+
+  /** Shows or hides an optional module of a vehicle, for everyone who opens it. */
+  async function setModuleEnabled(id: string, mod: OptionalModule, enabled: boolean) {
+    const vehicle = vehicles.value.find((v) => v.id === id)
+    if (vehicle) await saveModules(id, withModule(disabledModulesOf(vehicle), mod, enabled))
+  }
+
+  // The modules hidden in this browser only, by a version that kept them there, are recorded with their vehicle once
+  async function recordBrowserModules() {
+    const raw = localStorage.getItem(BROWSER_MODULES_KEY)
+    if (!raw) return
+    try {
+      for (const { id, modules } of modulesToRecord(browserModules(raw), vehicles.value)) await saveModules(id, modules)
+      localStorage.removeItem(BROWSER_MODULES_KEY)
+    } catch (err) {
+      // Kept for the next load
+      console.error('Failed to record the modules of this browser', err)
     }
   }
 
@@ -208,6 +234,7 @@ export const useVehicleStore = defineStore('vehicle', () => {
     fetchVehicles,
     ensureVehicles,
     setActiveVehicle,
+    setModuleEnabled,
     syncActiveVehicle,
     resumeRunningSync,
     startAutoRefresh,
