@@ -292,7 +292,7 @@
     "modules": "Modules optionnels",
     "modulesAllActive": "Tous actifs",
     "modulesDisabledCount": "{count} masqué | {count} masqués",
-    "modulesIntro": "Masquez les modules que vous n'utilisez pas pour ce véhicule. Les données existantes sont conservées.",
+    "modulesIntro": "Masquez les modules que vous n'utilisez pas pour ce véhicule, pour toutes les personnes qui y ont accès. Les données existantes sont conservées.",
     "moduleHints": {
       "tires": "Trains de pneus, usure et permutations saisonnières",
       "carpools": "Trajets partagés et répartition des coûts passagers",

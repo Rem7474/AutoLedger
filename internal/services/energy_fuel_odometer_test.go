@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/teslacost/teslacost/internal/database"
 	"github.com/teslacost/teslacost/internal/models"
 	"github.com/teslacost/teslacost/internal/money"
 )
@@ -32,7 +33,7 @@ func TestIntegrationEnergyStatisticsUseFuelOdometers(t *testing.T) {
 	if err := repo.CreateManualCharge(ctx, charge); err != nil {
 		t.Fatal(err)
 	}
-	got, err := NewEnergyStatsService(db.Pool, "UTC").Compute(ctx, v.ID)
+	got, err := NewEnergyStatsService(database.NewRepository(db.Pool), "UTC").Compute(ctx, v.ID)
 	if err != nil {
 		t.Fatal(err)
 	}

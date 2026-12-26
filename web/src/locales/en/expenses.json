@@ -319,7 +319,6 @@
     "setUpWebhook": "Set up a webhook",
     "dueSoon": "Due soon",
     "tires": "Tires",
-    "maintenance": "Maintenance",
     "kmOver": "{km} {unit} overdue",
     "kmLeft": "{km} {unit} left",
     "daysOver": "{days} d overdue",
@@ -540,19 +539,7 @@
     "analysisHint": "Period, charts and places"
   },
   "costHistory": {
-    "title": "{label} history",
-    "tolls": "Tolls and parking",
-    "service": "Maintenance and repairs",
-    "fixed": "Fixed costs",
-    "total": "Total paid",
-    "average": "Monthly average",
-    "smoothedAverage": "12-month average",
-    "perMonth": "/month",
-    "months": "{count} month | {count} months",
-    "smoothed": "12-month average",
-    "monthly": "Paid per month ({cur})",
-    "noFullMonth": "This range covers no full month. Pick a range that spans at least one.",
-    "analysisHint": "Period, monthly average and chart"
+    "total": "Total paid"
   },
   "analysis": {
     "title": "Analysis"

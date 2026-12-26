@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/teslacost/teslacost/internal/database"
 	"github.com/teslacost/teslacost/internal/models"
 	"github.com/teslacost/teslacost/internal/money"
 	"github.com/teslacost/teslacost/migrations"
@@ -17,7 +18,7 @@ func TestIntegrationEnergyStats(t *testing.T) {
 	db, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "energy@example.com")
-	svc := NewEnergyStatsService(db.Pool, "Europe/Paris")
+	svc := NewEnergyStatsService(database.NewRepository(db.Pool), "Europe/Paris")
 
 	kwh := func(v float64) *float64 { return &v }
 	drive := func(tmID int, start time.Time, km float64, energy *float64) *models.Drive {
@@ -131,7 +132,7 @@ func TestIntegrationBatteryTemperatureAndBackfill(t *testing.T) {
 	db, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "battery@example.com")
-	svc := NewEnergyStatsService(db.Pool, "Europe/Paris")
+	svc := NewEnergyStatsService(database.NewRepository(db.Pool), "Europe/Paris")
 
 	// Drives with their temperature: two cold groups, one mild group.
 	temp := func(c float64) *float64 { return &c }

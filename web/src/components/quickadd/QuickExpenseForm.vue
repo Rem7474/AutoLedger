@@ -4,7 +4,7 @@ import { t } from '@/i18n'
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ChevronDown, Wrench } from '@/icons'
-import { api } from '@/services/api'
+import { api, type Vehicle } from '@/services/api'
 import { useQuickAddStore } from '@/stores/quickAdd'
 import QuickFormShell from './QuickFormShell.vue'
 import QuickPhotoField from './QuickPhotoField.vue'
@@ -12,7 +12,7 @@ import QuickDateLine from './QuickDateLine.vue'
 import { currencySymbol, formatAmount } from '@/currency'
 import { buildExpensePayload, isQueued, toLocalDateTimeInput, type ExpenseType } from '@/utils/quickAdd'
 
-const props = defineProps<{ vehicle: any }>()
+const props = defineProps<{ vehicle: Vehicle }>()
 const currency: string = props.vehicle.currency
 const emit = defineEmits<{ saved: [result: { queued: boolean; message: string }] }>()
 

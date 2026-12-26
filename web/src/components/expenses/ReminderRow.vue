@@ -47,8 +47,9 @@ const tile = computed(() => reminderDueTile(r.value))
         <span class="min-w-0 flex-1 space-y-1">
           <span class="flex items-center gap-2 flex-wrap">
             <span class="text-sm font-bold text-white">{{ r.title }}</span>
-            <span class="btn btn-secondary">
-              {{ r.category === 'TIRES' ? $t('expenses.remindersPanel.tires') : $t('expenses.remindersPanel.maintenance') }}
+            <!-- Maintenance is what this list is about: only the other category is named -->
+            <span v-if="r.category === 'TIRES'" class="rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs font-semibold text-slate-300">
+              {{ $t('expenses.remindersPanel.tires') }}
             </span>
             <span
               v-if="r.webhook_enabled"

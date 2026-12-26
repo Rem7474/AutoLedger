@@ -6,19 +6,19 @@ import { formatAmount } from '@/currency'
 import { useVehicleStore } from '@/stores/vehicle'
 import ActionMenu from '@/components/ActionMenu.vue'
 import CardOpenButton from '@/components/CardOpenButton.vue'
-import { api } from '@/services/api'
+import { api, type Vehicle } from '@/services/api'
 import { Car, Plus, Trash2, Edit2, CheckCircle2, AlertCircle, X, Gauge, Link2, FileText, Zap, Users, Pencil, Database, Check } from '@/icons'
 import { capabilitiesOf } from '@/utils/capabilities'
 import { hasEnergyEstimate, ownershipSummary, roleLabel } from '@/utils/vehicles'
 
 // One vehicle of the list, with its contract summary and a TeslaMate connection test of its own
-const props = defineProps<{ v: any; ownership: any | null }>()
+const props = defineProps<{ v: Vehicle; ownership: any | null }>()
 const emit = defineEmits<{
-  edit: [vehicle: any]
+  edit: [vehicle: Vehicle]
   delete: [vehicleId: string]
-  members: [vehicle: any]
-  ownership: [vehicle: any]
-  dataSources: [vehicle: any]
+  members: [vehicle: Vehicle]
+  ownership: [vehicle: Vehicle]
+  dataSources: [vehicle: Vehicle]
 }>()
 const vehicleStore = useVehicleStore()
 
@@ -163,7 +163,7 @@ function clearCardTestResult() {
         <dt class="text-slate-400">{{ $t('vehicles.vehicleCard.estimatedEnergy') }}</dt>
         <dd v-if="hasEnergyEstimate(v)" class="mt-0.5 flex items-center gap-1 text-xs font-semibold text-slate-200">
           <Zap class="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-          {{ $t('vehicles.vehicleCard.kwh100kmKwh', { unit: distanceUnit(), estimated_kwh_100km: formatPerDistanceValue(Number(v.estimated_kwh_100km)), price: `${formatAmount(v.estimated_price_per_kwh, v.currency, 3)}/kWh` }) }}
+          {{ $t('vehicles.vehicleCard.kwh100kmKwh', { unit: distanceUnit(), estimated_kwh_100km: formatPerDistanceValue(Number(v.estimated_kwh_100km)), price: `${formatAmount(Number(v.estimated_price_per_kwh), v.currency, 3)}/kWh` }) }}
         </dd>
         <dd v-else class="mt-0.5 text-xs text-slate-400">{{ $t('vehicles.vehicleCard.notConfigured') }}</dd>
       </div>

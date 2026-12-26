@@ -67,10 +67,11 @@ async function handleCompleteReminderAction() {
   const reminder = props.reminder
   if (!props.vehicleId || !reminder) return
   try {
-    // The expense is recorded first so the reminder can point at it.
+    // The expense is recorded first so the reminder can point at it. It never waits in the offline queue: the completion
+    // would fail without it, and a second try would record the expense twice.
     let maintenanceId: string | undefined
     if (completeForm.value.expense_mode === 'create' && Number(completeForm.value.expense_amount) > 0) {
-      const created = await api.createMaintenance(props.vehicleId, {
+      const created = await api.createMaintenanceNow(props.vehicleId, {
         category: reminder.category === 'TIRES' ? 'TIRES' : 'MAINTENANCE',
         amount: Number(completeForm.value.expense_amount),
         currency: vehicleStore.currency,
@@ -80,7 +81,7 @@ async function handleCompleteReminderAction() {
         odometer: completeForm.value.service_odometer ? Number(completeForm.value.service_odometer) : null,
         is_recurring: false,
       })
-      maintenanceId = created?.id
+      maintenanceId = created.id
     } else if (completeForm.value.expense_mode === 'existing' && completeForm.value.maintenance_id) {
       maintenanceId = completeForm.value.maintenance_id
     }

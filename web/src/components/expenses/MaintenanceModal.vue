@@ -4,7 +4,7 @@ import NumberInput from '@/components/NumberInput.vue'
 import { t } from '@/i18n'
 import DistanceInput from '@/components/DistanceInput.vue'
 import { computed, nextTick, ref, watch } from 'vue'
-import { api, type ExpenseDocumentHeader } from '@/services/api'
+import { api, type ExpenseDocumentHeader, type MaintenanceExpense } from '@/services/api'
 import { useStaleWrite } from '@/composables/useStaleWrite'
 import { useConfirm } from '@/composables/useConfirm'
 import { useDocumentAttach } from '@/composables/useDocumentAttach'
@@ -22,9 +22,9 @@ import { useSubmit } from '@/composables/useSubmit'
 // Adds a maintenance / fixed expense, or edits it when `editing` is set. maintenanceExpenses lets a new one close an earlier revision.
 const props = defineProps<{
   vehicleId: string
-  editing: any | null
+  editing: MaintenanceExpense | null
   documents: ExpenseDocumentHeader[]
-  maintenanceExpenses: any[]
+  maintenanceExpenses: MaintenanceExpense[]
   currentOdometer?: number
   defaultCategory?: string
 }>()
@@ -221,8 +221,8 @@ async function handleCreateMaintAction() {
           : null,
       document_id: maintForm.value.document_id || null,
     }
-    if (editingMaintId.value && isEditingRecurring.value && changeRateFromDate.value) {
-      const m = props.editing
+    const m = props.editing
+    if (m && editingMaintId.value && isEditingRecurring.value && changeRateFromDate.value) {
       const originalStart = new Date(m.date).toISOString().substring(0, 10)
       if (!effectiveFromDate.value || effectiveFromDate.value <= originalStart) {
         void showAlert(t('expenses.maintenanceModal.effectiveDateAfterStart', { date: formatDate(originalStart) }), t('common.requiredField'), 'warning')

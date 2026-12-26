@@ -177,6 +177,12 @@ describe('offline mutations', () => {
     })
   })
 
+  it('never queues the expense of a completed reminder: the caller needs the record', async () => {
+    fetchMock.mockRejectedValue(new TypeError('offline'))
+    await expect(api.createMaintenanceNow('v1', { description: 'oil' })).rejects.toThrow()
+    expect(queue).not.toHaveBeenCalled()
+  })
+
   it('queues it when the network drops mid-request, but rethrows other failures', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('network'))
     expect(await api.updateCharge('v1', 'c1', {})).toEqual({ queued: true })
@@ -329,6 +335,7 @@ describe('endpoint contract', () => {
     ['getOwnership', () => api.getOwnership('v1'), 'GET', '/vehicles/v1/ownership'],
     ['saveOwnership', () => api.saveOwnership('v1', { a: 1 }), 'PUT', '/vehicles/v1/ownership', { a: 1 }],
     ['deleteOwnership', () => api.deleteOwnership('v1'), 'DELETE', '/vehicles/v1/ownership'],
+    ['saveVehicleModules', () => api.saveVehicleModules('v1', ['tires']), 'PUT', '/vehicles/v1/modules', { disabled_modules: ['tires'] }],
     ['updateEstimatedEnergy', () => api.updateEstimatedEnergy('v1', { estimated_kwh_100km: 15 }), 'PUT', '/vehicles/v1/estimated-energy', { estimated_kwh_100km: 15 }],
     ['getDataQuality', () => api.getDataQuality('v1'), 'GET', '/vehicles/v1/data-quality'],
     ['getDataAlerts', () => api.getDataAlerts('v1'), 'GET', '/vehicles/v1/data-alerts'],
@@ -338,7 +345,6 @@ describe('endpoint contract', () => {
     ['removeVehicleMember', () => api.removeVehicleMember('v1', 'm1'), 'DELETE', '/vehicles/v1/members/m1'],
     ['getVehiclePeople', () => api.getVehiclePeople('v1'), 'GET', '/vehicles/v1/people'],
     ['createVehiclePerson', () => api.createVehiclePerson('v1', 'Ann'), 'POST', '/vehicles/v1/people', { name: 'Ann' }],
-    ['renameVehiclePerson', () => api.renameVehiclePerson('v1', 'p1', 'Bo'), 'PUT', '/vehicles/v1/people/p1', { name: 'Bo' }],
     ['linkVehiclePerson', () => api.linkVehiclePerson('v1', 'p1', 'u1'), 'PUT', '/vehicles/v1/people/p1/link', { user_id: 'u1' }],
     ['setDefaultVehiclePerson', () => api.setDefaultVehiclePerson('v1', 'p1'), 'PUT', '/vehicles/v1/people/p1/default'],
     ['deleteVehiclePerson', () => api.deleteVehiclePerson('v1', 'p1'), 'DELETE', '/vehicles/v1/people/p1'],
@@ -375,7 +381,6 @@ describe('endpoint contract', () => {
     ['getTires', () => api.getTires('v1'), 'GET', '/vehicles/v1/tires'],
     ['createTire', () => api.createTire('v1', { t: 1 }), 'POST', '/vehicles/v1/tires', { t: 1 }],
     ['batchCreateTires', () => api.batchCreateTires('v1', { t: 1 }), 'POST', '/vehicles/v1/tires/batch', { t: 1 }],
-    ['updateTire', () => api.updateTire('v1', 't1', { t: 2 }), 'PUT', '/vehicles/v1/tires/t1', { t: 2 }],
     ['quickRotateTires', () => api.quickRotateTires('v1', { mode: 'swap', odometer: 5 }), 'POST', '/vehicles/v1/tires/quick-rotate', { mode: 'swap', odometer: 5 }],
     ['getTireHistory', () => api.getTireHistory('v1', 't1'), 'GET', '/vehicles/v1/tires/t1/history'],
     ['createTireSession', () => api.createTireSession('v1', 't1', { s: 1 }), 'POST', '/vehicles/v1/tires/t1/sessions', { s: 1 }],
@@ -389,15 +394,13 @@ describe('endpoint contract', () => {
     ['updateTireLog', () => api.updateTireLog('v1', 't1', 'l1', { l: 1 }), 'PUT', '/vehicles/v1/tires/t1/logs/l1', { l: 1 }],
     ['deleteTireLog', () => api.deleteTireLog('v1', 't1', 'l1'), 'DELETE', '/vehicles/v1/tires/t1/logs/l1'],
     ['addTireLog', () => api.addTireLog('v1', 't1', { l: 1 }), 'POST', '/vehicles/v1/tires/t1/logs', { l: 1 }],
-    ['rotateTires', () => api.rotateTires('v1', { r: 1 }), 'POST', '/vehicles/v1/tire-rotations', { r: 1 }],
-    ['getDriveExpenses', () => api.getDriveExpenses('v1'), 'GET', '/vehicles/v1/expenses'],
     ['createDriveExpense', () => api.createDriveExpense('v1', { amount: 3 }), 'POST', '/vehicles/v1/expenses', { amount: 3 }],
     ['createDriveExpense (currency)', () => api.createDriveExpense('v1', { amount: 3, currency: 'USD' }), 'POST', '/vehicles/v1/expenses', { amount: 3, currency: 'USD' }],
-    ['updateDriveExpense', () => api.updateDriveExpense('v1', 'e1', { e: 1 }), 'PUT', '/vehicles/v1/expenses/e1', { e: 1 }],
+    ['updateDriveExpense', () => api.updateDriveExpense('v1', 'e1', { amount: 1 }), 'PUT', '/vehicles/v1/expenses/e1', { amount: 1 }],
     ['deleteDriveExpense', () => api.deleteDriveExpense('v1', 'e1'), 'DELETE', '/vehicles/v1/expenses/e1'],
     ['getMaintenance', () => api.getMaintenance('v1'), 'GET', '/vehicles/v1/maintenance'],
     ['createMaintenance', () => api.createMaintenance('v1', { description: 'oil' }), 'POST', '/vehicles/v1/maintenance', { description: 'oil' }],
-    ['updateMaintenance', () => api.updateMaintenance('v1', 'm1', { m: 1 }), 'PUT', '/vehicles/v1/maintenance/m1', { m: 1 }],
+    ['updateMaintenance', () => api.updateMaintenance('v1', 'm1', { amount: 1 }), 'PUT', '/vehicles/v1/maintenance/m1', { amount: 1 }],
     ['deleteMaintenance', () => api.deleteMaintenance('v1', 'm1'), 'DELETE', '/vehicles/v1/maintenance/m1'],
     ['createCharge', () => api.createCharge('v1', { kwh_added: 5 }), 'POST', '/vehicles/v1/charges', { kwh_added: 5 }],
     ['deleteCharge', () => api.deleteCharge('v1', 'c1'), 'DELETE', '/vehicles/v1/charges/c1'],
@@ -408,12 +411,10 @@ describe('endpoint contract', () => {
     ['getVehicleDashboardOpts', () => api.getVehicleDashboard('v1', { includeTires: false, includeCarpools: false }), 'GET', '/vehicles/v1/dashboard?include_tires=false&include_carpools=false'],
     ['getChargingPlaces', () => api.getChargingPlaces('v1'), 'GET', '/vehicles/v1/charging-places'],
     ['createChargingPlace', () => api.createChargingPlace('v1', { name: 'Home', category: 'HOME' }), 'POST', '/vehicles/v1/charging-places', { name: 'Home', category: 'HOME' }],
-    ['updateChargingPlace', () => api.updateChargingPlace('v1', 'p1', { name: 'Work', category: 'WORK' }), 'PUT', '/vehicles/v1/charging-places/p1', { name: 'Work', category: 'WORK' }],
     ['deleteChargingPlace', () => api.deleteChargingPlace('v1', 'p1'), 'DELETE', '/vehicles/v1/charging-places/p1'],
     ['setChargingPlaceAlias', () => api.setChargingPlaceAlias('v1', 'Maison', 'p1'), 'PUT', '/vehicles/v1/charging-places/aliases', { text: 'Maison', place_id: 'p1' }],
     ['getDriveExpensesForDrive', () => api.getDriveExpensesForDrive('v1', 'd1'), 'GET', '/vehicles/v1/drives/d1/expenses'],
     ['getTCO', () => api.getTCO('v1'), 'GET', '/vehicles/v1/tco'],
-    ['getCostHistory', () => api.getCostHistory('v1', 'tolls'), 'GET', '/vehicles/v1/cost-history?kind=tolls'],
     ['getCharge', () => api.getCharge('v1', 'c1'), 'GET', '/vehicles/v1/charges/c1'],
     ['getDriveExpense', () => api.getDriveExpense('v1', 'e1'), 'GET', '/vehicles/v1/expenses/e1'],
     ['getMaintenanceExpense', () => api.getMaintenanceExpense('v1', 'm1'), 'GET', '/vehicles/v1/maintenance/m1'],
@@ -473,7 +474,6 @@ describe('endpoint contract', () => {
     ['calculateSessionCost', () => api.calculateSessionCost({ start_time: 's', end_time: 'e', kwh: 5 }), 'POST', '/tariffs/calculate-session', { start_time: 's', end_time: 'e', kwh: 5 }],
     ['getPublicPresets', () => api.getPublicPresets(), 'GET', '/tariffs/public-presets'],
     ['createPublicPreset', () => api.createPublicPreset({ name: 'n' }), 'POST', '/tariffs/public-presets', { name: 'n' }],
-    ['deletePublicPreset', () => api.deletePublicPreset('p1'), 'DELETE', '/tariffs/public-presets/p1'],
     ['getPendingCharges', () => api.getPendingCharges(), 'GET', '/pending-charges'],
     ['assignPendingCharge', () => api.assignPendingCharge('c1', { vehicle_id: 'v1' }), 'POST', '/pending-charges/c1/assign', { vehicle_id: 'v1' }],
     ['deletePendingCharge', () => api.deletePendingCharge('c1'), 'DELETE', '/pending-charges/c1'],

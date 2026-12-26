@@ -1,3 +1,4 @@
+import type { Vehicle } from '@/services/api'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSSRApp } from 'vue'
 import { createPinia } from 'pinia'
@@ -13,7 +14,7 @@ const summary = {
 const render = (value: Record<string, unknown>) => {
   const pinia = createPinia()
   const app = createSSRApp(CarpoolSummaryGrid, { summary: { ...summary, ...value } }).use(pinia).use(i18n)
-  useVehicleStore(pinia).vehicles = [{ id: 'v1', currency: 'EUR' }]
+  useVehicleStore(pinia).vehicles = [{ id: 'v1', currency: 'EUR' } as Vehicle]
   return renderToString(app)
 }
 
@@ -75,7 +76,7 @@ describe('carpool summary grid', () => {
   it('names the period the totals cover, and all trips when none is given', async () => {
     const pinia = createPinia()
     const app = createSSRApp(CarpoolSummaryGrid, { summary, periodLabel: 'Novembre 2026' }).use(pinia).use(i18n)
-    useVehicleStore(pinia).vehicles = [{ id: 'v1', currency: 'EUR' }]
+    useVehicleStore(pinia).vehicles = [{ id: 'v1', currency: 'EUR' } as Vehicle]
     const html = await renderToString(app)
     expect(html).toContain('Novembre 2026')
     expect(html).not.toContain('Tous les trajets')
