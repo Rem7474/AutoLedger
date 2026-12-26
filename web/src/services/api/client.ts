@@ -1,10 +1,17 @@
 import { t } from '@/i18n'
 import { newIdempotencyKey } from '@/services/offlineQueue'
-import { apiErrorMessage, asNetworkError, StaleWriteError } from '@/services/apiError'
+import { apiErrorMessage, asNetworkError, NetworkError, SignedOutError, StaleWriteError } from '@/services/apiError'
+import { noteSavedData, reportReached, reportUnreachable, serverReachable } from '@/services/reachability'
+import { isSavedEndpoint, readSaved, savedReadsAccount, saveRead } from '@/services/savedReads'
 import { fetchWithSessionRefresh, isPublicAuthRequest } from '@/services/sessionFetch'
 
 export const BASE_URL = '/api'
 export const SESSION_CHECK = '/auth/me'
+
+// How long a silent server is waited for once it is known to be silent, and by the session check that opens the app
+export const UNREACHABLE_TIMEOUT_MS = 8000
+// What a proxy answers in the place of a server that is down
+const GATEWAY_FAILURES = [502, 503, 504]
 
 
 // The access and refresh tokens live exclusively in HttpOnly cookies set by the API
@@ -37,8 +44,22 @@ export async function request<T>(endpoint: string, options: RequestInit = {}, of
     return { queued: true } as T
   }
 
-  if (offlineLabel && !navigator.onLine) {
+  if (offlineLabel && (!navigator.onLine || !serverReachable.value)) {
     return queueForLater()
+  }
+
+  const owner = savedReadsAccount()
+  const savable = (options.method ?? 'GET') === 'GET' && isSavedEndpoint(endpoint)
+  const savedCopy = async () => {
+    const saved = savable ? await readSaved(owner, endpoint) : null
+    if (saved) noteSavedData(saved.savedAt)
+    return saved
+  }
+  // The server is known to be silent: the copy is shown at once, the session check tells when it is back
+  if (savable && !serverReachable.value) {
+    const saved = await savedCopy()
+    if (saved) return saved.data as T
+    options = { ...options, signal: AbortSignal.timeout(UNREACHABLE_TIMEOUT_MS) }
   }
 
   let res: Response
@@ -55,10 +76,26 @@ export async function request<T>(endpoint: string, options: RequestInit = {}, of
   } catch (err) {
     // Network failure: mutations flagged for offline use are kept and replayed later
     if (offlineLabel && err instanceof TypeError) {
+      reportUnreachable()
       return queueForLater()
     }
-    throw asNetworkError(err)
+    const failure = asNetworkError(err)
+    if (!(failure instanceof NetworkError)) throw failure
+    reportUnreachable()
+    const saved = await savedCopy()
+    if (saved) return saved.data as T
+    throw failure
   }
+
+  const json = (res.headers.get('content-type') || '').includes('application/json')
+  if (GATEWAY_FAILURES.includes(res.status) && !json) {
+    reportUnreachable()
+    if (offlineLabel) return queueForLater()
+    const saved = await savedCopy()
+    if (saved) return saved.data as T
+    throw new NetworkError()
+  }
+  reportReached()
 
   // A failed refresh keeps the existing redirect for ordinary API requests. The session check is only a question
   // ("signed in?"): its caller routes the visitor, and a full-page redirect would discard the page that is
@@ -73,8 +110,7 @@ export async function request<T>(endpoint: string, options: RequestInit = {}, of
   if (res.status === 204) return undefined as T
 
   let data: any
-  const contentType = res.headers.get('content-type') || ''
-  if (contentType.includes('application/json')) {
+  if (json) {
     data = await res.json()
   } else {
     throw new Error(
@@ -86,10 +122,12 @@ export async function request<T>(endpoint: string, options: RequestInit = {}, of
 
   if (!res.ok) {
     const message = apiErrorMessage(data, t('shell.api.requestFailed', { status: res.status }))
+    if (res.status === 401) throw new SignedOutError(message)
     if (res.status === 409 && data?.code === 'request.stale') throw new StaleWriteError(message)
     throw new Error(message)
   }
 
+  if (savable) void saveRead(owner, endpoint, data)
   return data as T
 }
 

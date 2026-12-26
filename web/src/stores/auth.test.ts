@@ -1,12 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 const updateLanguage = vi.fn()
 const getMe = vi.fn()
 const login = vi.fn()
+const storage = new Map<string, string>()
+const reads = vi.hoisted(() => ({ clear: vi.fn(async () => {}), account: vi.fn() }))
 
-vi.mock('@/services/api', () => ({ api: { updateLanguage: (l: string) => updateLanguage(l), getMe: () => getMe(), login: (c: unknown) => login(c) } }))
-vi.mock('@/i18n', () => ({ currentLocale: () => 'fr' }))
+vi.mock('@/services/api', () => ({ api: { updateLanguage: (l: string) => updateLanguage(l), getMe: () => getMe(), logout: async () => ({}), login: (c: unknown) => login(c) } }))
+vi.mock('@/i18n', () => ({ currentLocale: () => 'fr', t: (key: string) => key, i18n: {}, intlLocale: () => 'fr' }))
+vi.mock('@/services/savedReads', () => ({ clearSavedReads: reads.clear, setSavedReadsAccount: reads.account }))
 vi.mock('@/units', () => ({ setDistanceUnit: vi.fn(), setVolumeUnit: vi.fn() }))
 
 describe('account language sync', () => {
@@ -59,5 +62,77 @@ describe('account language sync', () => {
     await Promise.all([p1, p2])
     expect(getMe).toHaveBeenCalledTimes(1)
     expect(store.isAuthenticated).toBe(true)
+  })
+})
+
+describe('opening the app without an answer from the server', () => {
+  beforeEach(() => {
+    vi.resetModules()
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+    updateLanguage.mockResolvedValue({})
+    storage.clear()
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => storage.get(k) ?? null,
+      setItem: (k: string, v: string) => void storage.set(k, v),
+      removeItem: (k: string) => void storage.delete(k),
+    })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  // A page load: a new store, the same device
+  async function load(answer: () => Promise<unknown>) {
+    vi.resetModules()
+    setActivePinia(createPinia())
+    const { NetworkError, SignedOutError } = await import('@/services/apiError')
+    getMe.mockImplementation(answer)
+    const { useAuthStore } = await import('./auth')
+    const store = useAuthStore()
+    return { store, NetworkError, SignedOutError }
+  }
+  const anna = { id: 'anna', language: 'fr' }
+
+  it('opens for the last user, and checks the session when the server is back', async () => {
+    await (await load(async () => anna)).store.init()
+    const { store, NetworkError, SignedOutError } = await load(async () => undefined)
+    getMe.mockRejectedValue(new NetworkError())
+    await store.init()
+    expect(store.status).toBe('offline')
+    expect(store.isAuthenticated).toBe(true)
+    expect(store.user).toEqual(anna)
+    expect(reads.account).toHaveBeenLastCalledWith('anna')
+
+    await store.verify()
+    expect(store.status).toBe('offline')
+    getMe.mockResolvedValue(anna)
+    await store.verify()
+    expect(store.status).toBe('authenticated')
+
+    getMe.mockRejectedValue(new SignedOutError('expired'))
+    await store.verify()
+    expect(store.status).toBe('unauthenticated')
+    expect(storage.has('teslacost_last_user')).toBe(false)
+  })
+
+  it('asks to sign in when nobody signed in on the device', async () => {
+    const { store, NetworkError } = await load(async () => undefined)
+    getMe.mockRejectedValue(new NetworkError())
+    await store.init()
+    expect(store.status).toBe('unauthenticated')
+  })
+
+  it('drops what the device kept on sign-out and for another account', async () => {
+    const { store } = await load(async () => anna)
+    await store.init()
+    reads.clear.mockClear()
+    await store.verify()
+    expect(reads.clear).not.toHaveBeenCalled()
+    login.mockResolvedValue({ user: { id: 'ben', language: 'fr' } })
+    await store.login({ email: 'b@b.c', password: 'x' })
+    expect(reads.clear).toHaveBeenCalledTimes(1)
+    await store.logout()
+    expect(reads.clear).toHaveBeenCalledTimes(2)
+    expect(reads.account).toHaveBeenLastCalledWith(null)
+    expect(storage.has('teslacost_last_user')).toBe(false)
   })
 })

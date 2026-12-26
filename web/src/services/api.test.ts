@@ -5,7 +5,9 @@ vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { id: 'account-A'
 vi.mock('@/stores/offline', () => ({ useOfflineStore: () => ({ queue }) }))
 
 import { api } from './api'
-import { isStaleWrite } from './apiError'
+import { isStaleWrite, NetworkError, SignedOutError } from './apiError'
+import { reportReached, savedDataAt, serverReachable } from './reachability'
+import * as savedReads from './savedReads'
 
 function jsonResponse(body: unknown, status = 200, headers: Record<string, string> = {}) {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } })
@@ -15,6 +17,7 @@ const fetchMock = vi.fn()
 const location = { pathname: '/dashboard', href: '' }
 
 beforeEach(() => {
+  reportReached()
   fetchMock.mockReset()
   queue.mockReset()
   location.pathname = '/dashboard'
@@ -75,10 +78,10 @@ describe('request', () => {
   it('rejects a response that is not JSON, with a different message when it is a failure', async () => {
     fetchMock.mockResolvedValueOnce(new Response('<html>', { status: 200, headers: { 'content-type': 'text/html' } }))
     const invalid = await api.getVehicles().catch((e: Error) => e.message)
-    fetchMock.mockResolvedValueOnce(new Response('<html>', { status: 502, headers: { 'content-type': 'text/html' } }))
+    fetchMock.mockResolvedValueOnce(new Response('<html>', { status: 500, headers: { 'content-type': 'text/html' } }))
     const notReady = await api.getVehicles().catch((e: Error) => e.message)
     expect(invalid).toBeTruthy()
-    expect(notReady).toContain('502')
+    expect(notReady).toContain('500')
     expect(invalid).not.toBe(notReady)
   })
 
@@ -179,10 +182,14 @@ describe('offline mutations', () => {
     expect(await api.updateCharge('v1', 'c1', {})).toEqual({ queued: true })
     expect(queue.mock.calls[0][0].method).toBe('PUT')
 
+    reportReached()
     fetchMock.mockRejectedValueOnce(new Error('abort'))
     await expect(api.updateCharge('v1', 'c1', {})).rejects.toThrow('abort')
 
     // A read that never reached the server says so in the user's language, not with the browser's "Failed to fetch"
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await expect(api.getCharges('v1')).rejects.toThrow(/serveur ne répond pas/)
+    vi.stubGlobal('navigator', { onLine: false })
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     await expect(api.getCharges('v1')).rejects.toThrow(/Hors ligne/)
   })
@@ -486,5 +493,65 @@ describe('endpoint contract', () => {
     expect(init.method ?? 'GET').toBe(method)
     if (body !== undefined) expect(JSON.parse(init.body)).toEqual(body)
     else expect(init.body).toBeUndefined()
+  })
+})
+
+describe('a server that does not answer', () => {
+  const htmlError = (status: number) => new Response('<html>', { status, headers: { 'content-type': 'text/html' } })
+  beforeEach(() => {
+    savedReads.setSavedReadsAccount('account-A')
+  })
+  afterEach(() => {
+    savedReads.setSavedReadsAccount(null)
+    vi.restoreAllMocks()
+  })
+
+  it('keeps what the pages read and shows it, with its date, until the server answers again', async () => {
+    const save = vi.spyOn(savedReads, 'saveRead').mockResolvedValue()
+    fetchMock.mockResolvedValueOnce(jsonResponse([{ id: 'v1' }]))
+    await api.getVehicles()
+    expect(save).toHaveBeenCalledWith('account-A', '/vehicles', [{ id: 'v1' }])
+
+    const read = vi.spyOn(savedReads, 'readSaved').mockResolvedValue({ data: [{ id: 'saved' }], savedAt: 42 })
+    fetchMock.mockRejectedValueOnce(new DOMException('slow', 'TimeoutError'))
+    expect(await api.getVehicles()).toEqual([{ id: 'saved' }])
+    expect(serverReachable.value).toBe(false)
+    expect(savedDataAt.value).toBe(42)
+
+    // Known to be silent: the copy comes without waiting for the server
+    fetchMock.mockClear()
+    await api.getVehicles()
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    read.mockResolvedValue(null)
+    fetchMock.mockResolvedValueOnce(jsonResponse([{ id: 'v1' }]))
+    expect(await api.getVehicles()).toEqual([{ id: 'v1' }])
+    expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal)
+    expect(serverReachable.value).toBe(true)
+    expect(savedDataAt.value).toBeNull()
+  })
+
+  it('reads the error page of a proxy as no answer', async () => {
+    fetchMock.mockResolvedValueOnce(htmlError(502))
+    await expect(api.getMe()).rejects.toBeInstanceOf(NetworkError)
+    expect(serverReachable.value).toBe(false)
+
+    reportReached()
+    vi.spyOn(savedReads, 'readSaved').mockResolvedValue({ data: [], savedAt: 1 })
+    fetchMock.mockResolvedValueOnce(htmlError(504))
+    expect(await api.getVehicles()).toEqual([])
+  })
+
+  it('queues an entry the proxy could not deliver, and the next ones without trying', async () => {
+    queue.mockResolvedValue(undefined)
+    fetchMock.mockResolvedValueOnce(htmlError(503))
+    expect(await api.updateCharge('v1', 'c1', {})).toEqual({ queued: true })
+    expect(await api.updateCharge('v1', 'c1', {})).toEqual({ queued: true })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells an ended session from a failure', async () => {
+    fetchMock.mockImplementation(async () => jsonResponse({ error: 'expired' }, 401))
+    await expect(api.getMe()).rejects.toBeInstanceOf(SignedOutError)
   })
 })

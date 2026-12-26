@@ -2,11 +2,10 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { useOfflineStore } from '@/stores/offline'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useQuickAddStore } from '@/stores/quickAdd'
 import { useVehicleStore } from '@/stores/vehicle'
-import { LogOut, Zap, Plus, WifiOff } from '@/icons'
+import { LogOut, Zap, Plus } from '@/icons'
 import { APP_NAME } from '@/brand'
 import { activeDestination, activeSidebarEntry, GARAGE_DESTINATION, navDestinations, vehicleSidebarShortcuts } from '@/utils/navigation'
 import { quickKindForRoute } from '@/utils/quickAdd'
@@ -16,7 +15,6 @@ const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const vehicleStore = useVehicleStore()
-const offlineStore = useOfflineStore()
 const prefs = usePreferencesStore()
 const quickAdd = useQuickAddStore()
 
@@ -107,10 +105,6 @@ const linkTone = (active: boolean) =>
     </nav>
 
     <div class="pt-4 border-t border-slate-800 mt-auto space-y-1">
-      <p v-if="!offlineStore.isOnline" class="flex items-center gap-2 px-3 py-1 text-xs text-warning-300" role="status">
-        <WifiOff class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        {{ $t('shell.topBar.offline') }}
-      </p>
       <div class="flex items-center justify-between gap-1">
         <router-link
           to="/account"

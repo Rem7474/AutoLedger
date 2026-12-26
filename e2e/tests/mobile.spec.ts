@@ -669,10 +669,10 @@ test('the Trips tab is in the address: it survives a reload and leaves the addre
   await expect(page.getByRole('tab', { name: 'Trips' })).toHaveAttribute('aria-selected', 'true')
 })
 
-test('a list that cannot load offline says so in plain words, and does not claim the vehicle is tracked by hand', async ({ page }) => {
+test('a list that cannot load says so in plain words, and does not claim the vehicle is tracked by hand', async ({ page }) => {
   await page.route(/\/api\/vehicles\/[^/]+\/drives(\?|$)/, (route) => route.abort('internetdisconnected'))
   await useVehicle(page, ev.id, '/drives')
-  await expect(page.getByRole('alert').getByText(/offline/i)).toBeVisible()
+  await expect(page.getByRole('alert').getByText(/server is not answering/i)).toBeVisible()
   await expect(page.getByText(/Failed to fetch/i)).toHaveCount(0)
   await expect(page.getByText(/manual or semi-automatic/i)).toHaveCount(0)
 })
