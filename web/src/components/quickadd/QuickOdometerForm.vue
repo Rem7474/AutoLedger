@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
-import { api } from '@/services/api'
+import { api, type Vehicle } from '@/services/api'
 import { t } from '@/i18n'
 import { formatDistance } from '@/units'
 import { buildOdometerPayload, checkOdometer, isQueued, toLocalDateInput } from '@/utils/quickAdd'
@@ -8,7 +8,7 @@ import QuickFormShell from './QuickFormShell.vue'
 import QuickOdometerField from './QuickOdometerField.vue'
 import QuickDateLine from './QuickDateLine.vue'
 
-const props = defineProps<{ vehicle: any }>()
+const props = defineProps<{ vehicle: Vehicle }>()
 const emit = defineEmits<{ saved: [result: { queued: boolean; message: string }] }>()
 
 const form = reactive({

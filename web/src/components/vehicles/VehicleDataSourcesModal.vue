@@ -4,7 +4,7 @@ import { t } from '@/i18n'
 import { capabilitiesOf } from '@/utils/capabilities'
 import { connectedVehiclesExcept, connectionFormFrom, connectionPayload, type ConnectionForm } from '@/utils/vehicles'
 import { computed, ref, watch } from 'vue'
-import { api } from '@/services/api'
+import { api, type Vehicle } from '@/services/api'
 import { RefreshCw, Link2, CheckCircle2, AlertCircle, Pencil } from '@/icons'
 import ModalShell from '@/components/ModalShell.vue'
 import TeslaMateConnectionFields from '@/components/vehicles/TeslaMateConnectionFields.vue'
@@ -14,7 +14,7 @@ import { useSubmit } from '@/composables/useSubmit'
 import { useVehicleStore } from '@/stores/vehicle'
 
 // Where a vehicle's data comes from: the TeslaMate connection (shown and edited here) and what each origin has written so far.
-const props = defineProps<{ vehicle: any | null }>()
+const props = defineProps<{ vehicle: Vehicle | null }>()
 const emit = defineEmits<{ saved: [] }>()
 const open = defineModel<boolean>('open', { required: true })
 const { showConfirm, showAlert } = useConfirm()

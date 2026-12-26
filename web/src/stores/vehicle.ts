@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { api } from '@/services/api'
+import { api, type Vehicle } from '@/services/api'
 import { t } from '@/i18n'
 import { apiErrorMessage } from '@/services/apiError'
 import { capabilitiesOf } from '@/utils/capabilities'
@@ -8,7 +8,7 @@ import { BROWSER_MODULES_KEY, browserModules, disabledModulesOf, modulesToRecord
 import { checkSyncProgress, POLL_INTERVAL_MS, STALE_AFTER_HIDDEN_MS, type SyncSeen } from '@/utils/syncWatch'
 
 export const useVehicleStore = defineStore('vehicle', () => {
-  const vehicles = ref<any[]>([])
+  const vehicles = ref<Vehicle[]>([])
   const activeVehicleId = ref<string | null>(localStorage.getItem('teslacost_active_vehicle'))
   const isInitialized = ref(false)
   const isLoading = ref(false)

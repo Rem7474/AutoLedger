@@ -1,3 +1,4 @@
+import type { Vehicle } from '@/services/api'
 import { intlLocale, t } from '@/i18n'
 import { distanceUnit, formatDistance, formatVolume, kmToDisplayDistance, perDistance } from '@/units'
 import { formatAmount } from '@/currency'
@@ -10,7 +11,7 @@ export function needsTollQualification(d: any) {
 
 /** Link to the drive in the TeslaMate Grafana "Drive Details" dashboard (standard TeslaMate dashboard uid),
  * when the vehicle has a Grafana URL configured. The time range is padded so the whole drive is visible. */
-export function teslamateDriveUrl(vehicle: any, d: any): string | null {
+export function teslamateDriveUrl(vehicle: Partial<Vehicle> | null | undefined, d: any): string | null {
   if (!vehicle?.teslamate_grafana_url || !d?.teslamate_drive_id || d.is_trip_group) return null
   const params = new URLSearchParams({
     orgId: '1',

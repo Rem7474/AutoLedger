@@ -1,3 +1,4 @@
+import type { Charge, Vehicle } from '@/services/api'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
@@ -17,8 +18,8 @@ async function render(c: Record<string, unknown>, role = 'OWNER', teslamateUrl: 
   const pinia = createPinia()
   setActivePinia(pinia)
   const store = useVehicleStore()
-  store.vehicles = [{ ...vehicle, role, teslamate_url: teslamateUrl ?? undefined }]
-  const app = createSSRApp({ render: () => h(ChargeCard, { c, selected }) })
+  store.vehicles = [{ ...vehicle, role, teslamate_url: teslamateUrl ?? undefined } as Vehicle]
+  const app = createSSRApp({ render: () => h(ChargeCard, { c: c as unknown as Charge, selected }) })
   app.use(pinia).use(i18n)
   return renderToString(app)
 }

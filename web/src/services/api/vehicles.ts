@@ -2,7 +2,7 @@ import { t } from '@/i18n'
 import { formatAmount } from '@/currency'
 import { formatDistance } from '@/units'
 import { request, SESSION_CHECK, UNREACHABLE_TIMEOUT_MS } from './client'
-import type { AuthConfig, FleetSummaryResponse, VehiclePerson, VehicleSheetResponse } from './types'
+import type { AuthConfig, FleetSummaryResponse, Vehicle, VehicleInput, VehiclePerson, VehicleSheetResponse } from './types'
 
 export const vehiclesApi = {
   // Auth
@@ -22,7 +22,7 @@ export const vehiclesApi = {
   getAuthConfig: () => request<AuthConfig>('/auth/config'),
 
   // Vehicles
-  getVehicles: () => request<any[]>('/vehicles'),
+  getVehicles: () => request<Vehicle[]>('/vehicles'),
   getVehicleSheet: (id: string, opts?: { includeTires?: boolean }) => {
     const query = opts?.includeTires === false ? '?include_tires=false' : ''
     return request<VehicleSheetResponse>(`/vehicles/${id}/sheet${query}`)
@@ -34,9 +34,9 @@ export const vehiclesApi = {
     const qs = q.toString()
     return request<any>(`/vehicles/${id}/dashboard${qs ? `?${qs}` : ''}`)
   },
-  createVehicle: (data: any) => request<any>('/vehicles', { method: 'POST', body: JSON.stringify(data) }),
-  updateVehicle: (id: string, data: any) => request<any>(`/vehicles/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
-  deleteVehicle: (id: string) => request<any>(`/vehicles/${id}`, { method: 'DELETE' }),
+  createVehicle: (data: VehicleInput) => request<Vehicle>('/vehicles', { method: 'POST', body: JSON.stringify(data) }),
+  updateVehicle: (id: string, data: VehicleInput) => request<Vehicle>(`/vehicles/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteVehicle: (id: string) => request<void>(`/vehicles/${id}`, { method: 'DELETE' }),
   testTeslaMate: (id: string) => request<any>(`/vehicles/${id}/teslamate/test`, { method: 'POST' }),
   testTeslaMateRaw: (payload: any) =>
     request<any>('/vehicles/test-connection', { method: 'POST', body: JSON.stringify(payload) }),

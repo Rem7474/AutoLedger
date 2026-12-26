@@ -4,13 +4,13 @@ import { t } from '@/i18n'
 import { computed, ref, watch } from 'vue'
 import { useVehicleStore } from '@/stores/vehicle'
 import { useAuthStore } from '@/stores/auth'
-import { api, type VehiclePerson } from '@/services/api'
+import { api, type VehiclePerson, type Vehicle } from '@/services/api'
 import { useConfirm } from '@/composables/useConfirm'
 import { RefreshCw, UserPlus, ShieldCheck, Star } from '@/icons'
 import ModalShell from '@/components/ModalShell.vue'
 
 // Who can access a vehicle: the owner adds members and changes their role, a member can leave.
-const props = defineProps<{ vehicle: any | null }>()
+const props = defineProps<{ vehicle: Vehicle | null }>()
 const open = defineModel<boolean>('open', { required: true })
 const vehicleStore = useVehicleStore()
 const authStore = useAuthStore()
