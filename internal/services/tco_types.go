@@ -59,6 +59,20 @@ type MonthlyCost struct {
 	CarpoolRevenue money.Cents `json:"carpool_revenue"`
 	NetTotal       money.Cents `json:"net_total"`
 	CostPerKmNet   *float64    `json:"cost_per_km_net"`
+	// Depreciation is the value an owned vehicle lost during the month, up to today for the month in progress. It is no
+	// cash and no part of Total. It is 0 with DepreciationKnown false when the contract lacks what it takes to compute it,
+	// and 0 for a lease, whose rents pay for it.
+	Depreciation      money.Cents `json:"depreciation"`
+	DepreciationKnown bool        `json:"depreciation_known"`
+	// RealCostNet is what the month really cost: the amounts paid upfront spread over the time or distance they serve,
+	// plus Depreciation, minus what the passengers paid. Over several months, divide its sum by the sum of DistanceKm.
+	RealCostNet      money.Cents `json:"real_cost_net"`
+	RealCostPerKmNet *float64    `json:"real_cost_per_km_net"`
+}
+
+// spreadCost is the cost of the month with the amounts paid upfront spread over the time or distance they serve.
+func (mc MonthlyCost) spreadCost() money.Cents {
+	return mc.Energy + mc.Tolls + mc.MaintenanceAmortized + mc.Insurance + mc.FinancingAmortized + mc.Other + mc.TiresAmortized
 }
 
 // TagCostBreakdown represents costs split by tag (e.g. Pro vs Perso).

@@ -237,7 +237,7 @@ func (s *TCOService) monthlyCosts(ctx context.Context, vehicleID string, ownersh
 	monthlyCosts := make([]MonthlyCost, 0, len(monthlyMap))
 	for _, mc := range monthlyMap {
 		mc.Total = mc.Energy + mc.Tolls + mc.Maintenance + mc.Insurance + mc.Financing + mc.Other + mc.Tires
-		costForPerKm := mc.Energy + mc.Tolls + mc.MaintenanceAmortized + mc.Insurance + mc.FinancingAmortized + mc.Other + mc.TiresAmortized
+		costForPerKm := mc.spreadCost()
 		// A month with distance but no cost recorded has an unknown cost per km, not a free one.
 		if costForPerKm != 0 {
 			mc.CostPerKm = perKm(costForPerKm, mc.DistanceKm)
@@ -254,6 +254,7 @@ func (s *TCOService) monthlyCosts(ctx context.Context, vehicleID string, ownersh
 	})
 
 	monthlyCosts = fillMonths(monthlyCosts, now.Format("2006-01"))
+	addMonthlyRealCost(monthlyCosts, ownership, now, s.location())
 	return monthlyCosts, round1(totalSmoothed), round1(totalEstimated), nil
 }
 
