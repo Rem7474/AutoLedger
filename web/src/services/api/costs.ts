@@ -1,3 +1,4 @@
+import type { EnergyOverviewData } from '@/components/dashboard/energyStats'
 import { t } from '@/i18n'
 import { formatAmount } from '@/currency'
 import { formatQuantity } from '@/utils/numbers'
@@ -80,13 +81,9 @@ export const costsApi = {
   getCharge: (vehicleId: string, chargeId: string) => request<any>(`/vehicles/${vehicleId}/charges/${chargeId}`),
   deleteCharge: (vehicleId: string, chargeId: string) =>
     request<any>(`/vehicles/${vehicleId}/charges/${chargeId}`, { method: 'DELETE' }),
-  getChargingPlaceStats: (vehicleId: string, period: { months: number } | { from: string; to: string }) => {
-    const q = new URLSearchParams('months' in period ? { months: String(period.months) } : { from: period.from, to: period.to })
-    return request<any>(`/vehicles/${vehicleId}/charging-place-stats?${q.toString()}`)
-  },
   getEnergyOverview: (vehicleId: string, period: { months: number } | { from: string; to: string }) => {
     const q = new URLSearchParams('months' in period ? { months: String(period.months) } : { from: period.from, to: period.to })
-    return request<any>(`/vehicles/${vehicleId}/energy-overview?${q.toString()}`)
+    return request<EnergyOverviewData>(`/vehicles/${vehicleId}/energy-overview?${q.toString()}`)
   },
   getCostHistory: (vehicleId: string, kind: 'tolls' | 'service' | 'fixed') =>
     request<{ kind: string; current_month: string; months: { month: string; amount: number }[] }>(`/vehicles/${vehicleId}/cost-history?kind=${kind}`),
@@ -134,7 +131,6 @@ export const costsApi = {
     for (const [k, v] of Object.entries(opts)) if (v !== undefined && !Number.isNaN(v)) q.set(k, String(v))
     return request<any>(`/vehicles/${vehicleId}/residual-value?${q}`)
   },
-  getEnergyStats: (vehicleId: string) => request<any>(`/vehicles/${vehicleId}/energy-stats`),
 
   // EV vs ICE cost comparison (informational)
   getComparisonScenarios: () => request<any[]>('/comparison-scenarios'),

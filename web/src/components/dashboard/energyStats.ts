@@ -1,7 +1,9 @@
 import { intlLocale } from '@/i18n'
 import { formatAmount } from '@/currency'
 import { perDistance } from '@/units'
-// Shape of GET /api/vehicles/{id}/energy-stats, shared by the dashboard sections.
+import type { PlaceStats } from '@/utils/chargingInsights'
+
+// Shape of GET /api/vehicles/{id}/energy-overview, shared by the sections of the Energy page.
 
 export interface EnergyMonth {
   month: string
@@ -58,19 +60,35 @@ export interface EnergyBasis {
   battery: EnergyBasisKind
 }
 
+export interface EnergySummary {
+  consumption_kwh_100km?: number
+  charge_efficiency?: number
+  price_per_kwh?: number
+  cost_per_100km?: number
+  sessions_without_cost: number
+  estimated_capacity_kwh?: number
+  capacity_samples?: number
+  cost_per_full_charge?: number
+}
+
+/** The figures of the chosen period. */
+export interface PeriodEnergy {
+  summary: EnergySummary
+  charge_classes: ChargeClass[]
+  basis: EnergyBasis
+}
+
+export interface EnergyOverviewData {
+  /** The whole history: monthly series, temperature, battery. */
+  stats: EnergyStats
+  period: PeriodEnergy
+  place_stats: PlaceStats
+}
+
 export interface EnergyStats {
   months: EnergyMonth[]
   charge_classes: ChargeClass[]
-  summary: {
-    consumption_kwh_100km?: number
-    charge_efficiency?: number
-    price_per_kwh?: number
-    cost_per_100km?: number
-    sessions_without_cost: number
-    estimated_capacity_kwh?: number
-    capacity_samples?: number
-    cost_per_full_charge?: number
-  }
+  summary: EnergySummary
   temperature_bins: TemperatureBin[]
   temperature: {
     cold_consumption_kwh_100km?: number

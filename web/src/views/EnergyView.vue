@@ -5,10 +5,9 @@ import { Eye, Fuel, Gauge, MapPin, Plus, SlidersHorizontal, UploadCloud, Zap } f
 import PageHeader from '@/components/PageHeader.vue'
 import TabBar, { type TabItem } from '@/components/TabBar.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
-import CostsPeriodBar from '@/components/period/CostsPeriodBar.vue'
 import LoadError from '@/components/LoadError.vue'
-import EnergyEfficiencyPanel from '@/components/dashboard/EnergyEfficiencyPanel.vue'
-import ChargingInsights from '@/components/expenses/ChargingInsights.vue'
+import CostsPeriodBar from '@/components/period/CostsPeriodBar.vue'
+import EnergyOverview from '@/components/energy/EnergyOverview.vue'
 import HybridShareCard from '@/components/vehicle/HybridShareCard.vue'
 import ChargesPanel from '@/components/expenses/ChargesPanel.vue'
 import FuelLogsPanel from '@/components/manual/FuelLogsPanel.vue'
@@ -214,7 +213,8 @@ function onImported() {
 }
 
 const refreshData = () => loadCharges(true)
-useRefreshHandler(refreshData)
+const overview = ref<InstanceType<typeof EnergyOverview> | null>(null)
+useRefreshHandler(() => (activeTab.value === 'OVERVIEW' && overview.value ? overview.value.reload() : refreshData()))
 
 const { handleDeleteCharges, handleDeleteCharge } = useExpenseDeletions(documents, refreshData, { charges })
 
@@ -263,23 +263,7 @@ const showFuelImport = computed(() => activeTab.value === 'HISTORY' && hasRefuel
     <!-- TAB 1: OVERVIEW (Efficiency + Charging Insights + Hybrid Share, driven by one PeriodBar) -->
     <div v-if="activeTab === 'OVERVIEW' && hasCharges" class="space-y-6">
       <CostsPeriodBar />
-
-      <EnergyEfficiencyPanel
-        :vehicle-id="vehicle.id"
-        :grafana-url="vehicle.teslamate_grafana_url"
-        :sync-key="vehicleStore.lastSyncTimestamp"
-        show-empty
-        hide-place-link
-      />
-
-      <ChargingInsights
-        :vehicle-id="vehicle.id"
-        :currency="vehicleStore.currency"
-        :has-charges="true"
-        :with-period="false"
-        :sync-key="vehicleStore.lastSyncTimestamp"
-        @manage-places="showPlacesModal = true"
-      />
+      <EnergyOverview ref="overview" :grafana-url="vehicle.teslamate_grafana_url" @manage-places="showPlacesModal = true" />
 
       <HybridShareCard
         v-if="isHybrid"

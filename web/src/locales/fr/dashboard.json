@@ -91,7 +91,6 @@
   },
   "energyEfficiencyPanel": {
     "derivedNote": "La consommation et le coût aux 100 km sont déduits de vos relevés de compteur et de vos recharges (énergie ajoutée à la batterie sur la distance entre les relevés), pas mesurés par le véhicule. Ajoutez des relevés régulièrement pour les garder précis.",
-    "theEnergyEfficiencyStatisticsCould": "Les statistiques d'efficacité énergétique n'ont pas pu être chargées.",
     "howTheCarIsCharged": "Vitesse de recharge",
     "3MonthAverage100Km": "Moyenne 3 mois {cur}/100 {unit}",
     "month": "Mois",
@@ -125,15 +124,12 @@
     "consumption": "Consommation",
     "threeMonthAverage": "Moyenne sur 3 mois",
     "noData": "Pas encore de données d'efficacité",
-    "seeEnergy": "Voir l'énergie",
     "byPlace": "Où la voiture est rechargée",
     "placeUnknown": "{count} recharge(s) sans coût, hors du prix",
     "charging": "Recharge",
     "breakdownPlace": "Lieu",
     "breakdownSpeed": "Vitesse",
-    "placeLink": "Tous les lieux et les prix",
-    "noDataHint": "Elles apparaissent dès que des relevés de compteur et des recharges couvrent une même période.",
-    "wholeHistory": "Tout l'historique"
+    "noDataHint": "Elles apparaissent dès que des relevés de compteur et des recharges couvrent une même période."
   },
   "energyTemperatureSection": {
     "drivesOfAtLeast5": "Trajets d'au moins {min}, groupés par température extérieure moyenne ; tranches de moins de {band} masquées.",
@@ -426,6 +422,10 @@
     "inProgress": "en cours",
     "partialNote": "Le dernier mois, hachuré, n'est pas fini : il n'entre pas dans les chiffres.",
     "depreciationMissing": "Coût au {unit} hors décote, non renseignée."
+  },
+  "energyHistory": {
+    "title": "Sur tout l'historique",
+    "hint": "Ces chiffres ne suivent pas la période choisie : ils demandent plusieurs saisons de relevés."
   },
   "unavailable": {
     "title": "Certaines informations n'ont pas pu être chargées : {sections}.",
