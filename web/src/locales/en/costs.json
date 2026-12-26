@@ -46,6 +46,10 @@
     "receivedLine": "received from passengers {amount}",
     "perKm": "{value}/{unit}"
   },
+  "periodRate": {
+    "per100": "{value} per 100 {unit}",
+    "distance": "{distance} driven"
+  },
   "list": {
     "today": "Today",
     "yesterday": "Yesterday",

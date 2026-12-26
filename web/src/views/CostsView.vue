@@ -6,6 +6,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import TabBar, { type TabItem } from '@/components/TabBar.vue'
 import PeriodBar from '@/components/period/PeriodBar.vue'
 import CostEntryRow from '@/components/costs/CostEntryRow.vue'
+import PeriodCostPerDistance from '@/components/costs/PeriodCostPerDistance.vue'
 import RecurringExpensesCard from '@/components/costs/RecurringExpensesCard.vue'
 import SwipeToDelete from '@/components/SwipeToDelete.vue'
 import TollModal from '@/components/expenses/TollModal.vue'
@@ -241,6 +242,7 @@ function handleDeleteReceipt(doc: ExpenseDocumentHeader) {
 const prefs = usePreferencesStore()
 const { data: tco, error: tcoError, load: loadTco } = useVehicleResource<any | null>(() => null, (vehicleId) => api.getTCO(vehicleId))
 const monthlyCosts = computed(() => (tco.value ? tco.value.monthly_costs || [] : null))
+const periodMonths = computed(() => filterMonthsByPeriod(monthlyCosts.value ?? [], period.value))
 const selectedMonth = ref<any | null>(null)
 onMounted(() => {
   void loadTco()
@@ -402,6 +404,7 @@ const chipClass = (key: CostFilterKey) => {
       <ListSkeleton v-else-if="monthlyCosts === null" :rows="3" />
       <p v-else-if="monthlyCosts.length === 0" class="px-1 py-6 text-center text-sm text-slate-400">{{ $t('costs.analysisEmpty') }}</p>
       <template v-else>
+        <PeriodCostPerDistance :months="periodMonths" :currency="currency" />
         <MonthlyCostChart :monthly-costs="monthlyCosts" card @open-month="selectedMonth = $event" />
         <CostBreakdownDonut :tco="tco" />
         <MileageCostChart :monthly-costs="monthlyCosts" @open-month="selectedMonth = $event" />
