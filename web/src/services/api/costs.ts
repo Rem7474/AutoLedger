@@ -56,6 +56,9 @@ export const costsApi = {
   getMaintenance: (vehicleId: string) => request<any[]>(`/vehicles/${vehicleId}/maintenance`),
   createMaintenance: (vehicleId: string, data: any) =>
     request<any>(`/vehicles/${vehicleId}/maintenance`, { method: 'POST', body: JSON.stringify(data) }, t('shell.api.expense', { description: data.description })),
+  /** The same without the offline queue, for a caller that needs the record at once: it fails when the server is out of reach. */
+  createMaintenanceNow: (vehicleId: string, data: any) =>
+    request<any>(`/vehicles/${vehicleId}/maintenance`, { method: 'POST', body: JSON.stringify(data) }),
   updateMaintenance: (vehicleId: string, maintenanceId: string, data: any) =>
     request<any>(`/vehicles/${vehicleId}/maintenance/${maintenanceId}`, { method: 'PUT', body: JSON.stringify(data) }),
   getMaintenanceExpense: (vehicleId: string, maintenanceId: string) => request<any>(`/vehicles/${vehicleId}/maintenance/${maintenanceId}`),
