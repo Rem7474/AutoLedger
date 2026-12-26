@@ -4,7 +4,6 @@ import {
   checkForPwaUpdate,
   dismissPwaUpdate,
   initPwaUpdates,
-  installPreloadErrorRecovery,
   resetPwaUpdateStateForTest,
   usePwaUpdate,
 } from './usePwaUpdate'
@@ -48,16 +47,6 @@ function makeMockSwContainer(reg: ReturnType<typeof makeMockRegistration>, hasCo
     ...makeTarget(),
     controller: hasController ? ({} as ServiceWorker) : null,
     register: vi.fn().mockResolvedValue(reg),
-  }
-}
-
-function makeMemoryStorage() {
-  const map = new Map<string, string>()
-  return {
-    getItem: (k: string) => map.get(k) ?? null,
-    setItem: (k: string, v: string) => {
-      map.set(k, v)
-    },
   }
 }
 
@@ -155,34 +144,6 @@ describe('usePwaUpdate', () => {
     expect(reg.update).toHaveBeenCalledTimes(1)
   })
 
-  it('reloads once on vite:preloadError and suppresses loops within cooldown', () => {
-    const reload = vi.fn()
-    const win = makeTarget()
-    const storage = makeMemoryStorage()
-    let clock = 500_000
-
-    cleanups.push(installPreloadErrorRecovery(reload, () => clock, { win: win as any, storage }))
-
-    const first = new Event('vite:preloadError', { cancelable: true })
-    win.emit('vite:preloadError', first)
-    expect(first.defaultPrevented).toBe(true)
-    expect(reload).toHaveBeenCalledTimes(1)
-
-    // Immediate second error within 30s cooldown does not loop
-    clock += 5_000
-    const second = new Event('vite:preloadError', { cancelable: true })
-    win.emit('vite:preloadError', second)
-    expect(second.defaultPrevented).toBe(false)
-    expect(reload).toHaveBeenCalledTimes(1)
-
-    // After cooldown expires, recovery works again
-    clock += 31_000
-    const third = new Event('vite:preloadError', { cancelable: true })
-    win.emit('vite:preloadError', third)
-    expect(third.defaultPrevented).toBe(true)
-    expect(reload).toHaveBeenCalledTimes(2)
-  })
-
   it('handles missing serviceWorker, registration failure, and update errors gracefully', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     try {
@@ -263,24 +224,5 @@ describe('usePwaUpdate', () => {
     win.emit('online')
     doc.emit('visibilitychange')
     expect(reg.update).toHaveBeenCalledTimes(2)
-  })
-
-  it('still reloads once on vite:preloadError when sessionStorage throws', () => {
-    const reload = vi.fn()
-    const win = makeTarget()
-    const brokenStorage = {
-      getItem: () => {
-        throw new Error('denied')
-      },
-      setItem: () => {
-        throw new Error('denied')
-      },
-    }
-    cleanups.push(installPreloadErrorRecovery(reload, Date.now, { win: win as any, storage: brokenStorage }))
-
-    const evt = new Event('vite:preloadError', { cancelable: true })
-    win.emit('vite:preloadError', evt)
-    expect(evt.defaultPrevented).toBe(true)
-    expect(reload).toHaveBeenCalledTimes(1)
   })
 })

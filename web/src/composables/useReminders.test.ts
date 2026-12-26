@@ -16,8 +16,8 @@ vi.mock('@/composables/useConfirm', () => ({ useConfirm: () => ({ showConfirm, s
 
 const reminder = (id: string, status: string, extra: Record<string, unknown> = {}) => ({ id, title: `r${id}`, status, interval_km: 10000, ...extra })
 
-function setup(tabActive = true) {
-  const options = { onLoadError: vi.fn(), onExpenseLogged: vi.fn(), isRemindersTabActive: () => tabActive }
+function setup() {
+  const options = { onExpenseLogged: vi.fn() }
   return { options, r: useReminders(options) }
 }
 
@@ -57,20 +57,17 @@ describe('useReminders', () => {
     expect(r.showWebhookModal.value).toBe(false)
   })
 
-  it('reports a load failure only while the reminders tab is on screen', async () => {
-    vi.mocked(api.getReminders).mockRejectedValue(new Error('boom'))
-    const visible = setup(true)
-    await visible.r.loadReminders()
-    expect(visible.options.onLoadError).toHaveBeenCalledWith('boom')
-    expect(visible.r.loadingReminders.value).toBe(false)
+  it('reports a load failure until a retry works', async () => {
+    vi.mocked(api.getReminders).mockRejectedValueOnce(new Error('boom'))
+    const { r } = setup()
+    await r.loadReminders()
+    expect(r.remindersError.value).toBe('boom')
+    expect(r.loadingReminders.value).toBe(false)
 
-    const hidden = setup(false)
-    await hidden.r.loadReminders()
-    expect(hidden.options.onLoadError).not.toHaveBeenCalled()
-
-    vi.mocked(api.getReminders).mockRejectedValue({})
-    await visible.r.loadReminders()
-    expect(visible.options.onLoadError).toHaveBeenLastCalledWith('')
+    vi.mocked(api.getReminders).mockResolvedValue([reminder('1', 'OK')] as any)
+    await r.loadReminders()
+    expect(r.remindersError.value).toBeNull()
+    expect(r.reminders.value).toHaveLength(1)
   })
 
   it('opens the editor empty, with a preset, or on an existing reminder', () => {
@@ -154,7 +151,7 @@ describe('useReminders', () => {
 
   it('completes a reminder that logged an expense when the page has no list of expenses to refresh', async () => {
     vi.mocked(api.getReminders).mockResolvedValue([] as any)
-    const r = useReminders({ onLoadError: vi.fn(), isRemindersTabActive: () => true })
+    const r = useReminders()
     await r.onReminderCompleted(true)
     expect(api.getReminders).toHaveBeenCalledTimes(1)
   })

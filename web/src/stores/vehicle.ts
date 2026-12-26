@@ -11,6 +11,8 @@ export const useVehicleStore = defineStore('vehicle', () => {
   const activeVehicleId = ref<string | null>(localStorage.getItem('teslacost_active_vehicle'))
   const isInitialized = ref(false)
   const isLoading = ref(false)
+  // Why the vehicles could not be read, null once they were: a failed read is not an account without a vehicle
+  const loadError = ref<string | null>(null)
   const isSyncing = ref(false)
   const syncResult = ref<any | null>(null)
   const syncError = ref<string | null>(null)
@@ -52,12 +54,14 @@ export const useVehicleStore = defineStore('vehicle', () => {
     try {
       const list = await api.getVehicles()
       vehicles.value = list
+      loadError.value = null
       if (list.length > 0 && (!activeVehicleId.value || !list.some((v) => v.id === activeVehicleId.value))) {
         setActiveVehicle(list[0].id)
       }
       lastSyncTimestamp.value = Date.now()
     } catch (err) {
       console.error('Failed to fetch vehicles', err)
+      loadError.value = (err as Error)?.message ?? ''
     } finally {
       isLoading.value = false
       isInitialized.value = true
@@ -200,6 +204,7 @@ export const useVehicleStore = defineStore('vehicle', () => {
     lastSyncTimestamp,
     isInitialized,
     isLoading,
+    loadError,
     fetchVehicles,
     ensureVehicles,
     setActiveVehicle,

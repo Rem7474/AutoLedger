@@ -12,6 +12,7 @@ import (
 	"github.com/teslacost/teslacost/internal/database"
 	"github.com/teslacost/teslacost/internal/models"
 	"github.com/teslacost/teslacost/internal/money"
+	"github.com/teslacost/teslacost/internal/safego"
 	"github.com/teslacost/teslacost/internal/services/ingest"
 )
 
@@ -103,7 +104,7 @@ func (h *HomeAssistantHandler) resolveDriveAddresses(drive *models.Drive, data *
 		return
 	}
 	driveID := drive.ID
-	go func() {
+	safego.Background("homeassistant.geocoding", func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
 		for _, j := range jobs {
@@ -116,7 +117,7 @@ func (h *HomeAssistantHandler) resolveDriveAddresses(drive *models.Drive, data *
 				slog.Warn("could not store the geocoded address", "drive_id", driveID, "error", err)
 			}
 		}
-	}()
+	})
 }
 
 // recordDrive stores a drive reported by an integration, once per event id and once per similar drive.

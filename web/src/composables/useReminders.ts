@@ -3,24 +3,26 @@ import { deleteRowsWithUndo } from '@/composables/useUndoableDelete'
 import { t } from '@/i18n'
 import { api, type MaintenanceReminder, type VehicleWebhook } from '@/services/api'
 import { useConfirm } from '@/composables/useConfirm'
+import { useVehicleResource } from '@/composables/useVehicleResource'
 import { useVehicleStore } from '@/stores/vehicle'
 import { hasReminderSchedule, type ReminderPreset } from '@/utils/expenses'
 
 export interface UseRemindersOptions {
-  // Called with the error message when loading fails and the reminders tab is the one on screen
-  onLoadError: (message: string) => void
   // Called after a reminder was completed together with a logged maintenance expense
   onExpenseLogged?: () => Promise<void> | void
-  isRemindersTabActive: () => boolean
 }
 
 // Maintenance reminders of the active vehicle, the modals that edit them, and the vehicle webhook.
-export function useReminders(options: UseRemindersOptions) {
+export function useReminders(options: UseRemindersOptions = {}) {
   const vehicleStore = useVehicleStore()
   const { showAlert } = useConfirm()
 
-  const reminders = ref<MaintenanceReminder[]>([])
-  const loadingReminders = ref(false)
+  const {
+    data: reminders,
+    loading: loadingReminders,
+    error: remindersError,
+    load: loadReminders,
+  } = useVehicleResource<MaintenanceReminder[]>(() => [], (vehicleId) => api.getReminders(vehicleId))
   const showReminderModal = ref(false)
   const editingReminder = ref<MaintenanceReminder | null>(null)
   const reminderPreset = ref<ReminderPreset | null>(null)
@@ -34,19 +36,6 @@ export function useReminders(options: UseRemindersOptions) {
   const okReminders = computed(() => reminders.value.filter((r) => r.status === 'OK' && hasReminderSchedule(r)))
   const unscheduledReminders = computed(() => reminders.value.filter((r) => !hasReminderSchedule(r)))
   const urgentRemindersCount = computed(() => overdueReminders.value.length + dueSoonReminders.value.length)
-
-  async function loadReminders() {
-    if (!vehicleStore.activeVehicle) return
-    loadingReminders.value = true
-    try {
-      reminders.value = await api.getReminders(vehicleStore.activeVehicle.id)
-    } catch (err: any) {
-      console.error('Failed to load reminders', err)
-      if (options.isRemindersTabActive()) options.onLoadError(err?.message ?? '')
-    } finally {
-      loadingReminders.value = false
-    }
-  }
 
   function openAddReminderModal(preset: ReminderPreset | null = null) {
     editingReminder.value = null
@@ -70,7 +59,7 @@ export function useReminders(options: UseRemindersOptions) {
       key: (x) => x.id,
       message: t('expenses.expensesView.reminderDeleted'),
       remove: (x) => api.deleteReminder(vehicle.id, x.id),
-      committed: () => void loadReminders(),
+      committed: () => void loadReminders(true),
       onError: (err: any) => void showAlert(t('common.errorWithMessage', { message: err.message }), t('shell.confirm.error'), 'danger'),
     })
   }
@@ -81,7 +70,7 @@ export function useReminders(options: UseRemindersOptions) {
   }
 
   async function onReminderCompleted(expenseLogged: boolean) {
-    await loadReminders()
+    await loadReminders(true)
     if (expenseLogged && vehicleStore.activeVehicle) await options.onExpenseLogged?.()
   }
 
@@ -99,6 +88,7 @@ export function useReminders(options: UseRemindersOptions) {
   return {
     reminders,
     loadingReminders,
+    remindersError,
     showReminderModal,
     editingReminder,
     reminderPreset,

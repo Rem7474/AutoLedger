@@ -8,6 +8,7 @@ import (
 	"github.com/teslacost/teslacost/internal/database"
 	"github.com/teslacost/teslacost/internal/models"
 	"github.com/teslacost/teslacost/internal/money"
+	"github.com/teslacost/teslacost/internal/safego"
 )
 
 type fakeDashboardStore struct {
@@ -116,5 +117,32 @@ func TestDashboardServiceHandlesNilICEAndOptionalErrors(t *testing.T) {
 	svcFail := NewDashboardService(store, &fakeDashboardTCO{tcoErr: boom}, nil, nil)
 	if _, err := svcFail.GetDashboard(context.Background(), ice, false, false); !errors.Is(err, boom) {
 		t.Fatalf("expected TCO error to propagate, got %v", err)
+	}
+}
+
+// panickingTireWear stands for a defect in the computation of one section.
+type panickingTireWear struct{}
+
+func (panickingTireWear) CalculateTireWear(context.Context, *models.Tire, float64) (*TireWearStats, error) {
+	panic("tire wear")
+}
+
+type panickingDashboardTCO struct{ fakeDashboardTCO }
+
+func (panickingDashboardTCO) ComputeVehicleTCO(context.Context, string) (*TCOSummary, error) {
+	panic("tco")
+}
+
+func TestAPanicInOneSectionDoesNotEndTheProcess(t *testing.T) {
+	v := &models.Vehicle{ID: "v1", Powertrain: models.PowertrainICE}
+	tires := []models.Tire{{ID: "t1", CurrentPosition: models.TirePosFL}}
+	store := &fakeDashboardStore{reminders: []models.MaintenanceReminder{{ID: "r1"}}, tires: tires}
+
+	out, err := NewDashboardService(store, &fakeDashboardTCO{tco: &TCOSummary{}}, nil, panickingTireWear{}).GetDashboard(context.Background(), v, true, false)
+	if err != nil || out.Tires != nil || len(out.Reminders) != 1 {
+		t.Fatalf("an optional section must only be left out: %+v, err %v", out, err)
+	}
+	if _, err := NewDashboardService(store, &panickingDashboardTCO{}, nil, nil).GetDashboard(context.Background(), v, false, false); !errors.Is(err, safego.ErrPanic) {
+		t.Fatalf("a dashboard without its costs is an error, got %v", err)
 	}
 }

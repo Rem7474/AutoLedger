@@ -107,3 +107,18 @@ func TestStartSyncResetsCircuitBreakerOnSuccess(t *testing.T) {
 	}
 	t.Fatal("manual sync did not finish in time")
 }
+
+func TestAPanicEndsTheSyncJobAsFailed(t *testing.T) {
+	_, _, v := newTestSync(t, &fakeTeslaMate{total: 10})
+	var missing *fakeSyncStore // reading through it panics
+	svc := &SyncService{repo: missing}
+
+	svc.runScheduledSync(context.Background(), *v)
+	job := svc.GetSyncJob(v.ID)
+	if job == nil || job.Status != SyncJobFailed || job.FinishedAt == nil {
+		t.Fatalf("the job must end as failed, got %+v", job)
+	}
+	if _, started := svc.jobs.begin(v.ID, "MANUAL"); !started {
+		t.Fatal("the vehicle can be synchronized again")
+	}
+}

@@ -11,6 +11,7 @@ import (
 	"github.com/teslacost/teslacost/internal/crypto"
 	"github.com/teslacost/teslacost/internal/database"
 	"github.com/teslacost/teslacost/internal/models"
+	"github.com/teslacost/teslacost/internal/safego"
 	"github.com/teslacost/teslacost/internal/teslamate"
 )
 
@@ -146,14 +147,14 @@ func (s *SyncService) SyncVehicle(ctx context.Context, v *models.Vehicle) (*Sync
 			}
 			v.CurrentOdometer = odometer
 			if s.notifications != nil {
-				go func(veh models.Vehicle, odo float64) {
-					defer recoverPanic("sync.notifications")
+				veh := *v
+				safego.Background("sync.notifications", func() {
 					notifyCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 					defer cancel()
-					if err := s.notifications.CheckAndNotify(notifyCtx, &veh, odo); err != nil {
+					if err := s.notifications.CheckAndNotify(notifyCtx, &veh, odometer); err != nil {
 						slog.Error("CheckAndNotify failed", "component", "notification", "vehicle_id", veh.ID, "error", err)
 					}
-				}(*v, odometer)
+				})
 			}
 		} else if odometer > 0 && odometer+1 < v.CurrentOdometer {
 			syncWarnings = append(syncWarnings, apierror.NewMessagef("sync.odometer_lower",
