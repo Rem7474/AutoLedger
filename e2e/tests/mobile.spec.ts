@@ -645,6 +645,18 @@ test('an unknown address shows a page that says so, with the way home', async ({
   await expect(page).toHaveURL(/\/(\?period=[^&]*)?$/)
 })
 
+test('the addresses of earlier versions open the page that shows the same thing', async ({ page }) => {
+  await useVehicle(page, ev.id, '/carpools')
+  await expect(page).toHaveURL(/\/drives\?tab=CARPOOLS/)
+  await expect(page.getByRole('tab', { name: 'Carpools' })).toHaveAttribute('aria-selected', 'true')
+  await page.goto('/expenses?tab=TOLLS')
+  await expect(page).toHaveURL(/\/costs\?theme=tolls/)
+  await expect(page.getByTestId('costs-filter-tolls')).toHaveAttribute('aria-pressed', 'true')
+  await page.goto('/consumption?tab=CHARGES')
+  await expect(page).toHaveURL(/\/energy\?tab=CHARGES/)
+  await expect(page.getByRole('tab', { name: 'Charges' })).toHaveAttribute('aria-selected', 'true')
+})
+
 test('the Trips tab is in the address: it survives a reload and leaves the address with the Drives tab', async ({ page }) => {
   await useVehicle(page, ev.id, '/drives')
   await page.getByRole('tab', { name: 'Trips' }).click()

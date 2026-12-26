@@ -5,6 +5,7 @@ import { installViewTransitions } from '@/utils/viewTransition'
 import { backEntryHeld, releaseBackEntry } from '@/composables/useEscapeToClose'
 import { replaceOverHeldEntry } from '@/utils/backEntryNavigation'
 import { installScrollMemory } from '@/utils/scrollMemory'
+import { legacyRoutes } from '@/utils/legacyRoutes'
 import { useVehicleStore } from '@/stores/vehicle'
 import { capabilityRedirect } from '@/utils/capabilityRoutes'
 import { resolveQueryVehicleId } from '@/utils/vehicleQuery'
@@ -63,6 +64,7 @@ const router = createRouter({
       name: 'oidc-callback',
       component: () => import('@/views/OIDCCallbackView.vue'),
     },
+    ...legacyRoutes,
     // Any other address: a page that says so (signed-out visitors are sent to the sign-in like for every page)
     authRoute('/:pathMatch(.*)*', 'not-found', () => import('@/views/NotFoundView.vue')),
   ],
