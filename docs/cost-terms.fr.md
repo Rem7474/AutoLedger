@@ -18,6 +18,6 @@ Le tableau de bord, la comparaison de flotte et le détail du mois emploient les
 L'accueil utilise deux bases, chacune pour ce à quoi elle répond :
 
 - **Les totaux sont le décaissé**, net de ce que les passagers des covoiturages ont remboursé : le mois en cours (la part encore programmée est indiquée à part), les 12 derniers mois complets et leur moyenne mensuelle.
-- **Le coût par distance est le coût réel** sur les mêmes mois, net des covoiturages. Quand la décote n'est pas renseignée, la page indique que le chiffre ne la compte pas.
+- **Le coût par distance est le coût réel** sur les mêmes mois, net des covoiturages. Quand la décote n'est pas renseignée, la page indique que le chiffre ne la compte pas. La page Dépenses suit les deux mêmes règles sur la période affichée. Elle ne donne pas de coût par distance avec un filtre de thème ou pour une période qui coupe un mois, car le coût réel se compte par mois entiers.
 
 Le détail d'un mois affiche les deux totaux côte à côte. Le graphique mensuel s'ouvre sur le décaissé et peut afficher le coût réel.

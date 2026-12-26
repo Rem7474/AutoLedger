@@ -1,4 +1,5 @@
 import { buildMonthBreakdown } from '@/utils/dashboard'
+import { realCostOver, type RealCost } from '@/utils/realCost'
 
 export interface YearBarSegment {
   key: string
@@ -17,7 +18,7 @@ export interface YearBar {
   segments: YearBarSegment[]
 }
 
-export interface YearOverview {
+export interface YearOverview extends RealCost {
   /** The complete months of the window, oldest first, then the month in progress when the list holds it. */
   bars: YearBar[]
   /** The complete months the figures read, at most 12, from the first month with spending. */
@@ -25,12 +26,6 @@ export interface YearOverview {
   /** What was paid over them, net of the carpools. */
   total: number
   average: number
-  /** The part of the total that is energy priced for a distance without drive data. */
-  estimatedEnergy: number
-  /** Real cost per km over them, net of the carpools; null when it is unknown. */
-  perKm: number | null
-  /** False when a month of the window leaves the depreciation out of the real cost. */
-  depreciationKnown: boolean
   /** The largest bar, the top of the scale. */
   max: number
 }
@@ -62,9 +57,6 @@ export function yearOverview(monthlyCosts: any[] | undefined, currentMonth: stri
   if (bars.length < 2) return null
   const total = bars.reduce((sum, b) => sum + b.total, 0)
   const shown = new Set(bars.map((b) => b.month))
-  const real = list.filter((m) => shown.has(m.month)).map((m) => buildMonthBreakdown(m, 'economic', currency))
-  const distance = real.reduce((sum, r) => sum + r.distanceKm, 0)
-  const realCost = real.reduce((sum, r) => sum + r.economicNetTotal, 0)
   const current = list.find((m) => m.month === currentMonth)
   const all: YearBar[] = current ? [...bars, bar(current, true)] : bars
   return {
@@ -72,9 +64,7 @@ export function yearOverview(monthlyCosts: any[] | undefined, currentMonth: stri
     months: bars.length,
     total,
     average: total / bars.length,
-    estimatedEnergy: list.filter((m) => shown.has(m.month)).reduce((sum, m) => sum + (Number(m.smoothed_energy) || 0), 0),
-    perKm: distance > 0 && realCost > 0 ? realCost / distance : null,
-    depreciationKnown: real.every((r) => r.depreciationKnown),
+    ...realCostOver(list.filter((m) => shown.has(m.month))),
     max: Math.max(...all.map((b) => b.total), 0),
   }
 }

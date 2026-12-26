@@ -363,7 +363,6 @@ export interface CostEntriesResponse {
   by_category: { category: string; count: number; amount: ApiAmount }[]
   carpool_received: ApiAmount
   net_total: ApiAmount
-  distance_km: number
   entries: CostEntryLine[]
   next_offset: number | null
 }

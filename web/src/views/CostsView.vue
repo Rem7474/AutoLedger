@@ -33,19 +33,22 @@ import LoadError from '@/components/LoadError.vue'
 import { useVehicleStore } from '@/stores/vehicle'
 import { api, type CostEntriesResponse, type ExpenseDocumentHeader } from '@/services/api'
 import { usePeriod } from '@/composables/usePeriod'
+import { useVehicleResource } from '@/composables/useVehicleResource'
 import { useInfiniteList } from '@/composables/useInfiniteList'
 import { useRefreshHandler } from '@/composables/usePullToRefresh'
 import { useCostEntryActions } from '@/composables/useCostEntryActions'
 import { useDocumentPreview } from '@/composables/useDocumentPreview'
 import { useConfirm } from '@/composables/useConfirm'
 import { deleteWithUndo } from '@/composables/useUndoableDelete'
-import { COST_FILTERS, amountValue, categoriesOfFilter, costPerKm, entryKey, entryTarget, isCostFilterKey, type CostFilterKey } from '@/utils/costEntries'
+import { COST_FILTERS, amountValue, categoriesOfFilter, entryKey, entryTarget, isCostFilterKey, type CostFilterKey } from '@/utils/costEntries'
 import { defaultCategoryForFilter, recurringForFilter } from '@/utils/recurringExpenses'
 import { costsTabQuery, parseCostsTab, type CostsTab } from '@/utils/costsTab'
 import { dayLabel, groupByDay, groupDaysByMonth, monthHeader } from '@/utils/dayGroups'
 import { dayKey } from '@/utils/dates'
+import { filterMonthsByPeriod, isRoundedToMonths } from '@/utils/period'
+import { realCostOver } from '@/utils/realCost'
 import { THEME_STYLES } from '@/utils/themes'
-import { formatAmount } from '@/currency'
+import { UNKNOWN_AMOUNT, formatAmount } from '@/currency'
 import { distanceUnit, perDistance } from '@/units'
 import { intlLocale, t } from '@/i18n'
 
@@ -63,12 +66,14 @@ const currency = computed(() => vehicleStore.currency)
 
 // The totals come with the first page; a read that was overtaken by a newer filter or period must not set them
 const summary = ref<CostEntriesResponse | null>(null)
+const summaryPeriod = ref(period.value)
 const readKey = () => `${vehicleStore.activeVehicle?.id}|${bounds.value.from}|${bounds.value.to}|${filter.value}`
 
 async function readPage(page: number) {
   const vehicle = vehicleStore.activeVehicle
   if (!vehicle) return { items: [], total: 0 }
   const key = readKey()
+  const asked = period.value
   const res = await api.getCostEntries(vehicle.id, {
     from: bounds.value.from,
     to: bounds.value.to,
@@ -76,7 +81,10 @@ async function readPage(page: number) {
     limit: PAGE_SIZE,
     offset: (page - 1) * PAGE_SIZE,
   })
-  if (page === 1 && key === readKey()) summary.value = res
+  if (page === 1 && key === readKey()) {
+    summary.value = res
+    summaryPeriod.value = asked
+  }
   return { items: res.entries.map((e) => ({ ...e, id: entryKey(e) })), total: res.count }
 }
 const { items, total, loading, loadingMore, error, moreError, hasMore, load, loadMore } = useInfiniteList(readPage)
@@ -91,12 +99,14 @@ onMounted(() => {
   void load()
   void showActiveChip()
 })
+// The figures of another vehicle never stay on screen
+watch(() => vehicleStore.activeVehicle?.id, () => (summary.value = null))
 watch([() => vehicleStore.activeVehicle?.id, () => bounds.value.from, () => bounds.value.to, filter], () => void load())
 watch(filter, (key) => {
   void showActiveChip()
   void router.replace({ query: { ...route.query, theme: key === 'all' ? undefined : key } })
 })
-useRefreshHandler(() => load(true))
+useRefreshHandler(() => Promise.all([load(true), loadTco(true)]))
 
 // A line opens its record, and a swipe deletes it with a way back: the line leaves the page at once and returns if the
 // deletion is taken back or refused
@@ -122,6 +132,7 @@ const actions = useCostEntryActions({
   reload: () => {
     invoiceSync.value++
     hiddenInvoiceMonths.value = []
+    void loadTco(true)
     return load(true)
   },
   hideInvoiceMonth: (m) => (hiddenInvoiceMonths.value = [...hiddenInvoiceMonths.value, m]),
@@ -228,25 +239,15 @@ function handleDeleteReceipt(doc: ExpenseDocumentHeader) {
 // The charts of the whole cost, month by month: they come from the cost engine, like the figures of the home page, and
 // follow the period; a bar opens the figures of its month
 const prefs = usePreferencesStore()
-const tco = ref<any | null>(null)
+const { data: tco, error: tcoError, load: loadTco } = useVehicleResource<any | null>(() => null, (vehicleId) => api.getTCO(vehicleId))
 const monthlyCosts = computed(() => (tco.value ? tco.value.monthly_costs || [] : null))
 const selectedMonth = ref<any | null>(null)
-async function loadTco() {
-  const vehicle = vehicleStore.activeVehicle
-  if (!vehicle) return
-  try {
-    const res = await api.getTCO(vehicle.id)
-    if (vehicle.id === vehicleStore.activeVehicle?.id) tco.value = res
-  } catch (err) {
-    console.error('Failed to load the monthly costs', err)
-  }
-}
 onMounted(() => {
+  void loadTco()
   void loadRecurring()
 })
 watch([() => vehicleStore.activeVehicle?.id, () => vehicleStore.lastSyncTimestamp], () => {
-  tco.value = null
-  if (tab.value === 'ANALYSIS') void loadTco()
+  void loadTco(true)
   void loadRecurring()
 })
 
@@ -275,8 +276,16 @@ const months = computed(() => {
 // not the whole cost, so it is what was paid for that theme
 const paid = computed(() => amountValue(summary.value?.paid_total))
 const received = computed(() => amountValue(summary.value?.carpool_received))
-const headline = computed(() => (filter.value === 'all' ? amountValue(summary.value?.net_total) : paid.value))
-const perKm = computed(() => costPerKm(headline.value, summary.value?.distance_km ?? 0))
+// The cost engine counts by whole months and for the whole cost: under a theme, or over a part of a month, the headline
+// is the sum of the lines alone and there is no cost per km
+const byMonth = computed(() => filter.value === 'all' && !isRoundedToMonths(summaryPeriod.value))
+const real = computed(() => (byMonth.value && monthlyCosts.value ? realCostOver(filterMonthsByPeriod(monthlyCosts.value, summaryPeriod.value)) : null))
+// The estimated energy is part of what the vehicle cost but has no line
+const estimated = computed(() => real.value?.estimatedEnergy ?? 0)
+const headline = computed(() => (filter.value === 'all' ? amountValue(summary.value?.net_total) + estimated.value : paid.value))
+// The figure is shown once: it waits for its two sources rather than change under the eyes
+const headlineReady = computed(() => (summary.value !== null || error.value !== null) && (!byMonth.value || monthlyCosts.value !== null || tcoError.value !== null))
+const perKm = computed(() => real.value?.perKm ?? null)
 const headlineLabel = computed(() => (filter.value === 'all' ? t('costs.headline.net') : t('costs.headline.paidTheme', { theme: t(`costs.filters.${filter.value}`) })))
 const showBreakdown = computed(() => filter.value === 'all' && received.value > 0)
 // Journal first, charts behind Analysis (`?tab=ANALYSIS`), and receipts behind Receipts (`?tab=DOCUMENTS`).
@@ -292,7 +301,6 @@ watch(
   [tab, () => vehicleStore.activeVehicle?.id],
   ([active]) => {
     if (active === 'DOCUMENTS') void loadReceipts()
-    if (active === 'ANALYSIS' && !tco.value) void loadTco()
   },
   { immediate: true },
 )
@@ -341,13 +349,20 @@ const chipClass = (key: CostFilterKey) => {
       <div class="space-y-1">
         <p class="text-xs font-semibold text-slate-400">{{ headlineLabel }}</p>
         <div class="flex items-baseline justify-between gap-3">
-          <p class="text-3xl font-extrabold tabular-nums text-hero">{{ formatAmount(headline, currency) }}</p>
-          <p v-if="perKm !== null" class="shrink-0 text-sm tabular-nums text-slate-300">
+          <p v-if="headlineReady" class="text-3xl font-extrabold tabular-nums text-hero" data-testid="costs-total">{{ summary ? formatAmount(headline, currency) : UNKNOWN_AMOUNT }}</p>
+          <p v-else class="h-9 w-36 animate-pulse rounded-lg bg-slate-800" aria-hidden="true"></p>
+          <p v-if="headlineReady && perKm !== null" class="shrink-0 text-right text-sm font-semibold tabular-nums text-white" data-testid="costs-per-km">
+            <span class="block text-xs font-normal text-slate-400">{{ $t('dashboard.year.perKm', { unit: distanceUnit() }) }}</span>
             {{ $t('costs.headline.perKm', { value: formatAmount(perDistance(perKm), currency, 3), unit: distanceUnit() }) }}
           </p>
         </div>
         <p v-if="showBreakdown" class="text-xs tabular-nums text-slate-400">
-          {{ $t('costs.headline.paidLine', { amount: formatAmount(paid, currency) }) }} · {{ $t('costs.headline.receivedLine', { amount: formatAmount(received, currency) }) }}
+          {{ $t('costs.headline.paidLine', { amount: formatAmount(paid + estimated, currency) }) }} · {{ $t('costs.headline.receivedLine', { amount: formatAmount(received, currency) }) }}
+        </p>
+        <p v-if="headlineReady && estimated > 0" class="text-xs tabular-nums text-slate-400">{{ $t('dashboard.breakdown.energyNote', { amount: formatAmount(estimated, currency) }) }}</p>
+        <p v-if="headlineReady && perKm !== null && !real?.depreciationKnown" class="text-xs text-slate-400" data-testid="costs-no-depreciation">
+          {{ $t('dashboard.year.depreciationMissing', { unit: distanceUnit() }) }}
+          <router-link to="/vehicle" class="tap-text font-semibold text-slate-100 underline">{{ $t('dashboard.tcoMetricsGrid.depreciationMissingAction') }}</router-link>
         </p>
       </div>
     </div>
@@ -383,7 +398,8 @@ const chipClass = (key: CostFilterKey) => {
 
     <!-- Analysis: the month-by-month charts for the whole cost -->
     <template v-else-if="tab === 'ANALYSIS'">
-      <ListSkeleton v-if="monthlyCosts === null" :rows="3" />
+      <LoadError v-if="monthlyCosts === null && tcoError !== null" :message="tcoError" @retry="loadTco()" />
+      <ListSkeleton v-else-if="monthlyCosts === null" :rows="3" />
       <p v-else-if="monthlyCosts.length === 0" class="px-1 py-6 text-center text-sm text-slate-400">{{ $t('costs.analysisEmpty') }}</p>
       <template v-else>
         <MonthlyCostChart :monthly-costs="monthlyCosts" card @open-month="selectedMonth = $event" />

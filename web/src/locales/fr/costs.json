@@ -73,7 +73,7 @@
     "other": "Autre"
   },
   "recurring": "récurrent",
-  "estimateNote": "Hors énergie estimée et échéances à venir, qui n'ont pas de ligne.",
+  "estimateNote": "L'énergie estimée et les échéances à venir n'ont pas de ligne.",
   "kinds": {
     "charge": "Recharge",
     "fuel_fill_up": "Plein",
