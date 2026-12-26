@@ -14,7 +14,7 @@ import { intlLocale, t } from '@/i18n'
 
 // What is coming up for the vehicle: maintenance that is late or due, the next one planned, the tires once worn.
 // A row says its figure in words and opens the page where it is dealt with; amber and red are the judgement, a planned row has none.
-const props = defineProps<{ reminders: MaintenanceReminder[]; tires: TireSetSummary | null; extras?: UpcomingExtras; canEdit: boolean }>()
+const props = defineProps<{ reminders: MaintenanceReminder[]; tires: TireSetSummary | null; extras?: UpcomingExtras; unavailable?: boolean; canEdit: boolean }>()
 const vehicleStore = useVehicleStore()
 const items = computed(() => upcomingItems(props.reminders, props.tires, props.extras))
 
@@ -73,8 +73,8 @@ function title(item: UpcomingItem): string {
       </li>
     </ul>
     <div v-else class="card flex items-center justify-between gap-3 p-4" data-testid="upcoming-empty">
-      <p class="min-w-0 text-sm text-slate-300">{{ $t('dashboard.today.nothingPlanned') }}</p>
-      <router-link v-if="canEdit" to="/maintenance?tab=REMINDERS" class="btn btn-secondary tap-text shrink-0">{{ $t('dashboard.today.planOne') }}</router-link>
+      <p class="min-w-0 text-sm text-slate-300">{{ unavailable ? $t('dashboard.unavailable.row') : $t('dashboard.today.nothingPlanned') }}</p>
+      <router-link v-if="canEdit && !unavailable" to="/maintenance?tab=REMINDERS" class="btn btn-secondary tap-text shrink-0">{{ $t('dashboard.today.planOne') }}</router-link>
     </div>
   </section>
 </template>

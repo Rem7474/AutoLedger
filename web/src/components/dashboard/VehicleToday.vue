@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import LoadError from '@/components/LoadError.vue'
+import UnavailableSections from '@/components/UnavailableSections.vue'
+import { unavailableSections, type SectionName } from '@/utils/unavailableSections'
 import { Car, ChevronRight } from '@/icons'
 import { useRefreshHandler } from '@/composables/usePullToRefresh'
 import { ref, onMounted, watch, computed } from 'vue'
@@ -40,6 +42,7 @@ const dataAlerts = ref<DataAlert[]>([])
 const carpoolSummary = ref<any | null>(null)
 const batteryPercent = ref<number | null>(null)
 const resaleValue = ref<number | null>(null)
+const unavailable = ref<SectionName[]>([])
 
 const mountedTires = computed(() => {
   const map: Record<string, any> = { FL: null, FR: null, RL: null, RR: null }
@@ -86,6 +89,7 @@ async function loadDashboard(silent = false) {
       includeCarpools: carpoolsEnabled.value,
     })
     if (id !== vehicleId.value) return
+    unavailable.value = unavailableSections(data.unavailable)
     tco.value = data.tco ?? null
     reminders.value = data.reminders ?? []
     dashboardTires.value = data.tires ?? []
@@ -139,12 +143,13 @@ onMounted(() => {
     <LoadError v-else-if="loadError !== null" :message="loadError" @retry="loadDashboard()" />
 
     <div v-else class="space-y-4 sm:space-y-6 lg:grid lg:grid-cols-5 lg:items-start lg:gap-6 lg:space-y-0">
+      <UnavailableSections class="lg:col-span-5" :sections="unavailable" @retry="loadDashboard(true)" />
       <div class="space-y-4 sm:space-y-6 lg:col-span-3" data-testid="today-figures">
         <TodayHero v-if="hero" :hero="hero" />
         <YearOverview v-if="year" :overview="year" :monthly-costs="tco?.monthly_costs || []" @open-month="selectedMonth = $event" />
       </div>
       <div class="space-y-4 sm:space-y-6 lg:col-span-2" data-testid="today-side">
-        <UpcomingList :reminders="reminders" :tires="tireSummary" :extras="upcomingExtras" :can-edit="vehicleStore.canEdit" />
+        <UpcomingList :reminders="reminders" :tires="tireSummary" :extras="upcomingExtras" :unavailable="unavailable.includes('reminders')" :can-edit="vehicleStore.canEdit" />
         <DataQualityCard :tco="tco" :vehicle-id="vehicleId" :initial-alerts="dataAlerts" />
 
         <router-link v-if="vehicleStore.activeVehicle" to="/vehicle" class="flex w-full items-center gap-3 card px-4 py-3 transition-colors active:bg-slate-800/60">
