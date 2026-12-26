@@ -2,12 +2,11 @@ package services
 
 import (
 	"context"
-	"log/slog"
-	"sync"
 
 	"github.com/teslacost/teslacost/internal/database"
 	"github.com/teslacost/teslacost/internal/models"
 	"github.com/teslacost/teslacost/internal/money"
+	"github.com/teslacost/teslacost/internal/safego"
 )
 
 // VehicleDashboard aggregates the Home screen data for a single vehicle in one concurrent request.
@@ -62,111 +61,63 @@ func (s *DashboardService) GetDashboard(ctx context.Context, v *models.Vehicle, 
 		return out, nil
 	}
 
-	var (
-		wg     sync.WaitGroup
-		tcoErr error
-	)
+	g := safego.Group{Attrs: []any{"vehicle_id", v.ID}}
 
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		tco, err := s.tco.ComputeVehicleTCO(ctx, v.ID)
-		if err != nil {
-			tcoErr = err
-			return
-		}
-		out.TCO = tco
-	}()
+	g.Go("dashboard.tco", func() (err error) {
+		out.TCO, err = s.tco.ComputeVehicleTCO(ctx, v.ID)
+		return err
+	})
 
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	g.Optional("dashboard.reminders", func() error {
 		reminders, err := s.repo.ListMaintenanceReminders(ctx, v.ID, v.CurrentOdometer)
-		if err != nil {
-			slog.Warn("dashboard: reminders unavailable", "vehicle_id", v.ID, "error", err)
-			return
-		}
-		if reminders != nil {
+		if reminders != nil && err == nil {
 			out.Reminders = reminders
 		}
-	}()
+		return err
+	})
 
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	g.Optional("dashboard.data_alerts", func() error {
 		alerts, err := s.tco.DataAlerts(ctx, v.ID)
-		if err != nil {
-			slog.Warn("dashboard: data alerts unavailable", "vehicle_id", v.ID, "error", err)
-			return
-		}
-		if alerts != nil {
+		if alerts != nil && err == nil {
 			out.DataAlerts = alerts
 		}
-	}()
+		return err
+	})
 
 	if v.CanCharge() && s.residual != nil {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			health, err := s.residual.BatteryHealth(ctx, v.ID)
-			if err != nil || health == nil || health.HealthPercent == nil {
-				return
-			}
-			pct := *health.HealthPercent
-			out.BatteryHealthPct = &pct
-		}()
+		g.Optional("dashboard.battery_health", func() (err error) {
+			out.BatteryHealthPct, err = batteryHealthPercent(ctx, s.residual, v.ID)
+			return err
+		})
 	}
 
 	if s.residual != nil {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			res, err := s.residual.Residual(ctx, v, ResidualOptions{KmShare: 0.5, HealthWeight: 1})
-			if err != nil || res == nil {
-				return
-			}
-			val := res.CurrentValue
-			out.ResaleValue = &val
-		}()
+		g.Optional("dashboard.resale_value", func() error {
+			out.ResaleValue = estimatedResaleValue(ctx, s.residual, v)
+			return nil
+		})
 	}
 
 	if includeCarpools {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		g.Optional("dashboard.carpools", func() error {
 			summary, err := s.repo.GetCarpoolSummary(ctx, v.ID, database.CarpoolFilter{})
 			if err != nil {
-				return
+				return err
 			}
 			out.CarpoolSummary = summary
-		}()
+			return nil
+		})
 	}
 
 	if includeTires && s.tireWear != nil {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			tires, err := s.repo.ListTires(ctx, v.ID)
-			if err != nil {
-				return
-			}
-			mounted := make([]TireWearStats, 0, 4)
-			for i := range tires {
-				switch tires[i].CurrentPosition {
-				case models.TirePosFL, models.TirePosFR, models.TirePosRL, models.TirePosRR:
-					stats, err := s.tireWear.CalculateTireWear(ctx, &tires[i], v.CurrentOdometer)
-					if err == nil && stats != nil {
-						mounted = append(mounted, *stats)
-					}
-				}
-			}
-			out.Tires = mounted
-		}()
+		g.Optional("dashboard.tires", func() (err error) {
+			out.Tires, err = mountedTireWear(ctx, s.repo, s.tireWear, v)
+			return err
+		})
 	}
 
-	wg.Wait()
-	if tcoErr != nil {
-		return nil, tcoErr
+	if err := g.Wait(); err != nil {
+		return nil, err
 	}
 	return out, nil
 }

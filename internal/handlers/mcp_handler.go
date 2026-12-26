@@ -19,6 +19,7 @@ import (
 	appAuth "github.com/teslacost/teslacost/internal/auth"
 	"github.com/teslacost/teslacost/internal/middleware"
 	"github.com/teslacost/teslacost/internal/models"
+	"github.com/teslacost/teslacost/internal/safego"
 )
 
 // mcpInstructions is what a client shows its model about the server. It states the conventions every tool's output
@@ -192,7 +193,7 @@ func (h *MCPHandler) logToolCalls(next mcp.MethodHandler) mcp.MethodHandler {
 			"duration_ms", elapsed.Milliseconds())
 		if h.callLog != nil && tokenID != "" {
 			call := models.APITokenCall{Tool: tool, VehicleID: vehicleID, Outcome: outcome, DurationMS: int(elapsed.Milliseconds())}
-			go h.recordCall(tokenID, call)
+			safego.Background("mcp.call_log", func() { h.recordCall(tokenID, call) })
 		}
 		return res, err
 	}

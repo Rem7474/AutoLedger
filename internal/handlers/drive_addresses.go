@@ -14,6 +14,7 @@ import (
 	"github.com/teslacost/teslacost/internal/apierror"
 	"github.com/teslacost/teslacost/internal/database"
 	"github.com/teslacost/teslacost/internal/models"
+	"github.com/teslacost/teslacost/internal/safego"
 )
 
 // addressBackfillBatch bounds one run: the geocoding service is rate limited, so a larger history is resolved
@@ -97,7 +98,7 @@ func (h *DriveHandler) ResolveAddresses(w http.ResponseWriter, r *http.Request) 
 		writeJSON(w, http.StatusOK, map[string]int{"queued": 0})
 		return
 	}
-	go h.resolveBackfill(vehicleID, drives)
+	safego.Background("drives.address_backfill", func() { h.resolveBackfill(vehicleID, drives) })
 	writeJSON(w, http.StatusAccepted, map[string]int{"queued": len(drives)})
 }
 

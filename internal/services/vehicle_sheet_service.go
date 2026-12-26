@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"sync"
 	"time"
 
 	"github.com/teslacost/teslacost/internal/database"
 	"github.com/teslacost/teslacost/internal/models"
 	"github.com/teslacost/teslacost/internal/money"
+	"github.com/teslacost/teslacost/internal/safego"
 )
 
 // hybridSheetChargeLimit matches the history window used by the dedicated hybrid-share endpoint.
@@ -111,118 +111,92 @@ func (s *VehicleSheetService) GetSheet(ctx context.Context, v *models.Vehicle, i
 	isHybrid := canCharge && canRefuel
 	isOwner := v.Role == models.RoleOwner
 
-	var wg sync.WaitGroup
+	g := safego.Group{Attrs: []any{"vehicle_id", v.ID}}
 
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	g.Optional("vehicle_sheet.reminders", func() error {
 		reminders, err := s.repo.ListMaintenanceReminders(ctx, v.ID, v.CurrentOdometer)
-		if err != nil {
-			slog.Warn("vehicle sheet: reminders unavailable", "vehicle_id", v.ID, "error", err)
-			return
-		}
-		if reminders != nil {
+		if reminders != nil && err == nil {
 			sheet.Reminders = reminders
 		}
-	}()
+		return err
+	})
 
 	if isOwner {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		g.Optional("vehicle_sheet.ownership", func() error {
 			own, err := s.repo.GetVehicleOwnership(ctx, v.ID)
+			if errors.Is(err, database.ErrNotFound) {
+				return nil
+			}
 			if err != nil {
-				if !errors.Is(err, database.ErrNotFound) {
-					slog.Warn("vehicle sheet: ownership unavailable", "vehicle_id", v.ID, "error", err)
-				}
-				return
+				return err
 			}
 			sheet.Ownership = own
-		}()
+			return nil
+		})
 	}
 
 	if s.tco != nil {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		g.Optional("vehicle_sheet.tco", func() error {
 			tco, err := s.tco.ComputeVehicleTCO(ctx, v.ID)
 			if err != nil {
-				slog.Warn("vehicle sheet: tco unavailable", "vehicle_id", v.ID, "error", err)
-				return
+				return err
 			}
 			sheet.TCO = tco
-		}()
+			return nil
+		})
 	}
 
 	if canCharge && s.residual != nil {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			health, err := s.residual.BatteryHealth(ctx, v.ID)
-			if err != nil {
-				slog.Warn("vehicle sheet: battery health unavailable", "vehicle_id", v.ID, "error", err)
-				return
-			}
-			if health != nil && health.HealthPercent != nil {
-				pct := *health.HealthPercent
-				sheet.BatteryHealthPct = &pct
-			}
-		}()
+		g.Optional("vehicle_sheet.battery_health", func() (err error) {
+			sheet.BatteryHealthPct, err = batteryHealthPercent(ctx, s.residual, v.ID)
+			return err
+		})
 	}
 
 	if s.residual != nil {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			res, err := s.residual.Residual(ctx, v, ResidualOptions{KmShare: 0.5, HealthWeight: 1})
-			if err != nil || res == nil {
-				return
-			}
-			val := res.CurrentValue
-			sheet.ResaleValue = &val
-		}()
+		g.Optional("vehicle_sheet.resale_value", func() error {
+			sheet.ResaleValue = estimatedResaleValue(ctx, s.residual, v)
+			return nil
+		})
 	}
 
 	if canCharge && s.energy != nil {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		g.Optional("vehicle_sheet.consumption", func() error {
 			stats, err := s.energy.Compute(ctx, v.ID)
 			if err != nil || stats == nil || stats.Summary.ConsumptionKwh100km == nil {
-				return
+				return err
 			}
 			if *stats.Summary.ConsumptionKwh100km > 0 {
 				val := *stats.Summary.ConsumptionKwh100km
 				sheet.ConsumptionKwh100Km = &val
 			}
-		}()
+			return nil
+		})
 	}
 
 	if !canCharge && canRefuel {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		g.Optional("vehicle_sheet.fuel", func() error {
 			sheet.FuelStats = s.computeFuelStats(ctx, v)
-		}()
+			return nil
+		})
 	}
 
 	if isHybrid {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		g.Optional("vehicle_sheet.hybrid_share", func() error {
 			sheet.HybridShare = s.computeHybridShare(ctx, v)
-		}()
+			return nil
+		})
 	}
 
 	if includeTires && s.tireWear != nil {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			sheet.Tires = s.loadMountedTires(ctx, v)
-		}()
+		g.Optional("vehicle_sheet.tires", func() (err error) {
+			sheet.Tires, err = mountedTireWear(ctx, s.repo, s.tireWear, v)
+			return err
+		})
 	}
 
-	wg.Wait()
+	// Every section is optional: there is no error to report
+	_ = g.Wait()
 	return sheet
 }
 
@@ -283,23 +257,4 @@ func (s *VehicleSheetService) computeHybridShare(ctx context.Context, v *models.
 			BatteryKwh:    v.BatteryUsableKwh,
 		},
 	}
-}
-
-func (s *VehicleSheetService) loadMountedTires(ctx context.Context, v *models.Vehicle) []TireWearStats {
-	tires, err := s.repo.ListTires(ctx, v.ID)
-	if err != nil {
-		slog.Warn("vehicle sheet: tires unavailable", "vehicle_id", v.ID, "error", err)
-		return nil
-	}
-	out := make([]TireWearStats, 0, 4)
-	for i := range tires {
-		switch tires[i].CurrentPosition {
-		case models.TirePosFL, models.TirePosFR, models.TirePosRL, models.TirePosRR:
-			stats, err := s.tireWear.CalculateTireWear(ctx, &tires[i], v.CurrentOdometer)
-			if err == nil && stats != nil {
-				out = append(out, *stats)
-			}
-		}
-	}
-	return out
 }
