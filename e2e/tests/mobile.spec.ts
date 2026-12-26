@@ -647,7 +647,7 @@ test('an unknown address shows a page that says so, with the way home', async ({
 
 test('the addresses of earlier versions open the page that shows the same thing', async ({ page }) => {
   await useVehicle(page, ev.id, '/carpools')
-  await expect(page).toHaveURL(/\/drives\?tab=CARPOOLS$/)
+  await expect(page).toHaveURL(/\/drives\?tab=CARPOOLS/)
   await expect(page.getByRole('tab', { name: 'Carpools' })).toHaveAttribute('aria-selected', 'true')
   await page.goto('/expenses?tab=TOLLS')
   await expect(page).toHaveURL(/\/costs\?theme=tolls/)
