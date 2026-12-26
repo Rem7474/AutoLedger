@@ -377,4 +377,6 @@ export interface VehicleSheetResponse {
   fuel_stats?: { consumption_l_100km?: number | null; avg_price_per_liter?: number | null } | null
   hybrid_share?: any | null
   tires?: any[]
+  /** The sections that could not be read. */
+  unavailable?: string[]
 }

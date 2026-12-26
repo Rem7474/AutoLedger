@@ -2,7 +2,9 @@ package services
 
 import (
 	"context"
+	"errors"
 
+	"github.com/teslacost/teslacost/internal/apierror"
 	"github.com/teslacost/teslacost/internal/models"
 	"github.com/teslacost/teslacost/internal/money"
 )
@@ -25,14 +27,18 @@ func batteryHealthPercent(ctx context.Context, residual sheetResidualReader, veh
 }
 
 // estimatedResaleValue is today's resale value of a vehicle, nil when the records do not allow an estimate, which is
-// an ordinary case and not a failure to log.
-func estimatedResaleValue(ctx context.Context, residual sheetResidualReader, v *models.Vehicle) *money.Cents {
+// an ordinary case and not a failure.
+func estimatedResaleValue(ctx context.Context, residual sheetResidualReader, v *models.Vehicle) (*money.Cents, error) {
 	res, err := residual.Residual(ctx, v, ResidualOptions{KmShare: 0.5, HealthWeight: 1})
+	var missing *apierror.Error
+	if errors.As(err, &missing) {
+		return nil, nil
+	}
 	if err != nil || res == nil {
-		return nil
+		return nil, err
 	}
 	value := res.CurrentValue
-	return &value
+	return &value, nil
 }
 
 // mountedTireWear is the wear of the tires on the four wheels; a tire whose wear cannot be computed is left out.

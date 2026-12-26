@@ -3,10 +3,12 @@ package services
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/teslacost/teslacost/internal/apierror"
 	"github.com/teslacost/teslacost/internal/database"
 	"github.com/teslacost/teslacost/internal/models"
 )
@@ -198,7 +200,7 @@ func TestVehicleSheetService_CombustionAndHybrid(t *testing.T) {
 		store,
 		fakeSheetTCO{err: errors.New("tco unavailable")},
 		fakeSheetEnergy{called: &energyCalls},
-		fakeSheetResidual{healthCalled: &healthCalls, residualErr: errors.New("missing inputs")},
+		fakeSheetResidual{healthCalled: &healthCalls, residualErr: apierror.New("residual.missing_inputs", "missing inputs")},
 		fakeSheetTireWear{},
 	)
 	svc.now = func() time.Time { return time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC) }
@@ -218,6 +220,10 @@ func TestVehicleSheetService_CombustionAndHybrid(t *testing.T) {
 	if iceSheet.TCO != nil || iceSheet.ResaleValue != nil {
 		t.Fatalf("failed sections should degrade to nil")
 	}
+	// A resale value that the records do not allow is not a failure
+	if !slices.Equal(iceSheet.Unavailable, []string{"tco"}) {
+		t.Fatalf("unavailable sections: got %v, want only the costs", iceSheet.Unavailable)
+	}
 
 	share := 0.65
 	phev := &models.Vehicle{
@@ -232,5 +238,18 @@ func TestVehicleSheetService_CombustionAndHybrid(t *testing.T) {
 	}
 	if phevSheet.FuelStats != nil {
 		t.Fatalf("hybrid uses energy consumption + hybrid share, not standalone fuel_stats")
+	}
+}
+
+func TestVehicleSheetService_NamesTheSectionsItCouldNotRead(t *testing.T) {
+	boom := errors.New("boom")
+	svc := NewVehicleSheetService(&fakeSheetStore{ownershipErr: boom}, fakeSheetTCO{summary: &TCOSummary{}}, nil, nil, nil)
+	owner := func(p string) *models.Vehicle { return &models.Vehicle{ID: "v", Powertrain: p, Role: models.RoleOwner} }
+
+	if got := svc.GetSheet(context.Background(), owner(models.PowertrainICE), false).Unavailable; !slices.Equal(got, []string{"fuel", "ownership"}) {
+		t.Errorf("combustion: got %v", got)
+	}
+	if got := svc.GetSheet(context.Background(), owner(models.PowertrainPHEV), false).Unavailable; !slices.Equal(got, []string{"hybrid_share", "ownership"}) {
+		t.Errorf("hybrid: got %v", got)
 	}
 }

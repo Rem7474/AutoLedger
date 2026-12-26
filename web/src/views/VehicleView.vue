@@ -4,6 +4,9 @@ import { computed, onMounted, ref, watch } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 import VehicleTile from '@/components/vehicle/VehicleTile.vue'
 import SheetRow from '@/components/SheetRow.vue'
+import LoadError from '@/components/LoadError.vue'
+import UnavailableSections from '@/components/UnavailableSections.vue'
+import { unavailableSections, type SectionName } from '@/utils/unavailableSections'
 import BatteryHealthCard from '@/components/dashboard/BatteryHealthCard.vue'
 import ResaleValueCard from '@/components/dashboard/ResaleValueCard.vue'
 import LeaseContractCard from '@/components/dashboard/LeaseContractCard.vue'
@@ -43,6 +46,10 @@ const resaleValue = ref<number | null>(null)
 // Bumped when a battery reading changes: the resale estimate depends on the health
 const resaleRefresh = ref(0)
 const sheetTires = ref<any[]>([])
+const unavailable = ref<SectionName[]>([])
+const loadError = ref<string | null>(null)
+// Not known: saying the contract is missing would invite to enter it again over the recorded one
+const ownershipUnknown = computed(() => loadError.value !== null || unavailable.value.includes('ownership'))
 const mountedTires = computed(() => {
   const map: Record<string, any> = { FL: null, FR: null, RL: null, RR: null }
   for (const item of sheetTires.value) {
@@ -56,8 +63,11 @@ const hasMountedTires = computed(() => Object.values(mountedTires.value).some(Bo
 async function load() {
   const v = vehicle.value
   if (!v) return
-  const sheet = await api.getVehicleSheet(v.id, { includeTires: prefs.isModuleEnabled(v.id, 'tires') }).catch(() => null)
-  if (v.id !== vehicle.value?.id || !sheet) return
+  const sheet = await api.getVehicleSheet(v.id, { includeTires: prefs.isModuleEnabled(v.id, 'tires') }).catch((err: Error) => err)
+  if (v.id !== vehicle.value?.id) return
+  loadError.value = sheet instanceof Error ? sheet.message : null
+  if (sheet instanceof Error) return
+  unavailable.value = unavailableSections(sheet.unavailable)
   reminders.value = sheet.reminders ?? []
   ownership.value = sheet.ownership ?? null
   tco.value = sheet.tco ?? null
@@ -73,6 +83,7 @@ useRefreshHandler(async () => {
 })
 
 const nextService = computed(() => {
+  if (unavailable.value.includes('reminders')) return t('dashboard.unavailable.row')
   const next = nextDueReminder(reminders.value)
   if (!next) return null
   const left = next.reminder.remaining_km
@@ -81,6 +92,7 @@ const nextService = computed(() => {
 
 // The most worn tire, said once in words; no state colour on the line, the colour is on the tires screen
 const tiresDetail = computed(() => {
+  if (unavailable.value.includes('tires')) return t('dashboard.unavailable.row')
   if (!hasMountedTires.value) return null
   const worn = summarizeFittedTires(mountedTires.value).mostWorn
   if (!worn) return null
@@ -107,6 +119,10 @@ const shows = (entry: VehicleSheetEntry) => shown.value.has(entry)
 const showEdit = ref(false)
 const showOwnership = ref(false)
 const showMembers = ref(false)
+async function openOwnership() {
+  if (ownershipUnknown.value) await load()
+  if (!ownershipUnknown.value) showOwnership.value = true
+}
 const showSources = ref(false)
 async function onSaved() {
   await vehicleStore.fetchVehicles()
@@ -116,6 +132,9 @@ async function onSaved() {
 <template>
   <div v-if="vehicle" class="space-y-6">
     <PageHeader :title="vehicle.name" :icon="Car">{{ $t(`vehicles.powertrains.${vehicle.powertrain}`) }}</PageHeader>
+
+    <LoadError v-if="loadError !== null" :message="loadError" @retry="load" />
+    <UnavailableSections v-else :sections="unavailable" @retry="load" />
 
     <!-- The odometer, and the way to record a reading -->
     <div class="card flex items-center gap-3 px-4 py-4">
@@ -144,7 +163,7 @@ async function onSaved() {
           <ResaleValueCard :vehicle-id="vehicle.id" :has-battery="vehicleStore.capabilities.charges" :refresh-key="resaleRefresh" :bare="bare" />
         </SheetRow>
         <LeaseContractCard v-if="shows('lease')" :tco="tco" />
-        <VehicleTile v-if="shows('contract')" :icon="FileText" :title="$t('vehicles.vehicleView.contract')" :detail="ownership ? null : $t('vehicles.vehicleView.contractMissing')" @click="showOwnership = true" />
+        <VehicleTile v-if="shows('contract')" :icon="FileText" :title="$t('vehicles.vehicleView.contract')" :detail="ownershipUnknown ? $t('dashboard.unavailable.row') : ownership ? null : $t('vehicles.vehicleView.contractMissing')" @click="openOwnership" />
         <VehicleTile v-if="shows('comparison')" :icon="Scale" :title="$t('shell.nav.comparison')" to="/comparison" />
       </section>
 

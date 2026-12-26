@@ -18,6 +18,8 @@ type VehicleDashboard struct {
 	ResaleValue      *money.Cents                 `json:"resale_value"`
 	CarpoolSummary   *models.CarpoolSummary       `json:"carpool_summary,omitempty"`
 	DataAlerts       []DataAlert                  `json:"data_alerts"`
+	// Unavailable names the sections that could not be read, so an empty one is not taken for "nothing recorded".
+	Unavailable []string `json:"unavailable,omitempty"`
 }
 
 // dashboardStore is the narrow slice of *database.Repository that DashboardService reads.
@@ -92,9 +94,9 @@ func (s *DashboardService) GetDashboard(ctx context.Context, v *models.Vehicle, 
 	}
 
 	if s.residual != nil {
-		g.Optional("dashboard.resale_value", func() error {
-			out.ResaleValue = estimatedResaleValue(ctx, s.residual, v)
-			return nil
+		g.Optional("dashboard.resale_value", func() (err error) {
+			out.ResaleValue, err = estimatedResaleValue(ctx, s.residual, v)
+			return err
 		})
 	}
 
@@ -119,5 +121,6 @@ func (s *DashboardService) GetDashboard(ctx context.Context, v *models.Vehicle, 
 	if err := g.Wait(); err != nil {
 		return nil, err
 	}
+	out.Unavailable = g.LeftOut()
 	return out, nil
 }

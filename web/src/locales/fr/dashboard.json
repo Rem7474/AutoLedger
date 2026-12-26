@@ -426,5 +426,19 @@
   "energyHistory": {
     "title": "Sur tout l'historique",
     "hint": "Ces chiffres ne suivent pas la période choisie : ils demandent plusieurs saisons de relevés."
+  },
+  "unavailable": {
+    "title": "Certaines informations n'ont pas pu être chargées : {sections}.",
+    "row": "N'a pas pu être chargé",
+    "sections": {
+      "reminders": "entretien",
+      "data_alerts": "saisies à vérifier",
+      "battery_health": "batterie",
+      "resale_value": "valeur de revente",
+      "carpools": "covoiturages",
+      "tires": "pneus",
+      "ownership": "achat ou contrat",
+      "tco": "coûts"
+    }
   }
 }
