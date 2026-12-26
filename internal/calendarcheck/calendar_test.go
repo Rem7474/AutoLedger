@@ -15,6 +15,7 @@ import (
 // models.AddCalendarMonths, which clamps to the end of a shorter month.
 var firstOfMonthFiles = map[string]string{
 	"internal/database/repository_fleet.go":             "startOfMonth is constructed on day 1; startOfHistory derives from it",
+	"internal/services/depreciation.go":                 "addMonthlyRealCost starts from a parsed YYYY-MM",
 	"internal/services/charging_place_stats.go":         "the period start is built with time.Date on day 1",
 	"internal/services/energy_stats.go":                 "previousMonths parses YYYY-MM, which starts on day 1",
 	"internal/services/smoothing.go":                    "allocateMissingKmByMonth advances whole month buckets from day 1",
