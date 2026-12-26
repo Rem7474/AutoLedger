@@ -238,7 +238,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         </div>
       </div>
 
-      <!-- Toggle View Mode: Economic Cost vs Cash-Flow -->
+      <!-- Toggle View Mode: real cost or cash paid -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 bg-slate-800/40 border border-slate-700/50 rounded-xl text-xs">
         <span class="text-slate-300 font-medium flex items-center gap-1.5">
           <Info class="w-3.5 h-3.5 text-sky-400 shrink-0" />

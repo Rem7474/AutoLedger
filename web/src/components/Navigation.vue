@@ -20,7 +20,7 @@ const offlineStore = useOfflineStore()
 const prefs = usePreferencesStore()
 const quickAdd = useQuickAddStore()
 
-// One list of four destinations feeds the sidebar of a desktop and the bottom bar of a phone (see `navDestinations`).
+// One list of five destinations feeds the sidebar of a desktop and the bottom bar of a phone (see `navDestinations`).
 const destinations = computed(() => navDestinations(vehicleStore.capabilities.drives))
 const vehicleShortcuts = computed(() =>
   vehicleSidebarShortcuts({

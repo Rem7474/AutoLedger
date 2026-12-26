@@ -292,7 +292,7 @@ export function computeMonthFixedVariable(m: any, mode: MonthDetailMode = 'econo
 export const ROLLING_MONTHS = 12
 
 /**
- * Cash paid, economic cost and distance over the last calendar months of the monthly costs (the current month
+ * Cash paid, real cost and distance over the last calendar months of the monthly costs (the current month
  * included), so a recent change in usage, tariff or insurance shows. With less history the window is what exists.
  * The sums are those of the bars of the monthly charts over the same months.
  */

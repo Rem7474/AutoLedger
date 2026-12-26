@@ -15,7 +15,7 @@ import (
 // IntegrationEconomicCost is what owning the vehicle costs once the purchase is counted: the running costs with the
 // tires spread over their life, plus what the vehicle lost in value.
 type IntegrationEconomicCost struct {
-	FullCost          IntegrationAmount   `json:"full_cost" jsonschema:"economic cost of ownership: running costs with the tires amortized per km, plus the depreciation (or the financing as a whole for a lease); unlike the cash costs of get_vehicle_costs it accounts for the purchase"`
+	FullCost          IntegrationAmount   `json:"full_cost" jsonschema:"real cost of ownership: running costs with the tires amortized per km, plus the depreciation (or the financing as a whole for a lease); unlike the cash costs of get_vehicle_costs it accounts for the purchase"`
 	FullCostPerKm     *IntegrationAmount  `json:"full_cost_per_km" jsonschema:"full cost per kilometre; null while the distance is unknown"`
 	Depreciation      IntegrationAmount   `json:"depreciation" jsonschema:"value the vehicle lost: purchase price and fees, net of incentives, minus the resale value; 0 when it cannot be computed (see depreciation_known) and for a lease"`
 	DepreciationKnown bool                `json:"depreciation_known" jsonschema:"false when a bought vehicle lacks its purchase price, resale value or holding period: the depreciation is then 0 and the full cost is understated, so do not compare it with a complete one"`
@@ -177,7 +177,7 @@ func (h *IntegrationReadHandler) WithResidual(s *services.ResidualService) *Inte
 	return h
 }
 
-// Ownership gives the economic cost, the contract and the resale value of a vehicle.
+// Ownership gives the real cost, the contract and the resale value of a vehicle.
 func (h *IntegrationReadHandler) Ownership(ctx context.Context, userID, vehicleID string) (*IntegrationOwnership, error) {
 	vehicle, err := h.vehicleOf(ctx, userID, vehicleID)
 	if err != nil {

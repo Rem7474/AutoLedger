@@ -224,7 +224,7 @@ type IntegrationCostPeriod struct {
 	MonthsCovered int                      `json:"months_covered" jsonschema:"number of calendar months the figures span, the month in progress included; below 12 for last_12_months when the history is shorter, which makes the total smaller than a full year"`
 	Costs         IntegrationCostBreakdown `json:"costs" jsonschema:"what was spent over the period, by category"`
 	Distance      IntegrationDistance      `json:"distance" jsonschema:"distance driven over the period, tracked plus estimated for the untracked part"`
-	CostPerKm     *IntegrationAmount       `json:"cost_per_km" jsonschema:"total cost divided by the distance, per kilometre; null while the distance is unknown"`
+	CostPerKm     *IntegrationAmount       `json:"cost_per_km" jsonschema:"cash paid divided by the distance, per kilometre, the depreciation left out; null while the distance is unknown"`
 }
 
 // IntegrationCompleteness says how much of the figures rests on recorded data.
