@@ -177,6 +177,12 @@ describe('offline mutations', () => {
     })
   })
 
+  it('never queues the expense of a completed reminder: the caller needs the record', async () => {
+    fetchMock.mockRejectedValue(new TypeError('offline'))
+    await expect(api.createMaintenanceNow('v1', { description: 'oil' })).rejects.toThrow()
+    expect(queue).not.toHaveBeenCalled()
+  })
+
   it('queues it when the network drops mid-request, but rethrows other failures', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('network'))
     expect(await api.updateCharge('v1', 'c1', {})).toEqual({ queued: true })
