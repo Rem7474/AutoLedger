@@ -1,6 +1,6 @@
 import type { Ref } from 'vue'
 import { t } from '@/i18n'
-import { api } from '@/services/api'
+import { api, type Charge } from '@/services/api'
 import { useConfirm } from '@/composables/useConfirm'
 import { useVehicleStore } from '@/stores/vehicle'
 import { deleteRowsWithUndo, deleteWithUndo } from '@/composables/useUndoableDelete'
@@ -50,7 +50,7 @@ export function useRecordDeletion() {
   async function allowed(d: RecordDeletion, vehicleId: string): Promise<boolean> {
     if (d.kind !== 'charge') return true
     try {
-      const records = d.loaded ? d.items : await Promise.all(d.items.map((item) => api.getCharge(vehicleId, item.id)))
+      const records = d.loaded ? (d.items as Charge[]) : await Promise.all(d.items.map((item) => api.getCharge(vehicleId, item.id)))
       if (records.every((r) => chargeDeletable(r))) return true
       void showAlert(t('expenses.chargesPanel.syncedCannotDelete'), t('shell.confirm.error'), 'warning')
     } catch (err: any) {

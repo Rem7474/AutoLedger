@@ -4,7 +4,7 @@ import NumberInput from '@/components/NumberInput.vue'
 import CostItemRow from '@/components/costs/CostItemRow.vue'
 import { Receipt, Radar, Plus, Pencil, Trash2, Save, X, ChevronDown } from '@/icons'
 import { t } from '@/i18n'
-import { api } from '@/services/api'
+import { api, type DriveExpense } from '@/services/api'
 import { useStaleWrite } from '@/composables/useStaleWrite'
 import { useVehicleStore } from '@/stores/vehicle'
 import { useConfirm } from '@/composables/useConfirm'
@@ -32,7 +32,7 @@ const vehicleCurrency = computed(() => vehicleStore.currency)
 const editingExpenseId = ref<string | null>(null)
 const expenseEditForm = ref({ type: 'TOLL', amount: '' as number | string, notes: '' })
 
-const driveExpenses = ref<any[]>([])
+const driveExpenses = ref<DriveExpense[]>([])
 const loadingExpenses = ref(false)
 const showAddTollInline = ref(false)
 const inlineTollAmount = ref<number | ''>('')

@@ -6,10 +6,10 @@ import { csvImportForm, type CSVExecuteResult, type CSVImportBatch, type CSVImpo
 import { fetchWithSessionRefresh } from '@/services/sessionFetch'
 import { BASE_URL, fetchDownload, request } from './client'
 import type {
-  APITokenCall, APITokenCreatedResponse, APITokenInfo, APITokenScope, AssignPendingChargeRequest, CostEntriesResponse,
-  ExpenseDocumentHeader, MaintenanceReminder, MileageRate, OAuthAuthorizeParams, OAuthAuthorizePreview,
+  APITokenCall, APITokenCreatedResponse, APITokenInfo, APITokenScope, AssignPendingChargeRequest, Charge, ChargeInput, ChargeList,
+  CostEntriesResponse, DriveExpense, DriveExpenseInput, ExpenseDocumentHeader, MaintenanceExpense, MaintenanceExpenseInput, MaintenanceReminder, MileageRate, OAuthAuthorizeParams, OAuthAuthorizePreview,
   PendingCharge, PublicChargingBreakdown, PublicChargingCalculationRequest, PublicChargingPreset,
-  PublicChargingRates, ReminderTemplate, TariffPlan, TollInvoice, TollInvoiceList, VehicleWebhook,
+  PublicChargingRates, QueuedResult, ReminderTemplate, TariffPlan, TollInvoice, TollInvoiceList, VehicleWebhook,
 } from './types'
 
 export const costsApi = {
@@ -46,22 +46,22 @@ export const costsApi = {
     request<any>(`/vehicles/${vehicleId}/tires/${tireId}/logs`, { method: 'POST', body: JSON.stringify(data) }),
 
   // Expenses & Charges
-  createDriveExpense: (vehicleId: string, data: any) =>
-    request<any>(`/vehicles/${vehicleId}/expenses`, { method: 'POST', body: JSON.stringify(data) }, t('shell.api.toll', { amount: formatAmount(Number(data.amount), data.currency ?? '') })),
-  updateDriveExpense: (vehicleId: string, expenseId: string, data: any) =>
-    request<any>(`/vehicles/${vehicleId}/expenses/${expenseId}`, { method: 'PUT', body: JSON.stringify(data) }, t('shell.api.tollEdit')),
-  getDriveExpense: (vehicleId: string, expenseId: string) => request<any>(`/vehicles/${vehicleId}/expenses/${expenseId}`),
+  createDriveExpense: (vehicleId: string, data: DriveExpenseInput) =>
+    request<DriveExpense | QueuedResult>(`/vehicles/${vehicleId}/expenses`, { method: 'POST', body: JSON.stringify(data) }, t('shell.api.toll', { amount: formatAmount(Number(data.amount), data.currency ?? '') })),
+  updateDriveExpense: (vehicleId: string, expenseId: string, data: DriveExpenseInput) =>
+    request<DriveExpense | QueuedResult>(`/vehicles/${vehicleId}/expenses/${expenseId}`, { method: 'PUT', body: JSON.stringify(data) }, t('shell.api.tollEdit')),
+  getDriveExpense: (vehicleId: string, expenseId: string) => request<DriveExpense>(`/vehicles/${vehicleId}/expenses/${expenseId}`),
   deleteDriveExpense: (vehicleId: string, expenseId: string) =>
     request<void>(`/vehicles/${vehicleId}/expenses/${expenseId}`, { method: 'DELETE' }),
-  getMaintenance: (vehicleId: string) => request<any[]>(`/vehicles/${vehicleId}/maintenance`),
-  createMaintenance: (vehicleId: string, data: any) =>
-    request<any>(`/vehicles/${vehicleId}/maintenance`, { method: 'POST', body: JSON.stringify(data) }, t('shell.api.expense', { description: data.description })),
+  getMaintenance: (vehicleId: string) => request<MaintenanceExpense[]>(`/vehicles/${vehicleId}/maintenance`),
+  createMaintenance: (vehicleId: string, data: MaintenanceExpenseInput) =>
+    request<MaintenanceExpense | QueuedResult>(`/vehicles/${vehicleId}/maintenance`, { method: 'POST', body: JSON.stringify(data) }, t('shell.api.expense', { description: data.description })),
   /** The same without the offline queue, for a caller that needs the record at once: it fails when the server is out of reach. */
-  createMaintenanceNow: (vehicleId: string, data: any) =>
-    request<any>(`/vehicles/${vehicleId}/maintenance`, { method: 'POST', body: JSON.stringify(data) }),
-  updateMaintenance: (vehicleId: string, maintenanceId: string, data: any) =>
-    request<any>(`/vehicles/${vehicleId}/maintenance/${maintenanceId}`, { method: 'PUT', body: JSON.stringify(data) }),
-  getMaintenanceExpense: (vehicleId: string, maintenanceId: string) => request<any>(`/vehicles/${vehicleId}/maintenance/${maintenanceId}`),
+  createMaintenanceNow: (vehicleId: string, data: MaintenanceExpenseInput) =>
+    request<MaintenanceExpense>(`/vehicles/${vehicleId}/maintenance`, { method: 'POST', body: JSON.stringify(data) }),
+  updateMaintenance: (vehicleId: string, maintenanceId: string, data: MaintenanceExpenseInput) =>
+    request<MaintenanceExpense>(`/vehicles/${vehicleId}/maintenance/${maintenanceId}`, { method: 'PUT', body: JSON.stringify(data) }),
+  getMaintenanceExpense: (vehicleId: string, maintenanceId: string) => request<MaintenanceExpense>(`/vehicles/${vehicleId}/maintenance/${maintenanceId}`),
   deleteMaintenance: (vehicleId: string, maintenanceId: string) =>
     request<void>(`/vehicles/${vehicleId}/maintenance/${maintenanceId}`, { method: 'DELETE' }),
   getCharges: (vehicleId: string, params: { page?: number; limit?: number; missingCost?: boolean; from?: string; to?: string; placeId?: string } = {}) => {
@@ -70,15 +70,15 @@ export const costsApi = {
     if (params.from) q.set('from', params.from)
     if (params.to) q.set('to', params.to)
     if (params.placeId) q.set('place_id', params.placeId)
-    return request<any>(`/vehicles/${vehicleId}/charges?${q.toString()}`)
+    return request<ChargeList>(`/vehicles/${vehicleId}/charges?${q.toString()}`)
   },
-  createCharge: (vehicleId: string, data: any) =>
-    request<any>(`/vehicles/${vehicleId}/charges`, { method: 'POST', body: JSON.stringify(data) }, t('shell.api.charge', { kwh: formatQuantity(Number(data.kwh_added)) })),
-  updateCharge: (vehicleId: string, chargeId: string, data: any) =>
-    request<any>(`/vehicles/${vehicleId}/charges/${chargeId}`, { method: 'PUT', body: JSON.stringify(data) }, t('shell.api.chargeCost')),
-  getCharge: (vehicleId: string, chargeId: string) => request<any>(`/vehicles/${vehicleId}/charges/${chargeId}`),
+  createCharge: (vehicleId: string, data: ChargeInput) =>
+    request<Charge | QueuedResult>(`/vehicles/${vehicleId}/charges`, { method: 'POST', body: JSON.stringify(data) }, t('shell.api.charge', { kwh: formatQuantity(Number(data.kwh_added)) })),
+  updateCharge: (vehicleId: string, chargeId: string, data: ChargeInput) =>
+    request<Charge | QueuedResult>(`/vehicles/${vehicleId}/charges/${chargeId}`, { method: 'PUT', body: JSON.stringify(data) }, t('shell.api.chargeCost')),
+  getCharge: (vehicleId: string, chargeId: string) => request<Charge>(`/vehicles/${vehicleId}/charges/${chargeId}`),
   deleteCharge: (vehicleId: string, chargeId: string) =>
-    request<any>(`/vehicles/${vehicleId}/charges/${chargeId}`, { method: 'DELETE' }),
+    request<void>(`/vehicles/${vehicleId}/charges/${chargeId}`, { method: 'DELETE' }),
   getEnergyOverview: (vehicleId: string, period: { months: number } | { from: string; to: string }) => {
     const q = new URLSearchParams('months' in period ? { months: String(period.months) } : { from: period.from, to: period.to })
     return request<EnergyOverviewData>(`/vehicles/${vehicleId}/energy-overview?${q.toString()}`)
@@ -106,7 +106,7 @@ export const costsApi = {
     request<any>(`/vehicles/${vehicleId}/charging-places/aliases`, { method: 'PUT', body: JSON.stringify({ text, place_id: placeId }) }),
 
   getDriveExpensesForDrive: (vehicleId: string, driveId: string) =>
-    request<any[]>(`/vehicles/${vehicleId}/drives/${driveId}/expenses`),
+    request<DriveExpense[]>(`/vehicles/${vehicleId}/drives/${driveId}/expenses`),
 
   // TCO Analytics
   getTCO: (vehicleId: string) => request<any>(`/vehicles/${vehicleId}/tco`),

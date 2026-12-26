@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { api, type CostEntryLine, type ExpenseDocumentHeader, type TollInvoiceMonth } from '@/services/api'
+import { api, type CostEntryLine, type ExpenseDocumentHeader, type MaintenanceExpense, type TollInvoiceMonth } from '@/services/api'
 import { useVehicleStore } from '@/stores/vehicle'
 import { useConfirm } from '@/composables/useConfirm'
 import { deleteWithUndo } from '@/composables/useUndoableDelete'
@@ -30,7 +30,7 @@ export function useCostEntryActions(hooks: { hide: (id: string) => void; restore
   const editing = ref<any | null>(null)
   const documents = ref<ExpenseDocumentHeader[]>([])
   // The earlier maintenance entries, read when a new one is added: they suggest descriptions and close a revision
-  const maintenanceExpenses = ref<any[]>([])
+  const maintenanceExpenses = ref<MaintenanceExpense[]>([])
 
   const fail = (err: any) => void showAlert(t('common.errorWithMessage', { message: err?.message ?? '' }), t('shell.confirm.error'), 'danger')
 
@@ -57,7 +57,7 @@ export function useCostEntryActions(hooks: { hide: (id: string) => void; restore
   }
 
   /** Opens an existing maintenance / recurring record directly for editing. */
-  function openMaintenanceRecord(record: any) {
+  function openMaintenanceRecord(record: MaintenanceExpense) {
     const vehicle = vehicleStore.activeVehicle
     if (!vehicle) return
     editing.value = record

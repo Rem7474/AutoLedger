@@ -3,7 +3,7 @@ import NumberInput from '@/components/NumberInput.vue'
 import { intlLocale, t } from '@/i18n'
 import DistanceInput from '@/components/DistanceInput.vue'
 import { computed, ref, watch } from 'vue'
-import { api } from '@/services/api'
+import { api, type Vehicle } from '@/services/api'
 import { currencySymbol, formatAmount } from '@/currency'
 import { useConfirm } from '@/composables/useConfirm'
 import { RefreshCw, FileText, ChevronLeft, ChevronRight, Check, Wallet, CreditCard, KeyRound } from '@/icons'
@@ -26,7 +26,7 @@ import { useStaleWrite } from '@/composables/useStaleWrite'
 
 // The acquisition contract of a vehicle (purchase, loan, LOA, LLD) in three steps. \`ownership\` is the saved
 // contract (null when there is none); saving reports the stored contract, deleting reports deleted.
-const props = defineProps<{ vehicle: any | null; ownership: any | null }>()
+const props = defineProps<{ vehicle: Vehicle | null; ownership: any | null }>()
 const emit = defineEmits<{ saved: [ownership: any]; deleted: [] }>()
 const currency = computed(() => props.vehicle?.currency ?? '')
 const open = defineModel<boolean>('open', { required: true })
@@ -35,7 +35,7 @@ const { explainStaleWrite } = useStaleWrite()
 
 const ownershipVehicle = computed(() => props.vehicle)
 const currentOwnershipStep = ref(1)
-const ownershipForm = ref(ownershipFormFrom(null, {}))
+const ownershipForm = ref(ownershipFormFrom(null, null))
 
 watch(open, (isOpen) => {
   if (!isOpen || !props.vehicle) return

@@ -8,13 +8,13 @@ import { useRouter } from 'vue-router'
 import { Zap } from '@/icons'
 import { useConfirm } from '@/composables/useConfirm'
 import { useVehicleStore } from '@/stores/vehicle'
-import { api } from '@/services/api'
+import { api, type Vehicle } from '@/services/api'
 import { currencySymbol, formatAmount } from '@/currency'
 import { distanceUnit, formatDistance, formatPerDistanceValue, perDistance } from '@/units'
 import { hasEnergyEstimate } from '@/utils/vehicles'
 
 const props = defineProps<{
-  vehicle: any
+  vehicle: Vehicle
   canEdit: boolean
 }>()
 

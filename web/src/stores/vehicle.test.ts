@@ -57,7 +57,7 @@ describe('vehicle selection', () => {
 
     api.getVehicles.mockResolvedValue([tesla, { id: 'v2' }])
     await store.fetchVehicles()
-    expect(store.activeVehicle.id).toBe('v1')
+    expect(store.activeVehicle?.id).toBe('v1')
     expect(storage.get('teslacost_active_vehicle')).toBe('v1')
     expect(store.userRole).toBe('EDITOR')
     expect(store.isEditor && store.canEdit && !store.isOwner && !store.isViewer).toBe(true)
@@ -66,7 +66,7 @@ describe('vehicle selection', () => {
     expect(store.isLoading).toBe(false)
 
     store.setActiveVehicle('v2')
-    expect(store.activeVehicle.id).toBe('v2')
+    expect(store.activeVehicle?.id).toBe('v2')
     expect(store.userRole).toBe('OWNER')
   })
 
@@ -131,7 +131,7 @@ describe('vehicle selection', () => {
 
     api.getVehicles.mockRejectedValueOnce(new Error('down'))
     await store.fetchVehicles()
-    expect(store.activeVehicle.id).toBe('v1')
+    expect(store.activeVehicle?.id).toBe('v1')
   })
 })
 
@@ -342,7 +342,7 @@ describe('optional modules', () => {
     await store.fetchVehicles()
     api.saveVehicleModules.mockRejectedValue(new Error('down'))
     await expect(store.setModuleEnabled('v1', 'tires', false)).rejects.toThrow('down')
-    expect(store.activeVehicle.disabled_modules).toEqual([])
+    expect(store.activeVehicle?.disabled_modules).toEqual([])
   })
 
   it('records once what this browser had hidden for itself', async () => {
@@ -350,7 +350,7 @@ describe('optional modules', () => {
     const store = await freshStore()
     api.getVehicles.mockResolvedValue([mine])
     await store.fetchVehicles()
-    expect(store.activeVehicle.disabled_modules).toEqual(['carpools'])
+    expect(store.activeVehicle?.disabled_modules).toEqual(['carpools'])
     expect(storage.has('autoledger_disabled_modules')).toBe(false)
     await store.fetchVehicles()
     expect(api.saveVehicleModules).toHaveBeenCalledOnce()

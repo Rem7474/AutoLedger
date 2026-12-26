@@ -1,7 +1,143 @@
 // Shared API response and request types.
+import type { VehicleCapabilities } from '@/utils/capabilities'
+
 export interface QueuedResult {
   queued: true
 }
+
+export type VehicleRole = 'OWNER' | 'EDITOR' | 'VIEWER'
+
+/** A vehicle the user owns or is a member of. The secrets of its TeslaMate connection are never sent. */
+export interface Vehicle {
+  id: string
+  version: number
+  user_id: string
+  role?: VehicleRole
+  name: string
+  make: string
+  model: string
+  vin?: string | null
+  powertrain: string
+  /** ISO 4217 code, fixed at the creation of the vehicle. */
+  currency: string
+  current_odometer: number
+  telemetry_mode: string
+  teslamate_car_id?: number | null
+  teslamate_api_url?: string | null
+  teslamate_auth_type: 'NONE' | 'BEARER' | 'BASIC'
+  teslamate_basic_user?: string | null
+  teslamate_grafana_url?: string | null
+  teslamate_url?: string | null
+  estimated_kwh_100km?: number | null
+  estimated_price_per_kwh?: number | null
+  /** Share of the distance driven on electricity (0 to 1) the owner accepted for a plug-in hybrid. */
+  hybrid_electric_share?: number | null
+  hybrid_fuel_l_100km?: number | null
+  battery_usable_kwh?: number | null
+  default_driver_id?: string | null
+  tariff_plan_id?: string | null
+  is_home_charger_default: boolean
+  toll_detection: 'auto' | 'on' | 'off'
+  toll_detection_active: boolean
+  capabilities: VehicleCapabilities
+  disabled_modules: string[]
+  created_at: string
+  updated_at: string
+}
+
+export interface Charge {
+  id: string
+  version: number
+  vehicle_id: string
+  teslamate_charge_id?: number | null
+  date: string
+  end_date?: string | null
+  address?: string | null
+  /** A place chosen for this session; otherwise its address decides. */
+  place_id: string | null
+  kwh_added: number
+  kwh_used?: number | null
+  /** `null` when unknown; 0 is a known cost (free charging) unless `cost_to_review`. */
+  cost: number | null
+  cost_source: string
+  cost_to_review: boolean
+  cost_reviewed_at?: string | null
+  currency: string
+  fx_rate?: number | null
+  odometer?: number | null
+  start_battery_level?: number | null
+  end_battery_level?: number | null
+  is_manual: boolean
+  notes?: string | null
+  document_id?: string | null
+  document_filename?: string | null
+  origin: string
+  created_at: string
+}
+
+export interface ChargeList {
+  charges: Charge[]
+  total: number
+  page: number
+  limit: number
+  charges_without_cost: number
+}
+
+/** A toll, a parking fee or another expense of a trip. */
+export interface DriveExpense {
+  id: string
+  version: number
+  vehicle_id: string
+  trip_group_id?: string | null
+  trip_group_name?: string | null
+  drive_id?: string | null
+  drive_title?: string | null
+  trip_group_drive_ids?: string[]
+  type: string
+  amount: number
+  currency: string
+  fx_rate?: number | null
+  /** The share of a trip's expense that falls on the drive asked for. */
+  allocated_amount?: number | null
+  date: string
+  notes?: string | null
+  document_id?: string | null
+  document_filename?: string | null
+  source: string
+  created_at: string
+}
+
+export interface MaintenanceExpense {
+  id: string
+  version: number
+  vehicle_id: string
+  category: string
+  amount: number
+  currency: string
+  fx_rate?: number | null
+  date: string
+  odometer?: number | null
+  is_recurring: boolean
+  recurrence_interval_months?: number | null
+  recurrence_end_date?: string | null
+  amortization_mode: string
+  coverage_km?: number | null
+  coverage_months?: number | null
+  closes_maintenance_id?: string | null
+  description: string
+  document_id?: string | null
+  document_filename?: string | null
+  created_at: string
+  updated_at: string
+}
+
+/** What a save sends: the fields of the record, and the version it was read at so that a newer one is not overwritten. */
+type SaveInput<T> = Partial<Omit<T, 'id' | 'version' | 'vehicle_id' | 'created_at' | 'updated_at'>> & { expected_version?: number }
+export type ChargeInput = SaveInput<Charge>
+/** `drive_ids` groups several drives in a new trip that carries the expense. */
+export type DriveExpenseInput = SaveInput<DriveExpense> & { drive_ids?: string[] }
+export type MaintenanceExpenseInput = SaveInput<MaintenanceExpense>
+export type VehicleInput = SaveInput<Vehicle> & { teslamate_api_key?: string; teslamate_basic_pass?: string }
 
 export interface AuthConfig {
   registration_enabled: boolean

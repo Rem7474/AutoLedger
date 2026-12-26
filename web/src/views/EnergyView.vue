@@ -18,7 +18,7 @@ import ChargeModal from '@/components/expenses/ChargeModal.vue'
 import QualifyChargesModal from '@/components/expenses/QualifyChargesModal.vue'
 import DocumentPreviewModal from '@/components/expenses/DocumentPreviewModal.vue'
 import CSVImportModal from '@/components/CSVImportModal.vue'
-import { api, type ExpenseDocumentHeader, type TariffPlan } from '@/services/api'
+import { api, type ExpenseDocumentHeader, type TariffPlan, type Charge } from '@/services/api'
 import { useVehicleStore } from '@/stores/vehicle'
 import { useConfirm } from '@/composables/useConfirm'
 import { useDocumentPreview } from '@/composables/useDocumentPreview'
@@ -118,7 +118,7 @@ const { previewDoc, closeDocPreview, viewOrDownloadDocument } = useDocumentPrevi
 
 // Modals
 const showChargeModal = ref(false)
-const editingCharge = ref<any | null>(null)
+const editingCharge = ref<Charge | null>(null)
 const showPlacesModal = ref(false)
 const showQualifyModal = ref(false)
 const showCSVImportModal = ref(false)
@@ -181,7 +181,7 @@ function toggleMissingCost() {
   void router.replace({ query })
 }
 
-async function reviewChargeCost(c: any, reviewed: boolean) {
+async function reviewChargeCost(c: Charge, reviewed: boolean) {
   try {
     await api.setChargeCostReview(vehicleId.value, c.id, reviewed)
     await refreshData()
@@ -196,7 +196,7 @@ function openAddChargeModal() {
   void loadDocuments(true)
 }
 
-async function openEditChargeModal(c: any) {
+async function openEditChargeModal(c: Charge) {
   if (!vehicle.value) return
   try {
     const [record] = await Promise.all([api.getCharge(vehicle.value.id, c.id), loadDocuments(true)])
