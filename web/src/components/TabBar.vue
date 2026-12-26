@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, type Component } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue'
+import { scrollToShow } from '@/utils/scrollToShow'
 
 export interface TabItem {
   key: string
@@ -26,6 +27,19 @@ function updateEdges() {
   canScrollRight.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
 }
 
+// A page opened straight on its last tab, or a tab half hidden by the edge: the selected one is brought into view
+function showSelected() {
+  const el = scroller.value
+  const button = el?.querySelector<HTMLElement>('[aria-selected="true"]')
+  if (el && button) {
+    el.scrollLeft = scrollToShow(
+      { start: el.scrollLeft, size: el.clientWidth, content: el.scrollWidth },
+      { start: button.offsetLeft, size: button.offsetWidth },
+    )
+  }
+  updateEdges()
+}
+
 function select(key: string) {
   emit('update:modelValue', key)
 }
@@ -44,14 +58,15 @@ async function onKeydown(event: KeyboardEvent) {
   await nextTick()
   const button = scroller.value?.querySelector<HTMLElement>(`#${props.idPrefix}-${keys[next]}`)
   button?.focus()
-  button?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
 }
+
+watch([() => props.modelValue, () => props.tabs.map((tab) => tab.key).join()], showSelected, { flush: 'post' })
 
 let observer: ResizeObserver | null = null
 onMounted(() => {
-  updateEdges()
+  showSelected()
   if (typeof ResizeObserver !== 'undefined' && scroller.value) {
-    observer = new ResizeObserver(updateEdges)
+    observer = new ResizeObserver(showSelected)
     observer.observe(scroller.value)
   }
 })
@@ -60,7 +75,7 @@ onBeforeUnmount(() => observer?.disconnect())
 
 <template>
   <div class="relative border-b border-slate-800">
-    <div ref="scroller" class="flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" :aria-label="label" @scroll.passive="updateEdges">
+    <div ref="scroller" class="relative flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" :aria-label="label" @scroll.passive="updateEdges">
       <button
         v-for="t in tabs"
         :id="`${idPrefix}-${t.key}`"

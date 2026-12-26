@@ -8,7 +8,7 @@ import ListSummary from '@/components/ListSummary.vue'
 import DrivesPeriodControls from '@/components/drives/DrivesPeriodControls.vue'
 import DrivesPeriodBar from '@/components/drives/DrivesPeriodBar.vue'
 import { useIsMobile } from '@/composables/useIsMobile'
-import { formatMonthLabel, type PeriodMode } from '@/utils/drives'
+import { monthInSentence, type PeriodMode } from '@/utils/drives'
 
 // One bar for the list filters: the period, the address search, and the quick filters of the page in the `filters`
 // slot. On a phone the bar is the search and a Filters button, the quick filters are edited in a sheet and the
@@ -38,7 +38,6 @@ function clearSearch() {
   emit('change')
 }
 
-const formattedSelectedMonth = computed(() => formatMonthLabel(selectedMonth.value))
 
 // The drives list is paged and the API returns the count of the filter, not its totals: the distance, energy and
 // cost of a page would read as the filter's, so only trips (not paged) carry a total. A selection has its own summary.
@@ -146,7 +145,7 @@ const summaryChips = computed(() =>
       <strong class="text-white">{{ total }}</strong>
       {{ mode === 'TRIPS' ? $t('drives.drivesToolbar.tripSFound', {}, total) : $t('drives.drivesToolbar.driveSFound', {}, total) }}
       <i18n-t v-if="periodMode === 'MONTH'" keypath="drives.drivesToolbar.inMonth" tag="span">
-        <template #month><span class="font-semibold text-slate-200">{{ formattedSelectedMonth }}</span></template>
+        <template #month><span class="font-semibold text-slate-200">{{ monthInSentence(selectedMonth) }}</span></template>
       </i18n-t>
     </ListSummary>
   </div>

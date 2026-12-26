@@ -320,7 +320,6 @@
     "setUpWebhook": "Set up a webhook",
     "dueSoon": "Due soon",
     "tires": "Tires",
-    "maintenance": "Maintenance",
     "kmOver": "{km} {unit} overdue",
     "kmLeft": "{km} {unit} left",
     "daysOver": "{days} d overdue",
