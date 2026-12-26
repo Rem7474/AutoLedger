@@ -51,6 +51,7 @@ func (r *Repository) CreateVehicle(ctx context.Context, v *models.Vehicle) error
 	}
 	// The default driver is a person of the vehicle, created below once the vehicle exists.
 	v.DefaultDriverID = nil
+	v.DisabledModules = []string{}
 	query := `
 		INSERT INTO vehicles (
 			user_id, name, vin, current_odometer,
@@ -138,7 +139,7 @@ func (r *Repository) ListVehiclesByUserID(ctx context.Context, userID string) ([
 		       v.estimated_kwh_100km, v.estimated_price_per_kwh, v.currency, v.powertrain,
 		       v.telemetry_mode, v.make, v.model,
 		       v.default_driver_id, v.tariff_plan_id, v.is_home_charger_default, v.toll_detection,
-		       v.hybrid_electric_share, v.hybrid_fuel_l_100km, v.battery_usable_kwh,
+		       v.hybrid_electric_share, v.hybrid_fuel_l_100km, v.battery_usable_kwh, v.disabled_modules,
 		       v.created_at, v.updated_at, v.version,
 		       vm.role
 		FROM vehicles v
@@ -161,7 +162,7 @@ func (r *Repository) ListVehiclesByUserID(ctx context.Context, userID string) ([
 			&v.EstimatedKwh100km, &v.EstimatedPricePerKwh, &v.Currency, &v.Powertrain,
 			&v.TelemetryMode, &v.Make, &v.Model,
 			&v.DefaultDriverID, &v.TariffPlanID, &v.IsHomeChargerDefault, &v.TollDetection,
-			&v.HybridElectricShare, &v.HybridFuelL100km, &v.BatteryUsableKwh,
+			&v.HybridElectricShare, &v.HybridFuelL100km, &v.BatteryUsableKwh, &v.DisabledModules,
 			&v.CreatedAt, &v.UpdatedAt, &v.Version, &role,
 		); err != nil {
 			return nil, err
@@ -208,7 +209,7 @@ func (r *Repository) GetVehicleByID(ctx context.Context, id, userID string) (*mo
 		       v.estimated_kwh_100km, v.estimated_price_per_kwh, v.currency, v.powertrain,
 		       v.telemetry_mode, v.make, v.model,
 		       v.default_driver_id, v.tariff_plan_id, v.is_home_charger_default, v.toll_detection,
-		       v.hybrid_electric_share, v.hybrid_fuel_l_100km, v.battery_usable_kwh,
+		       v.hybrid_electric_share, v.hybrid_fuel_l_100km, v.battery_usable_kwh, v.disabled_modules,
 		       v.created_at, v.updated_at, v.version,
 		       vm.role
 		FROM vehicles v
@@ -221,7 +222,7 @@ func (r *Repository) GetVehicleByID(ctx context.Context, id, userID string) (*mo
 		&v.EstimatedKwh100km, &v.EstimatedPricePerKwh, &v.Currency, &v.Powertrain,
 		&v.TelemetryMode, &v.Make, &v.Model,
 		&v.DefaultDriverID, &v.TariffPlanID, &v.IsHomeChargerDefault, &v.TollDetection,
-		&v.HybridElectricShare, &v.HybridFuelL100km, &v.BatteryUsableKwh,
+		&v.HybridElectricShare, &v.HybridFuelL100km, &v.BatteryUsableKwh, &v.DisabledModules,
 		&v.CreatedAt, &v.UpdatedAt, &v.Version, &role,
 	)
 	if err != nil {
@@ -318,6 +319,19 @@ func (r *Repository) UpdateVehicleEstimatedEnergy(ctx context.Context, vehicleID
 	tag, err := r.pool.Exec(ctx, query, kwh100km, eurPerKwh, vehicleID, userID)
 	if err != nil {
 		return fmt.Errorf("failed to update estimated energy: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// SetVehicleDisabledModules replaces the optional modules hidden for a vehicle. The vehicle form does not carry them,
+// so the version it checks stays as it is. The caller checks the role.
+func (r *Repository) SetVehicleDisabledModules(ctx context.Context, vehicleID string, modules []string) error {
+	tag, err := r.pool.Exec(ctx, `UPDATE vehicles SET disabled_modules = $1, updated_at = NOW() WHERE id = $2::uuid`, modules, vehicleID)
+	if err != nil {
+		return fmt.Errorf("failed to update the modules of the vehicle: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
 		return ErrNotFound

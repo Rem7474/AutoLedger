@@ -5,6 +5,7 @@ const api = {
   getVehicles: vi.fn(),
   syncVehicle: vi.fn(),
   getSyncStatus: vi.fn(),
+  saveVehicleModules: vi.fn(),
 }
 vi.mock('@/services/api', () => ({ api }))
 
@@ -33,6 +34,7 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => storage.get(k) ?? null,
     setItem: (k: string, v: string) => void storage.set(k, v),
+    removeItem: (k: string) => void storage.delete(k),
   })
   vi.stubGlobal('document', doc)
   Object.values(api).forEach((fn) => fn.mockReset())
@@ -312,5 +314,57 @@ describe('automatic refresh', () => {
 
     store.stopAutoRefresh()
     expect(doc.listeners.has('visibilitychange')).toBe(false)
+  })
+})
+
+describe('optional modules', () => {
+  const kept = JSON.stringify({ v1: ['carpools'] })
+  const mine = { ...tesla, capabilities: { write: true }, disabled_modules: [] as string[] }
+
+  beforeEach(() => {
+    api.saveVehicleModules.mockImplementation(async (_id: string, disabled_modules: string[]) => ({ disabled_modules }))
+  })
+
+  it('saves a module hidden for one vehicle and leaves the others alone', async () => {
+    const store = await freshStore()
+    api.getVehicles.mockResolvedValue([mine, { ...mine, id: 'v2' }])
+    await store.fetchVehicles()
+    await store.setModuleEnabled('v1', 'tires', false)
+    expect(api.saveVehicleModules).toHaveBeenCalledExactlyOnceWith('v1', ['tires'])
+    expect(store.vehicles.map((v: any) => v.disabled_modules)).toEqual([['tires'], []])
+    await store.setModuleEnabled('gone', 'tires', false)
+    expect(api.saveVehicleModules).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the shown state when the save fails', async () => {
+    const store = await freshStore()
+    api.getVehicles.mockResolvedValue([mine])
+    await store.fetchVehicles()
+    api.saveVehicleModules.mockRejectedValue(new Error('down'))
+    await expect(store.setModuleEnabled('v1', 'tires', false)).rejects.toThrow('down')
+    expect(store.activeVehicle.disabled_modules).toEqual([])
+  })
+
+  it('records once what this browser had hidden for itself', async () => {
+    storage.set('autoledger_disabled_modules', kept)
+    const store = await freshStore()
+    api.getVehicles.mockResolvedValue([mine])
+    await store.fetchVehicles()
+    expect(store.activeVehicle.disabled_modules).toEqual(['carpools'])
+    expect(storage.has('autoledger_disabled_modules')).toBe(false)
+    await store.fetchVehicles()
+    expect(api.saveVehicleModules).toHaveBeenCalledOnce()
+  })
+
+  it('tries again at the next load when they could not be recorded', async () => {
+    storage.set('autoledger_disabled_modules', kept)
+    const store = await freshStore()
+    api.getVehicles.mockResolvedValue([mine])
+    api.saveVehicleModules.mockRejectedValueOnce(new Error('down'))
+    await store.fetchVehicles()
+    expect(store.loadError).toBeNull()
+    expect(storage.get('autoledger_disabled_modules')).toBe(kept)
+    await store.fetchVehicles()
+    expect(storage.has('autoledger_disabled_modules')).toBe(false)
   })
 })

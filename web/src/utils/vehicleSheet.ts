@@ -1,4 +1,4 @@
-import type { OptionalModule } from '@/stores/preferences'
+import type { OptionalModule } from '@/utils/vehicleModules'
 
 // Which entries the vehicle hub shows, in its three groups. Energy/consumption and full TCO totals
 // live in their dedicated destinations (/energy and /costs?tab=ANALYSIS), keeping the vehicle hub
@@ -14,6 +14,7 @@ export interface VehicleSheetInput {
   charges: boolean
   refuels: boolean
   isOwner: boolean
+  canEdit: boolean
   hasTco: boolean
   vehicleCount: number
   disabledModules?: readonly OptionalModule[]
@@ -32,7 +33,8 @@ export function vehicleSheetGroups(i: VehicleSheetInput): Record<VehicleSheetGro
   if (i.isOwner) ownership.push('contract')
   if (!disabled.has('comparison')) ownership.push('comparison')
 
-  const settings: VehicleSheetEntry[] = ['dataSources', 'sharing', 'modules']
+  const settings: VehicleSheetEntry[] = ['dataSources', 'sharing']
+  if (i.canEdit) settings.push('modules')
   if (i.isOwner) settings.push('edit')
   settings.push('manage')
 
