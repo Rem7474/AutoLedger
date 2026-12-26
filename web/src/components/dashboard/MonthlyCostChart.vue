@@ -26,12 +26,18 @@ const activePeriod = computed(() => props.period ?? periodStore.costs)
 const filteredMonthlyCosts = computed(() => filterMonthsByPeriod(props.monthlyCosts || [], activePeriod.value))
 let monthlyChartInstance: Chart | null = null
 
-// Cash: what was paid in the month, the view the page's headline reads. Economic: each cost spread over the period it
-// covers, so a one-off purchase does not crush the other months.
-const mode = ref<MonthDetailMode>('economic')
+// Cash: what was paid in the month, the view the page's headline reads. Economic: the real cost, each amount spread over
+// the period it covers, so a one-off purchase does not crush the other months.
+const mode = ref<MonthDetailMode>('cash')
+const hint = computed(() => {
+  if (mode.value === 'cash') return t('dashboard.monthlyCostChart.cashHint')
+  if (filteredMonthlyCosts.value.some((m: any) => m.depreciation_known !== true)) return t('dashboard.monthlyCostChart.economicHintNoDepreciation')
+  return filteredMonthlyCosts.value.some((m: any) => Number(m.depreciation)) ? t('dashboard.monthlyCostChart.economicHintDepreciation') : t('dashboard.monthlyCostChart.economicHint')
+})
 // The legend takes the short names so that it stays on two lines on a phone; the table and the tooltips keep the full ones
 const seriesLabel = (key: string, short = false): string => {
   const labels: Record<string, string> = {
+    depreciation: t('dashboard.breakdown.depreciation'),
     energy: t('dashboard.donut.energy'),
     tires: t('dashboard.monthlyCostChart.tires'),
     maintenance: t('dashboard.monthlyCostChart.maintenance'),
@@ -68,7 +74,7 @@ function renderChart() {
 
   const filteredList = filteredMonthlyCosts.value
   const filteredLabels = filteredList.map((m: any) => formatMonthLabel(m.month))
-  const { series, totals, nets, netPerKm } = monthlyCostSeries(filteredList, mode.value)
+  const { series, totals, nets, perKm } = monthlyCostSeries(filteredList, mode.value)
 
   monthlyChartInstance = new Chart(monthlyChartRef.value, {
     type: 'bar',
@@ -146,15 +152,10 @@ function renderChart() {
                 const net = nets[dataIndex]
                 if (net !== null) {
                   lines.push(t('dashboard.monthlyCostChart.netOfCarpooling', { total: formatAmount(net, currency.value) }))
-                  const perKm = netPerKm[dataIndex]
-                  if (perKm !== null) {
-                    lines.push(
-                      t('dashboard.monthlyCostChart.netCostPerKm', {
-                        unit: distanceUnit(),
-                        cost: formatAmount(perDistance(perKm), currency.value, 3),
-                      }),
-                    )
-                  }
+                }
+                const cost = perKm[dataIndex]
+                if (cost !== null) {
+                  lines.push(t('dashboard.monthlyCostChart.realCostPerKm', { unit: distanceUnit(), cost: formatAmount(perDistance(cost), currency.value, 3) }))
                 }
               }
               return lines
@@ -197,7 +198,7 @@ onUnmounted(() => {
         ]"
       />
     </div>
-    <p class="-mt-2 mb-3 text-xs text-slate-400">{{ mode === 'economic' ? $t('dashboard.monthlyCostChart.economicHint') : $t('dashboard.monthlyCostChart.cashHint') }}</p>
+    <p class="-mt-2 mb-3 text-xs text-slate-400">{{ hint }}</p>
     <div class="relative min-h-44 flex-1 sm:min-h-56">
       <canvas ref="monthlyChartRef" role="img" :aria-label="`${$t('dashboard.monthlyCostChart.monthlyCostTrendByCategory')} · ${mode === 'economic' ? $t('dashboard.monthlyCostChart.economic') : $t('dashboard.monthlyCostChart.cash')}`"></canvas>
     </div>

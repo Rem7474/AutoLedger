@@ -3,13 +3,13 @@
     "label": "Cash paid",
     "definition": "Amounts actually paid, as recorded. Energy estimated for distance without drive data is included and always named."
   },
-  "economicCost": {
-    "label": "Economic cost",
-    "definition": "Costs spread over the period they cover instead of the day they were paid."
+  "realCost": {
+    "label": "Real cost",
+    "definition": "Costs spread over the period they cover instead of the day they were paid, depreciation included when it is entered."
   },
   "fullCost": {
     "label": "Full cost",
-    "definition": "The economic cost plus depreciation: what owning the vehicle really costs."
+    "definition": "The real cost since purchase, depreciation included: what owning the vehicle really costs."
   },
   "runningCost": {
     "label": "Running cost",
@@ -57,7 +57,7 @@
   },
   "donutFull": {
     "label": "Full cost",
-    "definition": "Economic cost: tire wear spread over use, depreciation included."
+    "definition": "Real cost: tire wear spread over use, depreciation included."
   },
   "donutCash": {
     "label": "Cash paid",

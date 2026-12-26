@@ -3,13 +3,13 @@
     "label": "Décaissé",
     "definition": "Montants réellement payés, tels qu'enregistrés. L'énergie estimée pour la distance sans trajet est incluse et toujours nommée."
   },
-  "economicCost": {
-    "label": "Coût économique",
-    "definition": "Coûts répartis sur la période qu'ils couvrent au lieu du jour où ils ont été payés."
+  "realCost": {
+    "label": "Coût réel",
+    "definition": "Coûts répartis sur la période qu'ils couvrent au lieu du jour où ils ont été payés, décote comprise quand elle est renseignée."
   },
   "fullCost": {
     "label": "Coût complet",
-    "definition": "Le coût économique plus la dépréciation : ce que coûte réellement la possession du véhicule."
+    "definition": "Le coût réel depuis l'achat, décote comprise : ce que coûte réellement la possession du véhicule."
   },
   "runningCost": {
     "label": "Coût d'usage",
@@ -57,7 +57,7 @@
   },
   "donutFull": {
     "label": "Coût complet",
-    "definition": "Coût économique : usure des pneus amortie et décote incluses."
+    "definition": "Coût réel : usure des pneus amortie et décote incluses."
   },
   "donutCash": {
     "label": "Sommes payées",

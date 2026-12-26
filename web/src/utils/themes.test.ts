@@ -140,11 +140,12 @@ describe('themes', () => {
     expect(themeOfExpense('REPAIR')).toBe('repairs')
     expect(themeOfExpense('OTHER')).toBe('other')
   })
-  it('draws five themes and one neutral series in a chart, repairs with maintenance', () => {
-    expect(CHART_GROUPS).toHaveLength(6)
+  it('draws six themes and one series for the rest in a chart, repairs with maintenance', () => {
+    expect(CHART_GROUPS).toHaveLength(7)
     expect(chartGroupOf('energy')).toBe('energy')
+    expect(chartGroupOf('depreciation')).toBe('depreciation')
     expect(chartGroupOf('repairs')).toBe('maintenance')
-    for (const theme of ['tolls', 'subscriptions', 'taxes', 'accessories', 'depreciation', 'other'] as const) expect(chartGroupOf(theme)).toBe('other')
+    for (const theme of ['tolls', 'subscriptions', 'taxes', 'accessories', 'other'] as const) expect(chartGroupOf(theme)).toBe('other')
   })
 
   it('keeps stacked neighbours apart in a chart, energy beside tires included', () => {

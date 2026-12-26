@@ -5,8 +5,8 @@ The dashboard, the fleet comparison and the month detail use the same terms. Eac
 | Term | Definition |
 | --- | --- |
 | Cash paid | Amounts actually paid, as recorded. Energy estimated for distance without drive data is included and always shown as "of which … estimated energy". |
-| Economic cost | Costs spread over the period they cover instead of the day they were paid (amortized maintenance, tires and financing). |
-| Full cost | The economic cost plus depreciation: what owning the vehicle really costs. |
+| Real cost | Costs spread over the period they cover instead of the day they were paid (amortized maintenance, tires and financing), plus depreciation when it is entered. A lease has no depreciation of its own: its rents pay for it. |
+| Full cost | The real cost since the purchase: what owning the vehicle really costs. |
 | Running cost | Energy or fuel, tolls and parking only. |
 | Consumption at the wheel | Energy used while driving, as measured by the vehicle (energy panel). |
 | Consumption at the plug | Energy drawn when charging, losses included, over the distance driven (fleet comparison). |
@@ -15,4 +15,9 @@ The dashboard, the fleet comparison and the month detail use the same terms. Eac
 
 ## Period of the dashboard figures
 
-The cash paid card leads with the last 12 calendar months, the current month included, with the economic cost and its cost per distance over the same months; the value since the first record is secondary text. With less history the card names the months it covers. These figures are the sums of the bars of the monthly charts over that window.
+The home page reads two bases, each for what it answers:
+
+- **Totals are the cash paid**, net of what the passengers of the carpools paid back: the month so far (the part still scheduled is named apart), the last 12 complete months and their monthly average.
+- **The cost per distance is the real cost** over the same months, net of the carpools. When the depreciation is not entered, the page says that the figure leaves it out.
+
+The month detail shows the two totals side by side. The monthly chart opens on the cash paid and can show the real cost.

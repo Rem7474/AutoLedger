@@ -6,7 +6,7 @@ import CostItemRow from '@/components/costs/CostItemRow.vue'
 import { formatPercent } from '@/utils/numbers'
 import { intlLocale, t } from '@/i18n'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { Coins, Zap, Receipt, Disc, Wrench, Briefcase, ArrowRight, Activity, Shield, Users, ChevronLeft, ChevronRight, PieChart, Info, SlidersHorizontal } from '@/icons'
+import { Coins, Zap, Receipt, Disc, Wrench, Briefcase, ArrowRight, Activity, Shield, Users, ChevronLeft, ChevronRight, PieChart, Info, SlidersHorizontal, TrendingDown } from '@/icons'
 import { monthSwipeDirection, startsAtScreenEdge } from '@/utils/monthSwipe'
 import { buildMonthBreakdown, formatMonthName, type MonthDetailMode } from '@/utils/dashboard'
 import CostDonut from '@/components/costs/CostDonut.vue'
@@ -39,6 +39,7 @@ const ITEM_ICONS: Record<string, any> = {
   insurance: Shield,
   financing: Briefcase,
   other: Coins,
+  depreciation: TrendingDown,
 }
 
 const selectedMonthIndex = computed(() => {
@@ -86,14 +87,13 @@ const selectedMonthBreakdown = computed(() => {
   return { ...breakdown, items: breakdown.items.map((it) => ({ ...it, icon: ITEM_ICONS[it.key] })) }
 })
 
-// The bar follows the view mode, so its per-km figure says which basis it is on
-const barPerKmLabel = computed(() => t(monthDetailViewMode.value === 'economic' ? 'dashboard.monthDetailModal.costPricePerKm' : 'dashboard.monthDetailModal.paidPerKm', { unit: distanceUnit() }))
-
-/** A total over the month's distance; 0 for a month without one. */
-function perKmOf(total: number): number {
-  const km = selectedMonthBreakdown.value?.distanceKm ?? 0
-  return km > 0 ? total / km : 0
-}
+// The real cost says whether the loss of value is in it; a leased vehicle has none of its own
+const realCostBasis = computed(() => {
+  const b = selectedMonthBreakdown.value
+  if (!b?.depreciationKnown) return t('dashboard.monthDetailModal.withoutDepreciation')
+  return b.depreciation !== 0 ? t('dashboard.monthDetailModal.withDepreciation') : t('dashboard.monthDetailModal.spreadCosts')
+})
+const perKmText = (value: number | null) => (value == null ? '—' : `${formatAmount(perDistance(value), currency.value, 3)}/${distanceUnit()}`)
 
 function onKeydown(e: KeyboardEvent) {
   if (!selectedMonth.value) return
@@ -172,7 +172,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           :value="selectedMonthBreakdown.economicNetPerKm == null ? null : formatAmount(perDistance(selectedMonthBreakdown.economicNetPerKm), currency, 3)"
           :unit="`/${distanceUnit()}`"
         >
-          <span class="mt-0.5 block text-xs text-slate-400">{{ selectedMonthBreakdown.carpoolRevenue > 0 ? $t('dashboard.monthDetailModal.economicNetOfCarpooling') : $t('dashboard.monthDetailModal.economicBasis') }}</span>
+          <span class="mt-0.5 block text-xs text-slate-400">{{ realCostBasis }}</span>
         </KpiCard>
         <KpiCard
           compact
@@ -187,13 +187,13 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         </KpiCard>
         <KpiCard
           compact
-          term="economicCost"
+          term="realCost"
           :label="$t('dashboard.monthDetailModal.calculatedRunningCost')"
           :value="formatAmount(selectedMonthBreakdown.economicNetTotal, currency)"
         >
           <span class="mt-0.5 block text-xs text-slate-400">
-            <template v-if="selectedMonthBreakdown.carpoolRevenue > 0">{{ $t('dashboard.monthDetailModal.grossCostPriceLine', { gross: formatAmount(selectedMonthBreakdown.economicTotal, currency), amount: selectedMonthBreakdown.costPerKm == null ? '—' : formatAmount(perDistance(selectedMonthBreakdown.costPerKm), currency, 3), unit: distanceUnit() }) }}</template>
-            <template v-else>{{ $t('dashboard.monthDetailModal.costPriceLine', { amount: selectedMonthBreakdown.costPerKm == null ? '—' : formatAmount(perDistance(selectedMonthBreakdown.costPerKm), currency, 3), unit: distanceUnit() }) }}</template>
+            <template v-if="selectedMonthBreakdown.carpoolRevenue > 0">{{ $t('dashboard.monthDetailModal.grossLine', { amount: formatAmount(selectedMonthBreakdown.economicTotal, currency) }) }}</template>
+            <template v-else>{{ realCostBasis }}</template>
           </span>
         </KpiCard>
       </div>
@@ -233,7 +233,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         </div>
 
         <div class="flex items-center justify-between text-xs text-slate-400 flex-wrap gap-1">
-          <span>{{ $t('dashboard.monthDetailModal.fixedCostsSub') }}</span>
+          <span>{{ selectedMonthBreakdown.items.some((it) => it.key === 'depreciation') ? $t('dashboard.monthDetailModal.fixedCostsSubDepreciation') : $t('dashboard.monthDetailModal.fixedCostsSub') }}</span>
           <span>{{ $t('dashboard.monthDetailModal.variableCostsSub') }}</span>
         </div>
       </div>
@@ -248,7 +248,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           v-model="monthDetailViewMode"
           :label="$t('dashboard.monthDetailModal.breakdownCalculationMode')"
           :options="[
-            { value: 'economic', label: $t('dashboard.monthDetailModal.costPriceKm', { unit: distanceUnit(), cur: currencySymbol(currency) }) },
+            { value: 'economic', label: $t('dashboard.monthDetailModal.realCost', { cur: currencySymbol(currency) }) },
             { value: 'cash', label: $t('dashboard.monthDetailModal.cashExpenses', { cur: currencySymbol(currency) }) },
           ]"
         />
@@ -277,7 +277,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           <h4 class="text-xs font-bold text-white mb-2 flex items-center justify-between">
             <span>{{ $t('dashboard.monthDetailModal.figuresByExpenseCategory') }}</span>
             <span class="text-xs text-slate-400 font-normal">
-              {{ monthDetailViewMode === 'economic' ? $t('dashboard.monthDetailModal.smoothingIncluded') : $t('dashboard.monthDetailModal.cashAmounts') }}
+              {{ monthDetailViewMode === 'economic' ? realCostBasis : $t('dashboard.monthDetailModal.cashAmounts') }}
             </span>
           </h4>
 
@@ -289,11 +289,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                 :sub="item.note || undefined"
                 :amount="item.displayAmount"
                 :share-pct="item.sharePct"
-                :cost-per-km="item.costPerKm"
+                :cost-per-km="monthDetailViewMode === 'economic' ? item.costPerKm : undefined"
                 :color="item.color"
                 :currency="currency"
               >
-                <template v-if="item.subLabel" #badge>
+                <template v-if="item.subLabel && monthDetailViewMode === 'economic'" #badge>
                   <span class="text-xs px-1.5 py-0.5 bg-slate-700 text-slate-300 rounded font-normal">{{ item.subLabel }}</span>
                 </template>
                 <template v-if="contributionCategory(item.key) && item.displayAmount !== 0" #aside>
@@ -336,8 +336,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             class="mt-2"
             :total-label="selectedMonthBreakdown.carpoolRevenue > 0 ? $t('dashboard.monthDetailModal.netOfCarpooling') : $t('dashboard.monthDetailModal.monthTotal')"
             :total="formatAmount(selectedMonthBreakdown.carpoolRevenue > 0 ? selectedMonthBreakdown.netTotal : selectedMonthBreakdown.activeTotal, currency)"
-            :per-distance-label="barPerKmLabel"
-            :per-distance="`${formatAmount(perDistance(perKmOf(selectedMonthBreakdown.carpoolRevenue > 0 ? selectedMonthBreakdown.netTotal : selectedMonthBreakdown.activeTotal)), currency, 3)}/${distanceUnit()}`"
+            :per-distance-label="$t('dashboard.monthDetailModal.realCostPerKm', { unit: distanceUnit() })"
+            :per-distance="perKmText(selectedMonthBreakdown.economicNetPerKm)"
           >
             <div v-if="selectedMonthBreakdown.carpoolRevenue > 0" class="flex items-center justify-between gap-3 pt-3 border-t border-slate-700 text-slate-300" data-testid="month-gross-total">
               <div>
@@ -345,8 +345,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                 <div class="text-base font-bold tabular-nums">{{ formatAmount(selectedMonthBreakdown.activeTotal, currency) }}</div>
               </div>
               <div class="text-right">
-                <span class="text-xs font-semibold">{{ barPerKmLabel }}</span>
-                <div class="text-base font-bold tabular-nums">{{ formatAmount(perDistance(perKmOf(selectedMonthBreakdown.activeTotal)), currency, 3) }}/{{ distanceUnit() }}</div>
+                <span class="text-xs font-semibold">{{ $t('dashboard.monthDetailModal.realCostPerKm', { unit: distanceUnit() }) }}</span>
+                <div class="text-base font-bold tabular-nums">{{ perKmText(selectedMonthBreakdown.economicPerKm) }}</div>
               </div>
             </div>
           </CostTotalBar>

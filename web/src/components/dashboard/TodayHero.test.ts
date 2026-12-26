@@ -14,6 +14,7 @@ const baseHero = (over: Partial<TodayHeroData> = {}): TodayHeroData => ({
   month: '2026-12',
   spent: 100,
   scheduled: 0,
+  estimatedEnergy: 0,
   previous: { month: '2026-11', total: 389.47, share: 0.2568 },
   segments: [],
   ...over,

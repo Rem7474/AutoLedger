@@ -33,9 +33,12 @@ describe('cost item row', () => {
     expect(html).not.toContain('background-color')
   })
 
-  it('shows the share and the cost per distance only when both are known', async () => {
+  it('shows the share alone when the line has no cost per distance', async () => {
     expect(await render({ sharePct: 25, costPerKm: 0.05 })).toContain('(25')
-    expect(await render({ sharePct: 25 })).not.toContain('(25')
+    expect(await render({ sharePct: 25, costPerKm: 0.05 })).toContain('/km')
+    const paid = await render({ sharePct: 25 })
+    expect(paid).toContain('(25')
+    expect(paid).not.toContain('/km')
     expect(await render({ costPerKm: 0.05 })).not.toContain('/km')
   })
 

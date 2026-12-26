@@ -8,7 +8,7 @@ import type { YearOverview } from '@/utils/yearOverview'
 import { DEFAULT_PERIOD } from '@/utils/period'
 import MonthlyCostChart from '@/components/dashboard/MonthlyCostChart.vue'
 
-// The last 12 months headline (total, monthly average, per km) paired with the interactive stacked monthly cost chart;
+// The last 12 months headline (cash paid in total and per month, real cost per km) paired with the interactive stacked monthly cost chart;
 // clicking any bar opens the full month breakdown modal.
 const props = defineProps<{ overview: YearOverview; monthlyCosts: any[] | null }>()
 const emit = defineEmits<{ 'open-month': [month: any] }>()
@@ -40,6 +40,11 @@ const dashboardPeriod = DEFAULT_PERIOD
         </div>
       </dl>
     </router-link>
+    <p v-if="overview.estimatedEnergy > 0" class="mt-2 text-xs text-slate-400" data-testid="year-estimated">{{ $t('dashboard.breakdown.energyNote', { amount: money(overview.estimatedEnergy) }) }}</p>
+    <p v-if="overview.perKm != null && !overview.depreciationKnown" class="mt-2 text-xs text-slate-400" data-testid="year-no-depreciation">
+      {{ $t('dashboard.year.depreciationMissing', { unit: distanceUnit() }) }}
+      <router-link to="/vehicle" class="tap-text font-semibold text-slate-100 underline">{{ $t('dashboard.tcoMetricsGrid.depreciationMissingAction') }}</router-link>
+    </p>
 
     <MonthlyCostChart :monthly-costs="monthlyCosts" :period="dashboardPeriod" @open-month="emit('open-month', $event)" />
   </section>

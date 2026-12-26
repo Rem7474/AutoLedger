@@ -184,9 +184,9 @@
     "distanceKm": "Distance ({unit})",
     "lastMonthSDetail": "Détail dernier mois",
     "kmDriven": "Distance parcourue ({unit})",
-    "averageCostPerKm": "Coût moyen au {unit} ({cur}/{unit})",
+    "averageCostPerKm": "Coût réel au {unit} ({cur}/{unit})",
     "tooltipDistance": "Distance : {distance} {unit}",
-    "tooltipCostPerKm": "Coût de revient : {cost}/{unit}",
+    "tooltipCostPerKm": "Coût réel : {cost}/{unit}",
     "minDistanceNote": "Les mois de moins de {distance} {unit} ne sont pas tracés.",
     "inProgress": "en cours",
     "inProgressNote": "○ {month} : {cost}/{unit}, en cours, hors de l’échelle."
@@ -202,11 +202,10 @@
     "costBreakdownOfTheSelected": "Répartition des coûts du mois sélectionné",
     "breakdownOfTheMonth": "Répartition du mois",
     "cashExpenses": "Dépenses décaissées ({cur})",
-    "costPriceKm": "Coût de revient ({cur}/{unit})",
     "breakdownCalculationMode": "Mode de calcul de la répartition :",
     "paymentsThisMonth": "Règlements du mois",
     "totalPaidOutCash": "Décaissé",
-    "calculatedRunningCost": "Coût économique",
+    "calculatedRunningCost": "Coût réel",
     "costPerKilometre": "Coût au {unit}",
     "100GpsDrives": "100% trajets GPS",
     "totalDistance": "Distance totale",
@@ -214,7 +213,6 @@
     "nextMonth": "Mois suivant (→)",
     "previousMonth": "Mois précédent (←)",
     "ofWhichKmSmoothed": "dont {smoothedKm} {unit} lissés",
-    "smoothingIncluded": "Lissage d'usage inclus",
     "cashAmounts": "Montants comptants",
     "noExpense": "Aucune dépense",
     "fixedVsVariable": "Structure des coûts : fixes vs variables",
@@ -234,16 +232,14 @@
       "recurringYearly": "Récurrent, annuel",
       "insuranceNote": "Chaque paiement est compté dans le mois où il est payé ; il n'est pas réparti sur sa période de couverture."
     },
-    "paidBasis": "Décaissé",
-    "paidNetOfCarpooling": "Décaissé, net des covoiturages",
-    "economicBasis": "Coût économique",
-    "economicNetOfCarpooling": "Coût économique, net des covoiturages",
     "grossLine": "Brut {amount} · net des covoiturages",
-    "grossCostPriceLine": "Brut {gross} · {amount}/{unit}",
-    "costPriceLine": "Coût de revient {amount}/{unit}",
     "beforeCarpooling": "Avant covoiturage",
-    "costPricePerKm": "Coût de revient au {unit}",
-    "paidPerKm": "Décaissé au {unit}"
+    "withoutDepreciation": "Hors décote",
+    "withDepreciation": "Décote comprise",
+    "spreadCosts": "Coûts répartis",
+    "realCost": "Coût réel ({cur})",
+    "realCostPerKm": "Coût réel au {unit}",
+    "fixedCostsSubDepreciation": "Assurance, financement, décote, taxes & abonnements"
   },
   "monthlyCostChart": {
     "monthlyCostTrendByCategory": "Évolution mensuelle du coût par poste",
@@ -253,18 +249,20 @@
     "financing": "Financement",
     "monthTotal": "Total mois : {total}",
     "netOfCarpooling": "Net covoiturage : {total}",
-    "netCostPerKm": "Coût net par {unit} : {cost}",
     "netColumn": "Net covoiturage",
     "fixedVariableTooltip": "{fixedPct} % fixes • {variablePct} % variables",
     "view": "Vue",
-    "economic": "Économique",
+    "economic": "Coût réel",
     "cash": "Décaissé",
     "economicHint": "Chaque coût réparti sur la période qu'il couvre.",
     "cashHint": "Ce qui a été payé chaque mois.",
     "month": "Mois",
     "total": "Total",
     "otherShort": "Autres",
-    "othersGroup": "Péages, abonnements, taxes & autres"
+    "othersGroup": "Péages, abonnements, taxes & autres",
+    "economicHintDepreciation": "Chaque coût réparti sur la période qu'il couvre, décote comprise.",
+    "economicHintNoDepreciation": "Chaque coût réparti sur la période qu'il couvre, sans la décote, non renseignée.",
+    "realCostPerKm": "Coût réel au {unit} : {cost}"
   },
   "tagBreakdown": {
     "ofTollsAndParking": "{value} de péages & parkings",
@@ -283,11 +281,10 @@
     "chargeSWithoutACost": "{charges_without_cost} recharge(s) sans coût",
     "totalCost": "Décaissé depuis l'achat",
     "hybridSplit": "Électricité {electricity} · carburant {fuel}",
-    "economicWindow": "Coût économique : {amount} · {cost_per_km}/{unit}",
     "monthDistance": "{distance_km} {unit}",
     "fullCostLabel": "Coût complet depuis l'achat",
     "depreciationLabel": "dont décote",
-    "economicWindowLabel": "Coût économique · dernier mois | Coût économique · {months} derniers mois",
+    "economicWindowLabel": "Coût réel · dernier mois | Coût réel · {months} derniers mois",
     "runningCostLabel": "Énergie + péages au {unit}",
     "distanceBasis": "Distance retenue",
     "netOfCarpoolingLabel": "Net covoiturage",
@@ -332,7 +329,8 @@
     "insurance": "Assurance",
     "financing": "Financement & location",
     "financingNote": "Lissé : {smoothed} (mensualité réglée : {paid})",
-    "other": "Abonnements, taxes & autres"
+    "other": "Abonnements, taxes & autres",
+    "depreciation": "Décote"
   },
   "batteryHealth": {
     "title": "Santé de la batterie",
@@ -405,7 +403,6 @@
     "nothingPlanned": "Aucun entretien n'est encore planifié.",
     "planOne": "En planifier un",
     "spentIn": "Dépensé en {month}",
-    "economicIn": "Coût de revient en {month}",
     "themesLabel": "Ce dont se compose la dépense du mois",
     "wholeMonth": "Le mois entier, programmé compris",
     "undatedTitle": "{count} rappel sans échéance | {count} rappels sans échéance",
@@ -427,6 +424,7 @@
     "perKm": "Coût au {unit}",
     "summary": "Dépenses des {months} derniers mois : {total} en tout, {average} par mois en moyenne",
     "inProgress": "en cours",
-    "partialNote": "Le dernier mois, hachuré, n'est pas fini : il n'entre pas dans les chiffres."
+    "partialNote": "Le dernier mois, hachuré, n'est pas fini : il n'entre pas dans les chiffres.",
+    "depreciationMissing": "Coût au {unit} hors décote, non renseignée."
   }
 }

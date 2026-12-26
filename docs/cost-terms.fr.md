@@ -5,8 +5,8 @@ Le tableau de bord, la comparaison de flotte et le détail du mois emploient les
 | Terme | Définition |
 | --- | --- |
 | Décaissé | Montants réellement payés, tels qu'enregistrés. L'énergie estimée pour la distance sans trajet est incluse et toujours affichée comme « dont … d'énergie estimée ». |
-| Coût économique | Coûts répartis sur la période qu'ils couvrent au lieu du jour où ils ont été payés (entretien, pneus et financement amortis). |
-| Coût complet | Le coût économique plus la dépréciation : ce que coûte réellement la possession du véhicule. |
+| Coût réel | Coûts répartis sur la période qu'ils couvrent au lieu du jour où ils ont été payés (entretien, pneus et financement amortis), plus la décote quand elle est renseignée. Une location n'a pas de décote propre : ses loyers la paient. |
+| Coût complet | Le coût réel depuis l'achat : ce que coûte réellement la possession du véhicule. |
 | Coût d'usage | Énergie ou carburant, péages et parkings uniquement. |
 | Consommation à la roue | Énergie utilisée en roulant, telle que mesurée par le véhicule (panneau énergie). |
 | Consommation à la prise | Énergie prélevée en charge, pertes comprises, rapportée à la distance parcourue (comparaison de flotte). |
@@ -15,4 +15,9 @@ Le tableau de bord, la comparaison de flotte et le détail du mois emploient les
 
 ## Période des chiffres du tableau de bord
 
-La carte du décaissé affiche en premier les 12 derniers mois civils, mois en cours compris, avec le coût économique et son coût par distance sur les mêmes mois ; la valeur depuis le premier enregistrement est en texte secondaire. Avec moins d'historique, la carte nomme les mois qu'elle couvre. Ces chiffres sont les sommes des barres des graphiques mensuels sur cette fenêtre.
+L'accueil utilise deux bases, chacune pour ce à quoi elle répond :
+
+- **Les totaux sont le décaissé**, net de ce que les passagers des covoiturages ont remboursé : le mois en cours (la part encore programmée est indiquée à part), les 12 derniers mois complets et leur moyenne mensuelle.
+- **Le coût par distance est le coût réel** sur les mêmes mois, net des covoiturages. Quand la décote n'est pas renseignée, la page indique que le chiffre ne la compte pas.
+
+Le détail d'un mois affiche les deux totaux côte à côte. Le graphique mensuel s'ouvre sur le décaissé et peut afficher le coût réel.

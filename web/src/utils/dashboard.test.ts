@@ -149,17 +149,6 @@ describe('buildMonthBreakdown', () => {
     expect(eco.items.find((i) => i.key === 'tires')!.displayAmount).toBe(20)
   })
 
-  it('derives the cost per km from the month total when the API sent none but there is spending and distance', () => {
-    const noRate = { ...month, cost_per_km: null }
-    const b = buildMonthBreakdown(noRate, 'economic')
-    expect(b.costPerKm).toBeCloseTo(b.economicTotal / 1000, 6)
-  })
-
-  it('keeps the cost per km unknown for a month with distance but no cost', () => {
-    const noCost = { ...month, cost_per_km: null, energy: 0, smoothed_energy: 0, tolls: 0, tires: 0, tires_amortized: 0, maintenance_amortized: 0, insurance: 0, financing: 0, financing_amortized: 0, other: 0, total: 0 }
-    expect(buildMonthBreakdown(noCost, 'economic').costPerKm).toBeNull()
-  })
-
   it('gives each item its share and cost per km', () => {
     const eco = buildMonthBreakdown(month, 'economic')
     const energy = eco.items.find((i) => i.key === 'energy')!
@@ -172,26 +161,34 @@ describe('buildMonthBreakdown', () => {
     const eco = buildMonthBreakdown({ ...month, carpool_revenue: 100 }, 'economic')
     expect(eco.carpoolRevenue).toBe(100)
     expect(eco.netTotal).toBe(eco.economicTotal - 100)
-    expect(eco.netCostPerKm).toBeCloseTo((eco.economicTotal - 100) / 1000, 6)
     // The donut and the shares are of what was spent: the credit is not an item
     expect(eco.items.some((i) => i.displayAmount < 0)).toBe(false)
     expect(eco.items.reduce((s, i) => s + i.sharePct, 0)).toBeCloseTo(100)
     expect(buildMonthBreakdown({ ...month, carpool_revenue: 100 }, 'cash').netTotal).toBe(725)
   })
 
-  it('has no net cost per km without carpool revenue or without distance', () => {
-    const none = buildMonthBreakdown(month, 'economic')
-    expect(none.carpoolRevenue).toBe(0)
-    expect(none.netTotal).toBe(none.activeTotal)
-    expect(none.netCostPerKm).toBeNull()
-    expect(buildMonthBreakdown({ ...month, distance_km: 0, carpool_revenue: 10 }, 'economic').netCostPerKm).toBeNull()
+  it('adds the depreciation to the real cost only, as a cost of its own', () => {
+    const owned = { ...month, depreciation: 130, depreciation_known: true }
+    const eco = buildMonthBreakdown(owned, 'economic')
+    expect(eco.economicTotal).toBe(600)
+    expect(eco.items.find((i) => i.key === 'depreciation')!.displayAmount).toBe(130)
+    expect(eco.items.reduce((sum, i) => sum + i.sharePct, 0)).toBeCloseTo(100)
+    expect(eco.fixedVar.fixedAmount).toBe(375 + 130)
+    expect(eco.depreciationKnown).toBe(true)
+    const cash = buildMonthBreakdown(owned, 'cash')
+    expect(cash.activeTotal).toBe(825)
+    expect(cash.items.some((i) => i.key === 'depreciation')).toBe(false)
+    expect(cash.fixedVar.totalAmount).toBe(825)
+    // The cost per km is the real one, whatever the view
+    expect(cash.economicNetPerKm).toBeCloseTo(0.6, 6)
+    expect(buildMonthBreakdown(month, 'economic').depreciationKnown).toBe(false)
   })
 
-  it('reads the cash paid per km net of the carpools, whatever the mode', () => {
-    expect(buildMonthBreakdown(month, 'economic').paidPerKm).toBeCloseTo(0.825, 6)
-    expect(buildMonthBreakdown({ ...month, carpool_revenue: 100 }, 'economic').paidPerKm).toBeCloseTo(0.725, 6)
-    expect(buildMonthBreakdown({ ...month, distance_km: 0 }, 'cash').paidPerKm).toBeNull()
-    expect(buildMonthBreakdown({ ...month, carpool_revenue: 900 }, 'cash').paidPerKm).toBeNull()
+  it('leaves the cost per km unknown for a distance with nothing but the depreciation', () => {
+    const b = buildMonthBreakdown({ month: '2026-01', distance_km: 500, depreciation: 200, depreciation_known: true }, 'economic')
+    expect(b.economicTotal).toBe(200)
+    expect(b.economicPerKm).toBeNull()
+    expect(b.economicNetPerKm).toBeNull()
   })
 
   it('reads the economic cost per km net of the carpools, whatever the mode', () => {
@@ -219,7 +216,7 @@ describe('buildMonthBreakdown', () => {
   it('has an unknown cost per km and zero shares without distance or spending', () => {
     const empty = buildMonthBreakdown({ month: '2026-01' }, 'economic')
     expect(empty.economicTotal).toBe(0)
-    expect(empty.costPerKm).toBeNull()
+    expect(empty.economicPerKm).toBeNull()
     expect(empty.items.every((i) => i.sharePct === 0 && i.costPerKm === 0)).toBe(true)
     expect(empty.fixedVar.totalAmount).toBe(0)
     expect(empty.fixedVar.fixedPct).toBe(0)
@@ -453,18 +450,17 @@ describe('rollingWindowStats', () => {
 
 describe('plottedCostPerKm', () => {
   it('does not plot a month under 50 km', () => {
-    expect(plottedCostPerKm({ distance_km: 25, cost_per_km: 0.81 })).toBeNull()
-    expect(plottedCostPerKm({ distance_km: 50, cost_per_km: 0.2 })).toBe(0.2)
+    expect(plottedCostPerKm({ distance_km: 25, real_cost_per_km_net: 0.81 })).toBeNull()
+    expect(plottedCostPerKm({ distance_km: 50, real_cost_per_km_net: 0.2 })).toBe(0.2)
   })
 
   it('leaves an unknown cost as a gap', () => {
-    expect(plottedCostPerKm({ distance_km: 400, cost_per_km: null })).toBeNull()
-    expect(plottedCostPerKm({ distance_km: undefined, cost_per_km: 0.3 })).toBeNull()
+    expect(plottedCostPerKm({ distance_km: 400, real_cost_per_km_net: null })).toBeNull()
+    expect(plottedCostPerKm({ distance_km: undefined, real_cost_per_km_net: 0.3 })).toBeNull()
   })
 
-  it('subtracts carpool revenue per km and clamps at zero', () => {
-    expect(plottedCostPerKm({ distance_km: 1000, cost_per_km: 0.3, carpool_revenue: 100 })).toBeCloseTo(0.2, 6)
-    expect(plottedCostPerKm({ distance_km: 1000, cost_per_km: 0.3, carpool_revenue: 400 })).toBe(0)
+  it('does not go under zero when the passengers paid more than the month cost', () => {
+    expect(plottedCostPerKm({ distance_km: 1000, real_cost_per_km_net: -0.1 })).toBe(0)
   })
 })
 
@@ -488,12 +484,13 @@ describe('monthlyCostSeries', () => {
 
   it('gives the net of carpooling only for a month with revenue, in the view in use', () => {
     const withRevenue = [
-      { month: '2026-08', distance_km: 500, total: 1200, tires: 800, tires_amortized: 100, energy: 400, carpool_revenue: 50 },
+      { month: '2026-08', distance_km: 500, total: 1200, tires: 800, tires_amortized: 100, energy: 400, carpool_revenue: 50, real_cost_per_km_net: 0.9 },
       { month: '2026-09', distance_km: 300, total: 90, energy: 90 },
     ]
     const cash = monthlyCostSeries(withRevenue, 'cash')
     expect(cash.nets).toEqual([1150, null])
-    expect(cash.netPerKm).toEqual([1150 / 500, null])
+    // The cost per km is the real one, not the cash over the distance
+    expect(cash.perKm).toEqual([0.9, null])
     // The economic total is spread (500), so the net is too: the cash figure is not reused
     expect(monthlyCostSeries(withRevenue, 'economic').nets).toEqual([450, null])
     // The bars themselves stay gross
@@ -508,7 +505,7 @@ describe('monthlyCostSeries', () => {
   })
 
   it('is empty without months', () => {
-    expect(monthlyCostSeries([], 'cash')).toEqual({ series: [], totals: [], nets: [], netPerKm: [] })
+    expect(monthlyCostSeries([], 'cash')).toEqual({ series: [], totals: [], nets: [], perKm: [] })
   })
 })
 
