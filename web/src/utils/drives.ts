@@ -129,10 +129,15 @@ export function presetRange(preset: PeriodPreset, today: Date = new Date()) {
   return { from: isoDay(new Date(y, m, day - days)), to: last }
 }
 
-export function formatMonthLabel(yearMonth: string) {
+/** The month as the language writes it inside a sentence ("en décembre 2026"). */
+export function monthInSentence(yearMonth: string) {
   if (!yearMonth) return ''
   const [y, m] = yearMonth.split('-').map(Number)
-  const str = new Date(y, m - 1, 1).toLocaleDateString(intlLocale(), { month: 'long', year: 'numeric' })
+  return new Date(y, m - 1, 1).toLocaleDateString(intlLocale(), { month: 'long', year: 'numeric' })
+}
+
+export function formatMonthLabel(yearMonth: string) {
+  const str = monthInSentence(yearMonth)
   return str.charAt(0).toUpperCase() + str.slice(1)
 }
 

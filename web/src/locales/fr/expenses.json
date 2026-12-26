@@ -320,7 +320,6 @@
     "setUpWebhook": "Configurer un webhook",
     "dueSoon": "À prévoir bientôt",
     "tires": "Pneumatiques",
-    "maintenance": "Entretien",
     "kmOver": "Dépassé de {km} {unit}",
     "kmLeft": "Reste {km} {unit}",
     "daysOver": "Dépassé de {days} j",
