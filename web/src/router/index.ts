@@ -8,6 +8,7 @@ import { installScrollMemory } from '@/utils/scrollMemory'
 import { useVehicleStore } from '@/stores/vehicle'
 import { capabilityRedirect } from '@/utils/capabilityRoutes'
 import { resolveQueryVehicleId } from '@/utils/vehicleQuery'
+import { isChunkLoadError } from '@/utils/chunkErrors'
 
 // Every view is its own chunk, loaded on first navigation: the sign-in page does not download the whole app.
 // A page that needs a signed-in session; `needsVehicle` marks the pages about a vehicle: without one the shell shows a
@@ -156,8 +157,7 @@ installViewTransitions(router)
 // A new deployment removes the hashed chunks of the previous build: a navigation that fails to fetch one reloads the
 // page on the target route once, which gets the current index and its chunks.
 router.onError((error, to) => {
-  const message = String((error as Error)?.message ?? error)
-  if (!/Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed/i.test(message)) return
+  if (!isChunkLoadError(error)) return
   const key = 'al-chunk-reload'
   try {
     if (sessionStorage.getItem(key) === to.fullPath) return

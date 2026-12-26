@@ -251,6 +251,11 @@ export interface ChargeMonth<T extends ChargeLike> {
   pricePerKwh: number | null
 }
 
+/** An amount in the vehicle's currency; one in another currency is converted at the rate recorded with it. */
+export function amountInBase(amount: number, record: { currency?: string | null; fx_rate?: number | string | null }, baseCurrency: string): number {
+  return !record.currency || record.currency === baseCurrency ? amount : amount * (Number(record.fx_rate) || 0)
+}
+
 /** Charges grouped by calendar month (reporting timezone), in the order they come. Costs are in the vehicle's currency. */
 export function groupChargesByMonth<T extends ChargeLike>(charges: T[], baseCurrency: string): ChargeMonth<T>[] {
   const months = new Map<string, ChargeMonth<T>>()
@@ -268,8 +273,7 @@ export function groupChargesByMonth<T extends ChargeLike>(charges: T[], baseCurr
       month.withoutCost++
       continue
     }
-    const base = !c.currency || c.currency === baseCurrency ? c.cost : c.cost * (Number(c.fx_rate) || 0)
-    month.cost += base
+    month.cost += amountInBase(c.cost ?? 0, c, baseCurrency)
     if (c.kwh_added > 0 && !c.cost_to_review) pricedKwh.set(key, (pricedKwh.get(key) ?? 0) + c.kwh_added)
   }
   for (const month of months.values()) {

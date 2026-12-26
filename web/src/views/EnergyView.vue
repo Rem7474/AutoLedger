@@ -24,7 +24,10 @@ import { useVehicleStore } from '@/stores/vehicle'
 import { useConfirm } from '@/composables/useConfirm'
 import { useDocumentPreview } from '@/composables/useDocumentPreview'
 import { useExpenseDeletions } from '@/composables/useExpenseDeletions'
+import { useVehicleCharges } from '@/composables/useVehicleCharges'
+import { useVehicleResource } from '@/composables/useVehicleResource'
 import { useRefreshHandler } from '@/composables/usePullToRefresh'
+import { tariffSettingsPayload } from '@/utils/vehicles'
 import { t } from '@/i18n'
 
 type EnergyTab = 'OVERVIEW' | 'HISTORY' | 'SETTINGS'
@@ -97,17 +100,21 @@ watch(
 )
 
 // Charges state
-const charges = ref<any[]>([])
-const chargesWithoutCost = ref(0)
-const chargesTotal = ref(0)
-const chargesPage = ref(1)
-const loadingCharges = ref(false)
-const loadingMoreCharges = ref(false)
-const loadError = ref<string | null>(null)
+const {
+  items: charges,
+  total: chargesTotal,
+  withoutCost: chargesWithoutCost,
+  loading: loadingCharges,
+  loadingMore: loadingMoreCharges,
+  error: loadError,
+  moreError,
+  load: loadChargePages,
+  loadMore,
+} = useVehicleCharges(missingCostOnly)
 const pendingChargesCount = ref(0)
 
 // Documents for attaching receipts to charges
-const documents = ref<ExpenseDocumentHeader[]>([])
+const { data: documents, load: loadDocuments } = useVehicleResource<ExpenseDocumentHeader[]>(() => [], async (id) => (await api.getDocuments(id)) ?? [])
 const { previewDoc, closeDocPreview, viewOrDownloadDocument } = useDocumentPreview(() => vehicleStore.activeVehicle?.id)
 
 // Modals
@@ -130,24 +137,16 @@ async function loadTariffPlans() {
   }
 }
 async function saveVehicleTariff(patch: { tariff_plan_id?: string | null; is_home_charger_default?: boolean }) {
-  if (!vehicle.value || !vehicleStore.canEdit || savingTariffSetting.value) return
+  if (!vehicle.value || !vehicleStore.isOwner || savingTariffSetting.value) return
   savingTariffSetting.value = true
   try {
-    await api.updateVehicle(vehicle.value.id, { ...vehicle.value, ...patch })
-    await vehicleStore.fetchVehicles()
+    await api.updateVehicle(vehicle.value.id, tariffSettingsPayload(vehicle.value, patch))
   } catch (err: any) {
     void showAlert(t('common.errorWithMessage', { message: err?.message ?? '' }), t('shell.confirm.error'), 'danger')
   } finally {
+    // Also after a refusal, which may come from a change made elsewhere
+    await vehicleStore.fetchVehicles()
     savingTariffSetting.value = false
-  }
-}
-
-async function ensureDocumentsLoaded() {
-  if (!vehicle.value) return
-  try {
-    documents.value = await api.getDocuments(vehicle.value.id)
-  } catch {
-    // Non-blocking
   }
 }
 
@@ -164,44 +163,15 @@ async function checkPendingCharges() {
   }
 }
 
-async function loadCharges(keepList = false) {
-  if (!vehicle.value || !hasCharges.value) return
-  if (!keepList) loadingCharges.value = true
-  loadError.value = null
-  try {
-    const pages = keepList ? chargesPage.value : 1
-    const loaded: any[] = []
-    let res: any
-    for (let page = 1; page <= pages; page++) {
-      res = await api.getCharges(vehicle.value.id, { page, missingCost: missingCostOnly.value })
-      loaded.push(...res.charges)
-    }
-    chargesPage.value = pages
-    charges.value = loaded
-    chargesTotal.value = res.total || 0
-    chargesWithoutCost.value = res.charges_without_cost || 0
-    void checkPendingCharges()
-  } catch (err) {
-    console.error('Failed to load charges', err)
-    loadError.value = (err as Error)?.message ?? ''
-  } finally {
-    loadingCharges.value = false
-  }
+async function loadCharges(silent = false) {
+  if (!hasCharges.value) return
+  void checkPendingCharges()
+  await loadChargePages(silent)
 }
 
 async function loadMoreCharges() {
-  if (!vehicle.value) return
-  loadingMoreCharges.value = true
-  try {
-    const res = await api.getCharges(vehicle.value.id, { page: chargesPage.value + 1, missingCost: missingCostOnly.value })
-    chargesPage.value += 1
-    charges.value = [...charges.value, ...res.charges]
-    chargesTotal.value = res.total || 0
-  } catch (err: any) {
-    void showAlert(t('common.errorWithMessage', { message: err.message }), t('shell.confirm.error'), 'danger')
-  } finally {
-    loadingMoreCharges.value = false
-  }
+  await loadMore()
+  if (moreError.value !== null) void showAlert(t('common.errorWithMessage', { message: moreError.value }), t('shell.confirm.error'), 'danger')
 }
 
 function toggleMissingCost() {
@@ -224,13 +194,13 @@ async function reviewChargeCost(c: any, reviewed: boolean) {
 function openAddChargeModal() {
   editingCharge.value = null
   showChargeModal.value = true
-  void ensureDocumentsLoaded()
+  void loadDocuments(true)
 }
 
 async function openEditChargeModal(c: any) {
   if (!vehicle.value) return
   try {
-    const [record] = await Promise.all([api.getCharge(vehicle.value.id, c.id), ensureDocumentsLoaded()])
+    const [record] = await Promise.all([api.getCharge(vehicle.value.id, c.id), loadDocuments(true)])
     editingCharge.value = record
     showChargeModal.value = true
   } catch (err: any) {
@@ -351,7 +321,7 @@ const showFuelImport = computed(() => activeTab.value === 'HISTORY' && hasRefuel
         <LoadError v-if="loadError !== null" :message="loadError" @retry="loadCharges()" />
 
         <ChargesPanel
-          v-else
+          v-if="loadError === null || charges.length > 0"
           :charges="charges"
           :charges-total="chargesTotal"
           :charges-without-cost="chargesWithoutCost"
@@ -379,7 +349,7 @@ const showFuelImport = computed(() => activeTab.value === 'HISTORY' && hasRefuel
 
     <!-- TAB 3: SETTINGS (Vehicle tariff assignment, Charging places, Tariff plans, Pre-tracking energy estimate) -->
     <div v-if="activeTab === 'SETTINGS' && hasCharges" class="space-y-6">
-      <div v-if="vehicleStore.canEdit" class="card p-4 space-y-3">
+      <div v-if="vehicleStore.isOwner" class="card p-4 space-y-3">
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
           <div>
             <label for="energy-vehicle-tariff" class="block text-xs font-semibold text-slate-300 mb-1">{{ $t('tariffs.planSelectLabel') }}</label>
