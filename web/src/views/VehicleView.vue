@@ -127,7 +127,7 @@ async function onSaved() {
       <router-link v-if="vehicleStore.canEdit" to="/odometer" class="btn btn-secondary tap-text">{{ $t('vehicles.vehicleView.record') }}</router-link>
     </div>
 
-    <div class="grid items-start gap-x-6 gap-y-5 lg:grid-cols-2">
+    <div class="grid grid-cols-1 items-start gap-x-6 gap-y-5 lg:grid-cols-2">
       <section aria-labelledby="vehicle-group-follow" class="space-y-2">
         <h2 id="vehicle-group-follow" class="px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">{{ $t('vehicles.vehicleView.groups.follow') }}</h2>
         <VehicleTile v-if="shows('maintenance')" :icon="Bell" :title="$t('vehicles.vehicleView.maintenance')" :detail="nextService" to="/maintenance" />
@@ -150,7 +150,7 @@ async function onSaved() {
 
       <section aria-labelledby="vehicle-group-settings" class="space-y-2 lg:col-span-2">
         <h2 id="vehicle-group-settings" class="px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">{{ $t('vehicles.vehicleView.groups.settings') }}</h2>
-        <div class="grid items-start gap-2 lg:grid-cols-2">
+        <div class="grid grid-cols-1 items-start gap-2 lg:grid-cols-2">
           <VehicleTile v-if="shows('dataSources')" :icon="Plug" :title="$t('vehicles.vehicleView.dataSources')" @click="showSources = true" />
           <VehicleTile v-if="shows('sharing')" :icon="Users" :title="$t('vehicles.vehicleView.sharing')" @click="showMembers = true" />
           <SheetRow v-if="shows('modules')" :title="$t('vehicles.vehicleView.modules')" :hint="modulesHint" :icon="SlidersHorizontal">

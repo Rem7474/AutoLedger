@@ -19,10 +19,12 @@ import { api, type ExpenseDocumentHeader, type MaintenanceReminder } from '@/ser
 import { useVehicleStore } from '@/stores/vehicle'
 import { useConfirm } from '@/composables/useConfirm'
 import { useReminders } from '@/composables/useReminders'
+import { useVehicleResource } from '@/composables/useVehicleResource'
 import { useDocumentPreview } from '@/composables/useDocumentPreview'
 import { useRefreshHandler } from '@/composables/usePullToRefresh'
 import { deleteWithUndo } from '@/composables/useUndoableDelete'
 import { saveBlob } from '@/utils/download'
+import { amountInBase } from '@/utils/expenses'
 import { formatAmount } from '@/currency'
 import { formatDistance } from '@/units'
 import { intlLocale, t } from '@/i18n'
@@ -65,12 +67,11 @@ watch(
   },
 )
 
-const loadError = ref<string | null>(null)
-
 // Reminders & webhook
 const {
   reminders,
   loadingReminders,
+  remindersError,
   showReminderModal,
   editingReminder,
   reminderPreset,
@@ -89,12 +90,7 @@ const {
   openCompleteReminder,
   onReminderCompleted,
   openWebhookModal,
-} = useReminders({
-  isRemindersTabActive: () => activeTab.value === 'REMINDERS',
-  onLoadError: (message) => {
-    loadError.value = message
-  },
-})
+} = useReminders()
 
 function onDeleteEditedReminder(r: MaintenanceReminder) {
   showReminderModal.value = false
@@ -102,11 +98,15 @@ function onDeleteEditedReminder(r: MaintenanceReminder) {
 }
 
 // Maintenance & repair history
-const allMaintenance = ref<any[]>([])
-const loadingHistory = ref(false)
+const {
+  data: allMaintenance,
+  loading: loadingHistory,
+  error: historyError,
+  load: loadRecords,
+} = useVehicleResource<any[]>(() => [], async (id) => (await api.getMaintenance(id)) ?? [])
 const showMaintenanceModal = ref(false)
 const editingMaintenance = ref<any | null>(null)
-const documents = ref<ExpenseDocumentHeader[]>([])
+const { data: documents, load: loadDocuments } = useVehicleResource<ExpenseDocumentHeader[]>(() => [], async (id) => (await api.getDocuments(id)) ?? [])
 const exportingBook = ref(false)
 const { previewDoc, closeDocPreview, viewOrDownloadDocument } = useDocumentPreview(() => vehicleStore.activeVehicle?.id)
 
@@ -115,24 +115,11 @@ const serviceRecords = computed(() =>
     .filter((m) => m.category === 'MAINTENANCE' || m.category === 'REPAIR')
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
 )
-const serviceTotal = computed(() => serviceRecords.value.reduce((sum, m) => sum + Number(m.amount || 0), 0))
+const serviceTotal = computed(() => serviceRecords.value.reduce((sum, m) => sum + amountInBase(Number(m.amount || 0), m, vehicleStore.currency), 0))
+const loadError = computed(() => (activeTab.value === 'REMINDERS' ? remindersError.value : historyError.value))
 
 async function loadHistory(silent = false) {
-  if (!vehicle.value) return
-  if (!silent) loadingHistory.value = true
-  loadError.value = null
-  try {
-    const [records, docs] = await Promise.all([
-      api.getMaintenance(vehicle.value.id),
-      api.getDocuments(vehicle.value.id).catch(() => []),
-    ])
-    allMaintenance.value = records ?? []
-    documents.value = docs ?? []
-  } catch (err) {
-    loadError.value = (err as Error)?.message ?? ''
-  } finally {
-    loadingHistory.value = false
-  }
+  await Promise.all([loadRecords(silent), loadDocuments(true)])
 }
 
 function openAddMaintenance() {
@@ -146,7 +133,8 @@ function openEditMaintenance(m: any) {
 }
 
 function removeMaintenance(m: any) {
-  if (!vehicle.value) return
+  const vehicleOfRecord = vehicle.value?.id
+  if (!vehicleOfRecord) return
   const index = allMaintenance.value.findIndex((x) => x.id === m.id)
   deleteWithUndo({
     message: t('expenses.expensesView.costDeleted'),
@@ -154,12 +142,12 @@ function removeMaintenance(m: any) {
       allMaintenance.value = allMaintenance.value.filter((x) => x.id !== m.id)
     },
     restore: () => {
-      if (allMaintenance.value.some((x) => x.id === m.id)) return
+      if (vehicle.value?.id !== vehicleOfRecord || allMaintenance.value.some((x) => x.id === m.id)) return
       const next = [...allMaintenance.value]
       next.splice(Math.min(Math.max(index, 0), next.length), 0, m)
       allMaintenance.value = next
     },
-    commit: () => api.deleteMaintenance(vehicle.value!.id, m.id),
+    commit: () => api.deleteMaintenance(vehicleOfRecord, m.id),
     committed: () => void loadHistory(true),
     onError: (err: any) => void showAlert(t('common.errorWithMessage', { message: err?.message ?? '' }), t('shell.confirm.error'), 'danger'),
   })
@@ -183,7 +171,7 @@ function formatDate(iso: string) {
 }
 
 async function loadCurrent(silent = false) {
-  if (activeTab.value === 'REMINDERS') await loadReminders()
+  if (activeTab.value === 'REMINDERS') await loadReminders(silent)
   else await loadHistory(silent)
 }
 
@@ -245,7 +233,7 @@ onMounted(() => {
 
     <!-- TAB 1: REMINDERS -->
     <RemindersPanel
-      v-if="activeTab === 'REMINDERS'"
+      v-if="activeTab === 'REMINDERS' && (loadError === null || reminders.length > 0)"
       :reminders="reminders"
       :overdue-reminders="overdueReminders"
       :due-soon-reminders="dueSoonReminders"
@@ -257,11 +245,11 @@ onMounted(() => {
       @add="openAddReminderModal"
       @edit="openEditReminderModal"
       @complete="openCompleteReminder"
-      @reload="loadReminders"
+      @reload="loadReminders(true)"
     />
 
     <!-- TAB 2: SERVICE HISTORY -->
-    <div v-else class="space-y-3">
+    <div v-else-if="activeTab === 'HISTORY' && (loadError === null || serviceRecords.length > 0)" class="space-y-3">
       <ListSkeleton v-if="loadingHistory" :rows="4" />
       <EmptyState v-else-if="!serviceRecords.length" :icon="Wrench" :title="$t('expenses.maintenancePanel.noMaintenanceExpense')">
         <template v-if="vehicleStore.canEdit" #actions>
@@ -315,7 +303,7 @@ onMounted(() => {
       :editing="editingReminder"
       :preset="reminderPreset"
       :current-odometer="currentOdometer"
-      @saved="loadReminders"
+      @saved="loadReminders(true)"
       @delete="onDeleteEditedReminder"
     />
 

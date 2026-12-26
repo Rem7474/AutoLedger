@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  amountInBase,
   reminderPresets,
   countUnlistedDrives,
   currencyPayload,
@@ -162,6 +163,18 @@ describe('maintenance form defaults', () => {
     ]
     expect(recentDescriptions(items)).toEqual(['Vidange', 'Pneus'])
     expect(recentDescriptions(items, 1)).toEqual(['Vidange'])
+  })
+})
+
+describe('amountInBase', () => {
+  it('converts only an amount in another currency, at its recorded rate', () => {
+    expect(amountInBase(100, { currency: 'EUR', fx_rate: 2 }, 'EUR')).toBe(100)
+    expect(amountInBase(100, {}, 'EUR')).toBe(100)
+    expect(amountInBase(100, { currency: 'CHF', fx_rate: '1.05' }, 'EUR')).toBeCloseTo(105)
+  })
+
+  it('counts nothing for an amount whose rate is unknown', () => {
+    expect(amountInBase(100, { currency: 'CHF', fx_rate: null }, 'EUR')).toBe(0)
   })
 })
 

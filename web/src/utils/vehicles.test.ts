@@ -24,6 +24,7 @@ import {
   ownershipSummary,
   toDateInput,
   vehicleFormFrom,
+  tariffSettingsPayload,
   vehicleSavePayload,
   defaultDriver,
 } from './vehicles'
@@ -300,6 +301,12 @@ describe('TeslaMate connection', () => {
   it('saves a connection with the rest of the vehicle untouched and its version', () => {
     const p = connectionPayload({ ...connected, teslamate_api_url: '' }, { ...connectionFormFrom(connected), teslamate_api_key: 'secret' })
     expect(p).toMatchObject({ name: 'M3', tariff_plan_id: 'p1', estimated_kwh_100km: 15, teslamate_api_url: 'http://tm:8080', teslamate_api_key: 'secret', teslamate_car_id: 2, expected_version: 4 })
+  })
+
+  it('saves the tariff settings with the rest of the vehicle untouched and its version', () => {
+    const p = tariffSettingsPayload(connected, { tariff_plan_id: null, is_home_charger_default: true })
+    expect(p).toMatchObject({ name: 'M3', tariff_plan_id: null, is_home_charger_default: true, estimated_kwh_100km: 15, teslamate_api_url: connected.teslamate_api_url, expected_version: 4 })
+    expect(tariffSettingsPayload(connected, { is_home_charger_default: true }).tariff_plan_id).toBe('p1')
   })
 
   it('disconnects by sending no connection field', () => {

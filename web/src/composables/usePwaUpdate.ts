@@ -2,8 +2,6 @@ import { ref } from 'vue'
 
 const MIN_CHECK_INTERVAL_MS = 60_000
 const PERIODIC_CHECK_INTERVAL_MS = 30 * 60_000
-const PRELOAD_RELOAD_KEY = 'autoledger:preload-reload-at'
-const PRELOAD_RELOAD_COOLDOWN_MS = 30_000
 
 const updateAvailable = ref(false)
 const updating = ref(false)
@@ -126,36 +124,6 @@ export async function initPwaUpdates(deps: PwaUpdateDeps = {}): Promise<() => vo
     win?.removeEventListener('online', onOnline)
     clearInterval(intervalId)
   }
-}
-
-// Recover cleanly when a lazy route chunk from a previous deployment returns 404.
-// Guarded by a short sessionStorage cooldown so a genuine network error never causes a reload loop.
-export function installPreloadErrorRecovery(
-  reload: () => void = () => window.location.reload(),
-  now: () => number = Date.now,
-  opts: {
-    win?: Pick<Window, 'addEventListener' | 'removeEventListener'>
-    storage?: Pick<Storage, 'getItem' | 'setItem'>
-  } = {},
-): () => void {
-  const win = opts.win ?? (typeof window !== 'undefined' ? window : undefined)
-  if (!win) return () => {}
-  const storage = opts.storage ?? (typeof sessionStorage !== 'undefined' ? sessionStorage : undefined)
-
-  const onPreloadError = (event: Event) => {
-    try {
-      const last = Number(storage?.getItem(PRELOAD_RELOAD_KEY) || '0')
-      const current = now()
-      if (current - last < PRELOAD_RELOAD_COOLDOWN_MS) return
-      storage?.setItem(PRELOAD_RELOAD_KEY, String(current))
-    } catch {
-      // sessionStorage unavailable (private browsing): still allow one reload attempt
-    }
-    event.preventDefault()
-    reload()
-  }
-  win.addEventListener('vite:preloadError', onPreloadError)
-  return () => win.removeEventListener('vite:preloadError', onPreloadError)
 }
 
 export function usePwaUpdate() {

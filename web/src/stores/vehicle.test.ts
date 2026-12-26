@@ -114,6 +114,23 @@ describe('vehicle selection', () => {
     expect(store.isLoading).toBe(false)
     expect(store.isInitialized).toBe(true)
   })
+
+  it('tells a list that could not be read from an account without a vehicle, and keeps the list already read', async () => {
+    const store = await freshStore()
+    api.getVehicles.mockRejectedValueOnce(new Error('down')).mockRejectedValueOnce({})
+    await store.fetchVehicles()
+    expect(store.loadError).toBe('down')
+    await store.fetchVehicles()
+    expect(store.loadError).toBe('')
+
+    api.getVehicles.mockResolvedValueOnce([tesla])
+    await store.fetchVehicles()
+    expect(store.loadError).toBeNull()
+
+    api.getVehicles.mockRejectedValueOnce(new Error('down'))
+    await store.fetchVehicles()
+    expect(store.activeVehicle.id).toBe('v1')
+  })
 })
 
 describe('synchronization', () => {

@@ -86,7 +86,7 @@ const syncSummary = computed(() => {
           <span class="text-xs text-slate-400">{{ $t('common.loading') }}</span>
         </div>
 
-        <div v-else>
+        <div v-else-if="vehicleStore.loadError === null">
           <button
             @click="router.push('/vehicles')"
             class="btn btn-primary"

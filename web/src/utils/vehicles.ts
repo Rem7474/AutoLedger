@@ -209,6 +209,11 @@ export function connectionPayload(v: any, connection: ConnectionForm | null): Re
   return { ...vehicleSavePayload(form), expected_version: v.version }
 }
 
+/** Saves the tariff settings of a vehicle and everything else as it is. */
+export function tariffSettingsPayload(v: any, patch: Partial<Pick<VehicleForm, 'tariff_plan_id' | 'is_home_charger_default'>>): Record<string, any> {
+  return { ...vehicleSavePayload({ ...vehicleFormFrom(v), ...patch }), expected_version: v.version }
+}
+
 // Empty numeric inputs are sent as null, never as ""
 /** A vehicle has an energy estimate when both figures are set; a price of 0 is a valid (free) supply. */
 export function hasEnergyEstimate(v: { estimated_kwh_100km?: number | null; estimated_price_per_kwh?: number | null } | null | undefined): boolean {
