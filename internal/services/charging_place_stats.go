@@ -264,11 +264,7 @@ func (p PlacePeriod) bounds(loc *time.Location, now time.Time) (since, until *ti
 // PlaceStats reads the charges of a vehicle and groups them by place. ownerID is the vehicle's owner, whose
 // places classify the charges.
 func (s *EnergyStatsService) PlaceStats(ctx context.Context, vehicleID, ownerID string, period PlacePeriod, now time.Time) (*ChargingPlaceStats, error) {
-	loc, err := time.LoadLocation(s.timezone)
-	if err != nil {
-		loc = time.UTC
-	}
-	since, until, err := period.bounds(loc, now)
+	since, until, err := period.bounds(s.location(), now)
 	if err != nil {
 		return nil, err
 	}

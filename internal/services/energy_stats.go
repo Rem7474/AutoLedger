@@ -72,7 +72,7 @@ type EnergyMonth struct {
 	CapacitySamples      int      `json:"capacity_samples,omitempty"`
 }
 
-// ChargeClassStat aggregates the charging sessions of one class over the whole history.
+// ChargeClassStat aggregates the charging sessions of one class.
 type ChargeClassStat struct {
 	Class            string      `json:"class"`
 	Sessions         int         `json:"sessions"`
@@ -91,7 +91,7 @@ type ChargeClassStat struct {
 	SocSwingPriced float64 `json:"soc_swing_priced,omitempty"`
 }
 
-// EnergySummary holds the figures over the whole history.
+// EnergySummary holds the figures over the whole history, or over a period.
 type EnergySummary struct {
 	DistanceKm          float64  `json:"distance_km"`
 	KwhAdded            float64  `json:"kwh_added"`
@@ -118,6 +118,14 @@ type EnergyStats struct {
 	// BatteryHealth is the history of the health computed by TeslaMate, one reading a day at most.
 	BatteryHealth []models.BatterySnapshot `json:"battery_health"`
 	Basis         EnergyBasis              `json:"basis"`
+}
+
+// PeriodEnergy holds the figures of a chosen period, computed like those of the whole history over its drives and
+// charges only.
+type PeriodEnergy struct {
+	Summary       EnergySummary     `json:"summary"`
+	ChargeClasses []ChargeClassStat `json:"charge_classes"`
+	Basis         EnergyBasis       `json:"basis"`
 }
 
 // energyDriveMonth is the drives of a month, aggregated by the database.
@@ -494,8 +502,70 @@ func NewEnergyStatsService(pool *pgxpool.Pool, timezone string) *EnergyStatsServ
 	return &EnergyStatsService{pool: pool, timezone: timezone}
 }
 
-// Compute reads the drives and charges of a vehicle and derives its energy statistics.
+// Compute reads the drives and charges of a vehicle and derives its energy statistics over its whole history.
 func (s *EnergyStatsService) Compute(ctx context.Context, vehicleID string) (*EnergyStats, error) {
+	stats, _, _, err := s.compute(ctx, vehicleID)
+	return stats, err
+}
+
+// ComputeWithPeriod is Compute with the figures of a period next to those of the whole history.
+func (s *EnergyStatsService) ComputeWithPeriod(ctx context.Context, vehicleID string, period PlacePeriod, now time.Time) (*EnergyStats, *PeriodEnergy, error) {
+	loc := s.location()
+	since, until, err := period.bounds(loc, now)
+	if err != nil {
+		return nil, nil, err
+	}
+	stats, charges, odometerKm, err := s.compute(ctx, vehicleID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if since == nil && until == nil {
+		return stats, &PeriodEnergy{Summary: stats.Summary, ChargeClasses: stats.ChargeClasses, Basis: stats.Basis}, nil
+	}
+	drives, err := s.driveMonths(ctx, vehicleID, since, until)
+	if err != nil {
+		return nil, nil, err
+	}
+	within := computeEnergyStats(drives, chargesBetween(charges, since, until), wholeMonths(odometerKm, since, until, loc))
+	return stats, &PeriodEnergy{Summary: within.Summary, ChargeClasses: within.ChargeClasses, Basis: within.Basis}, nil
+}
+
+// chargesBetween keeps the sessions started in [since, until); a nil bound is open.
+func chargesBetween(charges []energyCharge, since, until *time.Time) []energyCharge {
+	out := make([]energyCharge, 0, len(charges))
+	for _, c := range charges {
+		if (since == nil || !c.Start.Before(*since)) && (until == nil || c.Start.Before(*until)) {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// wholeMonths keeps the odometer distance of the months that [since, until) covers entirely: a distance known by month
+// cannot be split by day.
+func wholeMonths(km map[string]float64, since, until *time.Time, loc *time.Location) map[string]float64 {
+	out := make(map[string]float64, len(km))
+	for month, distance := range km {
+		start, err := time.ParseInLocation("2006-01", month, loc)
+		if err != nil || (since != nil && start.Before(*since)) || (until != nil && start.AddDate(0, 1, 0).After(*until)) {
+			continue
+		}
+		out[month] = distance
+	}
+	return out
+}
+
+// location is the reporting timezone, UTC when it is unknown.
+func (s *EnergyStatsService) location() *time.Location {
+	loc, err := time.LoadLocation(s.timezone)
+	if err != nil {
+		return time.UTC
+	}
+	return loc
+}
+
+// driveMonths reads the drives of a vehicle started in [since, until), aggregated by month; a nil bound is open.
+func (s *EnergyStatsService) driveMonths(ctx context.Context, vehicleID string, since, until *time.Time) ([]energyDriveMonth, error) {
 	driveRows, err := s.pool.Query(ctx, `
 		SELECT TO_CHAR(start_time AT TIME ZONE $2, 'YYYY-MM') AS m,
 		       COALESCE(SUM(distance_km), 0)::float8,
@@ -503,23 +573,30 @@ func (s *EnergyStatsService) Compute(ctx context.Context, vehicleID string) (*En
 		       COALESCE(SUM(energy_consumed_kwh) FILTER (WHERE energy_consumed_kwh > 0 AND NOT energy_estimated), 0)::float8
 		FROM drives
 		WHERE vehicle_id = $1 AND deleted_upstream_at IS NULL
+		  AND ($3::timestamptz IS NULL OR start_time >= $3)
+		  AND ($4::timestamptz IS NULL OR start_time < $4)
 		GROUP BY m;
-	`, vehicleID, s.timezone)
+	`, vehicleID, s.timezone, since, until)
 	if err != nil {
 		return nil, err
 	}
+	defer driveRows.Close()
 	var drives []energyDriveMonth
 	for driveRows.Next() {
 		var d energyDriveMonth
 		if err := driveRows.Scan(&d.Month, &d.DistanceKm, &d.MeasuredKm, &d.Kwh); err != nil {
-			driveRows.Close()
 			return nil, err
 		}
 		drives = append(drives, d)
 	}
-	driveRows.Close()
-	if err := driveRows.Err(); err != nil {
-		return nil, err
+	return drives, driveRows.Err()
+}
+
+// compute returns the statistics over the whole history with the sessions and the monthly odometer distance behind them.
+func (s *EnergyStatsService) compute(ctx context.Context, vehicleID string) (*EnergyStats, []energyCharge, map[string]float64, error) {
+	drives, err := s.driveMonths(ctx, vehicleID, nil, nil)
+	if err != nil {
+		return nil, nil, nil, err
 	}
 
 	// The cost is converted to the vehicle's currency the same way as in the cost ledger; a foreign
@@ -536,35 +613,32 @@ func (s *EnergyStatsService) Compute(ctx context.Context, vehicleID string) (*En
 		ORDER BY date;
 	`, vehicleID, s.timezone)
 	if err != nil {
-		return nil, err
+		return nil, nil, nil, err
 	}
 	var charges []energyCharge
 	for chargeRows.Next() {
 		var c energyCharge
 		if err := chargeRows.Scan(&c.Month, &c.Start, &c.End, &c.KwhAdded, &c.KwhUsed, &c.StartSoc, &c.EndSoc, &c.GridSide, &c.Cost); err != nil {
 			chargeRows.Close()
-			return nil, err
+			return nil, nil, nil, err
 		}
 		charges = append(charges, c)
 	}
 	chargeRows.Close()
 	if err := chargeRows.Err(); err != nil {
-		return nil, err
+		return nil, nil, nil, err
 	}
 
 	points, err := s.odometerPoints(ctx, vehicleID)
 	if err != nil {
-		return nil, err
+		return nil, nil, nil, err
 	}
-	loc, err := time.LoadLocation(s.timezone)
-	if err != nil {
-		loc = time.UTC
-	}
-	stats := computeEnergyStats(drives, charges, monthlyOdometerDistance(points, loc))
+	odometerKm := monthlyOdometerDistance(points, s.location())
+	stats := computeEnergyStats(drives, charges, odometerKm)
 
 	bins, err := s.temperatureBins(ctx, vehicleID)
 	if err != nil {
-		return nil, err
+		return nil, nil, nil, err
 	}
 	stats.TemperatureBins, stats.Temperature = computeTemperature(bins, stats.Summary.PricePerKwh)
 	if len(stats.TemperatureBins) > 0 {
@@ -572,12 +646,12 @@ func (s *EnergyStatsService) Compute(ctx context.Context, vehicleID string) (*En
 	}
 
 	if stats.BatteryHealth, err = s.batteryHealth(ctx, vehicleID); err != nil {
-		return nil, err
+		return nil, nil, nil, err
 	}
 	if len(stats.BatteryHealth) > 0 {
 		stats.Basis.Battery = BasisMeasured
 	}
-	return stats, nil
+	return stats, charges, odometerKm, nil
 }
 
 // temperatureBins aggregates the drives that report both their energy and the outside temperature, by 5 degree bin.

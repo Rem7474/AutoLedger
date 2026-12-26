@@ -81,8 +81,8 @@ func TestEnergyHandlerGetOverviewAndFilteredCharges(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
 	}
-	if body["stats"] == nil || body["place_stats"] == nil {
-		t.Fatalf("expected stats and place_stats, got %v", body)
+	if body["stats"] == nil || body["period"] == nil || body["place_stats"] == nil {
+		t.Fatalf("expected stats, period and place_stats, got %v", body)
 	}
 
 	rec = call(owner.ID, "/"+ice.ID+"/energy-overview?from=2026-01-01&to=2026-12-31")
