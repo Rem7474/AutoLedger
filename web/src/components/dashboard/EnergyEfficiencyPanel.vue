@@ -1,19 +1,14 @@
 <script setup lang="ts">
-import GlossaryTip from '@/components/GlossaryTip.vue'
 import KpiCard from '@/components/KpiCard.vue'
 import FigureSecondary from '@/components/FigureSecondary.vue'
-import EmptyState from '@/components/EmptyState.vue'
 import { t } from '@/i18n'
 import { formatMonthLabel } from '@/utils/dates'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { Chart, registerables } from 'chart.js'
-import { ChevronDown, Gauge } from '@/icons'
-import { api } from '@/services/api'
-import EnergyBatterySection from './EnergyBatterySection.vue'
-import EnergyTemperatureSection from './EnergyTemperatureSection.vue'
+import { Gauge } from '@/icons'
 import EnergyChargingBreakdown from './EnergyChargingBreakdown.vue'
-import { AXIS_TEXT, GRID_COLOR, fmt, fmtMoney, fmtPercent, perUnit, mergeAcDcClasses, type ChargeClass, type EnergyStats } from './energyStats'
-import { filterMonthsByPeriod, placeStatsParams } from '@/utils/period'
+import { AXIS_TEXT, GRID_COLOR, fmt, fmtMoney, fmtPercent, perUnit, mergeAcDcClasses, type ChargeClass, type EnergyStats, type PeriodEnergy } from './energyStats'
+import { filterMonthsByPeriod, periodLabel } from '@/utils/period'
 import { placeCategoryRows, type PlaceStats } from '@/utils/chargingInsights'
 import { placeBreakdownRows, speedBreakdownRows } from '@/utils/chargingBreakdown'
 import { placeCategoryKey } from '@/utils/chargingPlaces'
@@ -24,32 +19,19 @@ import { distanceUnit } from '@/units'
 
 Chart.register(...registerables)
 
-const props = defineProps<{
-  vehicleId: string
-  grafanaUrl?: string | null
-  // Bumped after a synchronization so the figures follow the imported drives and charges
-  syncKey?: number
-  // Dashboard: link to the energy page. Energy page: explain why the panel is empty.
-  showLink?: boolean
-  showEmpty?: boolean
-  // Dashboard: a closed disclosure with the headline figures; the charts, charging habits, temperature and battery stay on the energy page
-  summary?: boolean
-  // Energy page renders ChargingInsights right below, so the link to place details would be redundant
-  hidePlaceLink?: boolean
-}>()
+// What the vehicle uses and what its energy costs over the chosen period. The monthly series comes from the whole
+// history (`stats`), cut to the period here, so the three-month average of the first month shown is exact.
+const props = defineProps<{ stats: EnergyStats; period: PeriodEnergy; placeStats: PlaceStats }>()
 
 const vehicleStore = useVehicleStore()
 const currency = computed(() => vehicleStore.currency)
 
-const stats = ref<EnergyStats | null>(null)
-// Where the energy was charged, over the same period: the figures of the place view of the charges tab
-const placeStats = ref<PlaceStats | null>(null)
-const placeRows = computed(() => (placeStats.value ? placeCategoryRows(placeStats.value) : []))
+const placeRows = computed(() => placeCategoryRows(props.placeStats))
 const placeBreakdown = computed(() => placeBreakdownRows(placeRows.value, placeLabel))
 const placeLabel = (category: string) => (category ? t(placeCategoryKey(category)) : t('expenses.chargingInsights.unclassified'))
-const failed = ref(false)
 const periodStore = usePeriodStore()
 const range = computed(() => periodStore.costs)
+const summary = computed(() => props.period.summary)
 
 const consumptionRef = ref<HTMLCanvasElement | null>(null)
 const costRef = ref<HTMLCanvasElement | null>(null)
@@ -60,34 +42,20 @@ const classLabel = (c: ChargeClass['class']) => ({
   label: t(`dashboard.energyEfficiencyPanel.chargeClass.${c}.label`),
   hint: t(`dashboard.energyEfficiencyPanel.chargeClass.${c}.hint`),
 })
-const acDc = computed(() => mergeAcDcClasses(stats.value?.charge_classes ?? []))
+const acDc = computed(() => mergeAcDcClasses(props.period.charge_classes))
 const speedBreakdown = computed(() => speedBreakdownRows(acDc.value.classes, (c) => classLabel(c).label))
 
-const visibleMonths = computed(() => filterMonthsByPeriod(stats.value?.months ?? [], range.value))
+const visibleMonths = computed(() => filterMonthsByPeriod(props.stats.months, range.value))
 
 // A line or bar chart of one value, or of an estimate repeated every month, tells nothing the figures above do not already say.
 const hasTrend = (values: (number | null | undefined)[]) => new Set(values.filter((v): v is number => typeof v === 'number').map((v) => v.toFixed(2))).size >= 2
 const consumptionTrend = computed(() => hasTrend(visibleMonths.value.map((m) => m.consumption_kwh_100km)))
 const costTrend = computed(() => hasTrend(visibleMonths.value.map((m) => m.cost_per_100km)))
 
-const basis = computed(() => stats.value?.basis)
-const showConsumption = computed(() => basis.value?.consumption !== 'unavailable' && consumptionTrend.value)
-const showCost = computed(() => basis.value?.cost !== 'unavailable' && costTrend.value)
-const hasDerived = computed(() => basis.value?.consumption === 'derived' || basis.value?.cost === 'derived')
-
-const hasData = computed(() => (stats.value?.months.length ?? 0) > 0)
-
-async function load() {
-  failed.value = false
-  try {
-    stats.value = await api.getEnergyStats(props.vehicleId)
-  } catch (err) {
-    console.error('Failed to load energy statistics', err)
-    stats.value = null
-    failed.value = true
-  }
-}
-
+const basis = computed(() => props.period.basis)
+const showConsumption = computed(() => basis.value.consumption !== 'unavailable' && consumptionTrend.value)
+const showCost = computed(() => basis.value.cost !== 'unavailable' && costTrend.value)
+const hasDerived = computed(() => basis.value.consumption === 'derived' || basis.value.cost === 'derived')
 
 function baseOptions(unit: string) {
   return {
@@ -170,30 +138,10 @@ function drawCharts() {
   }
 }
 
-watch(
-  () => [props.vehicleId, props.syncKey],
-  () => load(),
-  { immediate: true },
-)
-
-async function loadPlaces() {
-  try {
-    placeStats.value = await api.getChargingPlaceStats(props.vehicleId, placeStatsParams(range.value))
-  } catch (err) {
-    console.error('Failed to load charging place statistics', err)
-    placeStats.value = null
-  }
-}
-watch(
-  () => [props.vehicleId, props.syncKey, JSON.stringify(range.value)],
-  () => loadPlaces(),
-  { immediate: true },
-)
-
-watch([stats, range], async () => {
+watch([() => props.stats, range], async () => {
   await nextTick()
   drawCharts()
-})
+}, { immediate: true, flush: 'post' })
 
 onBeforeUnmount(() => {
   consumptionChart?.destroy()
@@ -202,70 +150,49 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <EmptyState v-if="!hasData && showEmpty" :icon="Gauge" :title="$t('dashboard.energyEfficiencyPanel.noData')">
-    {{ $t('dashboard.energyEfficiencyPanel.noDataHint') }}
-  </EmptyState>
-  <component
-    :is="summary ? 'details' : 'section'"
-    v-else-if="hasData"
-    id="energy-efficiency"
-    class="group scroll-mt-20 card p-5 shadow-sm"
-    :class="summary ? 'open:space-y-4' : 'space-y-4'"
-    aria-labelledby="energy-efficiency-title"
-  >
-    <component :is="summary ? 'summary' : 'div'" class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center" :class="summary ? 'cursor-pointer list-none' : ''">
-      <div>
-        <h3 id="energy-efficiency-title" class="flex items-center gap-2 text-sm font-bold text-white">
-          <Gauge class="h-4 w-4 text-info-400" aria-hidden="true" />
-          {{ $t('dashboard.energyEfficiencyPanel.energyEfficiency') }}
-        </h3>
-        <p class="mt-0.5 text-xs text-slate-400">{{ $t('dashboard.energyEfficiencyPanel.whatTheCarUsesAnd') }}</p>
-      </div>
-      <router-link v-if="showLink && !summary" to="/energy" class="tap-text text-xs font-semibold text-slate-100 underline">
-        {{ $t('dashboard.energyEfficiencyPanel.seeEnergy') }}
-      </router-link>
-      <span v-if="summary" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-300">
-        <span>{{ fmt(perUnit(stats?.summary.consumption_kwh_100km), 1) }} kWh/100 {{ distanceUnit() }}</span>
-        <span>{{ fmtMoney(perUnit(stats?.summary.cost_per_100km), currency) }}/100 {{ distanceUnit() }}</span>
-        <span class="font-medium text-slate-400">{{ $t('dashboard.energyEfficiencyPanel.wholeHistory') }}</span>
-        <ChevronDown class="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
-      </span>
-    </component>
+  <section class="card space-y-4 p-5 shadow-sm" aria-labelledby="energy-efficiency-title">
+    <div>
+      <h3 id="energy-efficiency-title" class="flex items-center gap-2 text-sm font-bold text-white">
+        <Gauge class="h-4 w-4 text-info-400" aria-hidden="true" />
+        {{ $t('dashboard.energyEfficiencyPanel.energyEfficiency') }}
+      </h3>
+      <p class="mt-0.5 text-xs text-slate-400">{{ $t('dashboard.energyEfficiencyPanel.whatTheCarUsesAnd') }}</p>
+    </div>
 
     <div class="space-y-3">
       <KpiCard
         lead
         nested
         :label="$t('dashboard.energyEfficiencyPanel.actualConsumption')"
-        :period="summary ? undefined : $t('dashboard.energyEfficiencyPanel.wholeHistory')"
+        :period="periodLabel(range)"
         term="atTheWheel"
-        :value="fmt(perUnit(stats?.summary.consumption_kwh_100km), 1)"
+        :value="fmt(perUnit(summary.consumption_kwh_100km), 1)"
         :unit="` kWh/100 ${distanceUnit()}`"
       />
       <div class="grid grid-cols-2 gap-4 px-1 sm:gap-6 lg:grid-cols-3">
         <FigureSecondary
           :label="$t('dashboard.energyEfficiencyPanel.energyCost')"
-          :value="fmtMoney(perUnit(stats?.summary.cost_per_100km), currency)"
+          :value="fmtMoney(perUnit(summary.cost_per_100km), currency)"
           :unit="` /100 ${distanceUnit()}`"
         >
-          <p class="mt-0.5 text-xs text-slate-400">{{ $t('dashboard.energyEfficiencyPanel.thatIsKwhOnAverage', { price_per_kwh: fmtMoney(stats?.summary.price_per_kwh, currency, 3) }) }}</p>
+          <p class="mt-0.5 text-xs text-slate-400">{{ $t('dashboard.energyEfficiencyPanel.thatIsKwhOnAverage', { price_per_kwh: fmtMoney(summary.price_per_kwh, currency, 3) }) }}</p>
         </FigureSecondary>
         <FigureSecondary
           :label="$t('dashboard.energyEfficiencyPanel.chargingEfficiency')"
           term="chargeEfficiency"
-          :value="fmtPercent(stats?.summary.charge_efficiency)"
+          :value="fmtPercent(summary.charge_efficiency)"
         />
         <FigureSecondary
           :label="$t('dashboard.energyEfficiencyPanel.fullCharge')"
           term="fullChargeCost"
-          :value="fmtMoney(stats?.summary.cost_per_full_charge ?? undefined, currency)"
+          :value="fmtMoney(summary.cost_per_full_charge ?? undefined, currency)"
           unit=" (0 → 100 %)"
         />
       </div>
     </div>
 
-    <p v-if="(stats?.summary.sessions_without_cost ?? 0) > 0" class="rounded-lg border border-warning-500/20 bg-warning-500/10 px-3 py-2 text-xs text-warning-300">
-      {{ $t('dashboard.energyEfficiencyPanel.chargeSWithoutAKnown', { unit: distanceUnit(), sessions_without_cost: stats?.summary.sessions_without_cost }) }}
+    <p v-if="summary.sessions_without_cost > 0" class="rounded-lg border border-warning-500/20 bg-warning-500/10 px-3 py-2 text-xs text-warning-300">
+      {{ $t('dashboard.energyEfficiencyPanel.chargeSWithoutAKnown', { unit: distanceUnit(), sessions_without_cost: summary.sessions_without_cost }) }}
       <router-link to="/energy?tab=HISTORY&missing=1" class="font-semibold underline">{{ $t('dashboard.energyEfficiencyPanel.completeThem') }}</router-link>
     </p>
 
@@ -273,7 +200,7 @@ onBeforeUnmount(() => {
       {{ $t('dashboard.energyEfficiencyPanel.derivedNote') }}
     </p>
 
-    <div v-if="!summary && (showConsumption || showCost)" class="grid grid-cols-1 gap-4" :class="{ 'lg:grid-cols-2': showConsumption && showCost }">
+    <div v-if="showConsumption || showCost" class="grid grid-cols-1 gap-4" :class="{ 'lg:grid-cols-2': showConsumption && showCost }">
       <div v-if="showConsumption">
         <h4 class="mb-2 text-xs font-bold text-slate-200">{{ $t('dashboard.energyEfficiencyPanel.monthlyConsumption') }}</h4>
         <div class="h-44 sm:h-56"><canvas ref="consumptionRef" :aria-label="$t('dashboard.energyEfficiencyPanel.monthlyConsumptionInKwhPer', { unit: distanceUnit() })"></canvas></div>
@@ -285,7 +212,7 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- A table is not clipped by sr-only (its width ignores the 1px), so the class goes on a wrapper -->
-    <div v-if="!summary" class="sr-only">
+    <div v-if="visibleMonths.length" class="sr-only">
       <table>
         <caption>{{ $t('dashboard.energyEfficiencyPanel.consumptionAndEnergyCostPer') }}</caption>
         <thead>
@@ -303,20 +230,5 @@ onBeforeUnmount(() => {
     </div>
 
     <EnergyChargingBreakdown :place="placeBreakdown" :speed="speedBreakdown" :currency="currency" :unknown-speed-sessions="acDc.unknownSessions" />
-    <router-link v-if="placeRows.length > 0 && !hidePlaceLink" to="/energy?tab=HISTORY" class="tap-text -mt-2 inline-block text-xs font-semibold text-slate-100 underline">
-      {{ $t('dashboard.energyEfficiencyPanel.placeLink') }}
-    </router-link>
-
-    <template v-if="stats && !summary">
-      <EnergyTemperatureSection v-if="basis?.temperature !== 'unavailable'" :stats="stats" />
-      <EnergyBatterySection v-if="basis?.battery !== 'unavailable'" :stats="stats" :grafana-url="grafanaUrl" />
-    </template>
-
-    <router-link v-if="summary" to="/energy" class="tap-text inline-block text-xs font-semibold text-slate-100 underline">
-      {{ $t('dashboard.energyEfficiencyPanel.seeEnergy') }}
-    </router-link>
-  </component>
-  <p v-else-if="failed" role="alert" class="rounded-xl border border-slate-800 bg-slate-900 p-3 text-xs text-slate-400">
-    {{ $t('dashboard.energyEfficiencyPanel.theEnergyEfficiencyStatisticsCould') }}
-  </p>
+  </section>
 </template>

@@ -177,6 +177,15 @@ test('energy tabs follow the powertrain', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'New fill-up' })).toHaveCount(0)
 })
 
+test('the energy figures follow the chosen period', async ({ page }) => {
+  await useVehicle(page, ev.id, '/energy?period=all')
+  const efficiency = page.getByRole('region', { name: 'Energy efficiency' })
+  await expect(efficiency.getByText('All time')).toBeVisible()
+  await useVehicle(page, ev.id, '/energy?from=2015-01-01&to=2015-01-31')
+  await expect(efficiency.getByText('kWh/100')).toHaveCount(0)
+  await expect(page.getByText('No charge in this period.')).toBeVisible()
+})
+
 test('the efficiency tab splits the charged energy with one toggle, one donut and a legend of figures', async ({ page }) => {
   await useVehicle(page, ev.id, '/energy')
   const block = page.getByTestId('charging-breakdown')

@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -94,6 +95,34 @@ func TestIntegrationEnergyStats(t *testing.T) {
 	}
 	// 50 kWh stored over 57 drawn: neither the DC session nor the manual entry has a grid reading
 	eq(t, "efficiency", m.ChargeEfficiency, 0.877)
+
+	// A period keeps its own drives and charges, in the days of the reporting timezone; the history stays whole.
+	now := time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
+	stats, week, err := svc.ComputeWithPeriod(ctx, v.ID, PlacePeriod{From: "2026-02-01", To: "2026-02-05"}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stats.Summary.KwhAdded != 100 || week.Summary.KwhAdded != 70 || week.Summary.DistanceKm != 100 || week.Summary.SessionsWithoutCost != 0 || len(week.ChargeClasses) != 2 {
+		t.Errorf("1 to 5 February: got %+v next to %+v", week, stats.Summary)
+	}
+	eq(t, "period cost/100km", week.Summary.CostPer100km, 26)
+	if _, march, err := svc.ComputeWithPeriod(ctx, v.ID, PlacePeriod{Months: 1}, now); err != nil || march.Summary.CostPer100km != nil || len(march.ChargeClasses) != 0 {
+		t.Errorf("a month without activity has no figure, got %+v, err %v", march, err)
+	}
+	if _, all, err := svc.ComputeWithPeriod(ctx, v.ID, PlacePeriod{}, now); err != nil || all.Summary.KwhAdded != 100 {
+		t.Errorf("whole history: got %+v, err %v", all, err)
+	}
+	if _, _, err := svc.ComputeWithPeriod(ctx, v.ID, PlacePeriod{From: "2026-02-05", To: "2026-02-01"}, now); !errors.Is(err, ErrInvalidPlacePeriod) {
+		t.Errorf("reversed period: got %v", err)
+	}
+}
+
+func TestWholeMonthsLeavesOutAPartlyCoveredMonth(t *testing.T) {
+	since, until := time.Date(2026, 1, 15, 0, 0, 0, 0, time.UTC), time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
+	km := map[string]float64{"2025-12": 1, "2026-01": 2, "2026-02": 3, "2026-03": 4, "2026-04": 5}
+	if got := wholeMonths(km, &since, &until, time.UTC); len(got) != 2 || got["2026-02"] != 3 || got["2026-03"] != 4 {
+		t.Errorf("got %v, want February and March", got)
+	}
 }
 
 func ptrTime(t time.Time) *time.Time { return &t }

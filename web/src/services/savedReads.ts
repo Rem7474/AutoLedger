@@ -6,7 +6,7 @@ const MAX_ENTRIES = 150
 
 // What the pages show. Documents, exports, members, tokens and webhooks are never kept.
 const VEHICLE_READS =
-  'battery-health|carpools|carpools/summary|charges|charging-place-stats|charging-places|cost-entries|cost-history|dashboard|drives|energy-stats|expenses|fuel-logs|hybrid-share|maintenance|odometer-checkpoints|ownership|reminders|sheet|tco|tires|toll-invoices|trip-groups'
+  'battery-health|carpools|carpools/summary|charges|charging-places|cost-entries|cost-history|dashboard|drives|energy-overview|expenses|fuel-logs|hybrid-share|maintenance|odometer-checkpoints|ownership|reminders|sheet|tco|tires|toll-invoices|trip-groups'
 const SAVED_ENDPOINTS = new RegExp(String.raw`^/(vehicles|fleet/summary|vehicles/[^/?]+/(${VEHICLE_READS}))(\?|$)`)
 
 let account: string | null = null

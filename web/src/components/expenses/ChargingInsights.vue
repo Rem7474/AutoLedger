@@ -5,7 +5,6 @@ import { MapPin, PiggyBank, ChevronDown } from '@/icons'
 import CostDonut from '@/components/costs/CostDonut.vue'
 import KpiCard from '@/components/KpiCard.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
-import { api } from '@/services/api'
 import { currencySymbol, formatAmount } from '@/currency'
 import { intlLocale, t } from '@/i18n'
 import { formatNumber, formatPercent } from '@/utils/numbers'
@@ -25,55 +24,29 @@ import {
   type PlaceStats,
 } from '@/utils/chargingInsights'
 import { placeCategoryKey } from '@/utils/chargingPlaces'
-import PeriodField from '@/components/period/PeriodField.vue'
-import { usePeriodStore } from '@/stores/period'
-import { placeStatsParams } from '@/utils/period'
 
 Chart.register(...registerables)
 
 // Energy and price of the charges by month and by place, and what charging everything at home would have cost.
-// `bare`: shown inside a sheet, which already is the frame. `withPeriod` false: the page already carries the period bar.
-const props = withDefaults(defineProps<{ vehicleId: string; currency: string; hasCharges: boolean; syncKey?: unknown; bare?: boolean; withPeriod?: boolean }>(), { withPeriod: true })
+const props = defineProps<{ stats: PlaceStats; currency: string }>()
 const emit = defineEmits<{ 'manage-places': [] }>()
 
 const AXIS_TEXT = '#94a3b8'
 const GRID_COLOR = '#1e293b'
 const ESTIMATED_COLOR = '#475569'
 
-// The period is the one of the home page and the other sheets of figures
-const periodStore = usePeriodStore()
 const detailsOpen = ref(false)
-const period = computed(() => placeStatsParams(periodStore.costs))
 const mode = ref<BreakdownMode>('energy')
-const stats = ref<PlaceStats | null>(null)
-const failed = ref(false)
-let sequence = 0
-
-async function load() {
-  const current = ++sequence
-  try {
-    const res = await api.getChargingPlaceStats(props.vehicleId, period.value)
-    if (current !== sequence) return
-    stats.value = res
-    failed.value = false
-  } catch {
-    if (current !== sequence) return
-    failed.value = true
-  }
-}
-watch(() => [props.vehicleId, JSON.stringify(period.value), props.syncKey], load, { immediate: true })
-
 const unclassifiedLabel = computed(() => t('expenses.chargingInsights.unclassified'))
 const outsideLabel = computed(() => t(placeCategoryKey('OUTSIDE')))
-const colors = computed(() => groupColors(stats.value?.groups ?? []))
-const savings = computed(() => (stats.value ? savingsView(stats.value.home_savings) : null))
-const visible = computed(() => props.hasCharges && !!stats.value)
-const totals = computed(() => (stats.value ? totalsWithEstimate(stats.value.summary) : null))
-const empty = computed(() => !!stats.value && stats.value.summary.sessions === 0 && (totals.value?.estimatedKwh ?? 0) === 0)
+const colors = computed(() => groupColors(props.stats.groups))
+const savings = computed(() => savingsView(props.stats.home_savings))
+const totals = computed(() => totalsWithEstimate(props.stats.summary))
+const empty = computed(() => props.stats.summary.sessions === 0 && totals.value.estimatedKwh === 0)
 // A place named like its category would read twice ("Home · Home")
 const showCategory = (g: { name?: string; category?: string }) => !!g.category && g.category !== OUTSIDE_CATEGORY && (g.name ?? '').trim().toLowerCase() !== t(placeCategoryKey(g.category)).toLowerCase()
-const share = computed(() => (stats.value ? unclassifiedShare(stats.value) : 0))
-const donut = computed(() => (stats.value ? donutItems(stats.value.groups, mode.value, colors.value, unclassifiedLabel.value, outsideLabel.value) : []))
+const share = computed(() => unclassifiedShare(props.stats))
+const donut = computed(() => donutItems(props.stats.groups, mode.value, colors.value, unclassifiedLabel.value, outsideLabel.value))
 const monthLabel = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString(intlLocale(), { month: 'short', year: '2-digit', timeZone: 'UTC' })
 
 const energyRef = ref<HTMLCanvasElement | null>(null)
@@ -91,8 +64,8 @@ function draw() {
   energyChart?.destroy()
   priceChart?.destroy()
   energyChart = priceChart = null
-  const s = stats.value
-  if (!s || !s.series.length) return
+  const s = props.stats
+  if (!s.series.length) return
   const labels = s.series.map((m) => monthLabel(m.month))
   if (energyRef.value) {
     energyChart = new Chart(energyRef.value, {
@@ -145,10 +118,10 @@ function draw() {
   }
 }
 
-watch([stats, mode], async () => {
+watch([() => props.stats, mode], async () => {
   await nextTick()
   draw()
-}, { flush: 'post' })
+}, { immediate: true, flush: 'post' })
 onBeforeUnmount(() => {
   energyChart?.destroy()
   priceChart?.destroy()
@@ -156,17 +129,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section v-if="visible && stats" :class="bare ? 'space-y-4' : 'card p-4 space-y-4'" aria-labelledby="charging-insights-title">
+  <section class="card p-4 space-y-4" aria-labelledby="charging-insights-title">
     <header class="space-y-2">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="charging-insights-title" class="text-sm font-bold text-white" :class="{ 'sr-only': bare }">{{ $t('expenses.chargingInsights.title') }}</h3>
-        <button v-if="!bare" type="button" class="btn btn-secondary" @click="emit('manage-places')">
+        <h3 id="charging-insights-title" class="text-sm font-bold text-white">{{ $t('expenses.chargingInsights.title') }}</h3>
+        <button type="button" class="btn btn-secondary" @click="emit('manage-places')">
           <MapPin class="w-3.5 h-3.5 text-sky-400" />
           <span>{{ $t('expenses.chargingInsights.places') }}</span>
         </button>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <PeriodField v-if="withPeriod" class="max-sm:basis-full" />
         <SegmentedControl
           v-model="mode"
           class="sm:ml-auto"
@@ -180,11 +152,11 @@ onBeforeUnmount(() => {
     </header>
 
     <p v-if="empty" class="text-xs text-slate-400 py-6 text-center">{{ $t('expenses.chargingInsights.emptyPeriod') }}</p>
-    <template v-else-if="stats">
+    <template v-else>
     <div class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 items-start">
-      <KpiCard compact :label="$t('expenses.chargingInsights.energy')" :value="formatNumber(totals?.kwh ?? 0, 0)" unit=" kWh">
+      <KpiCard compact :label="$t('expenses.chargingInsights.energy')" :value="formatNumber(totals.kwh, 0)" unit=" kWh">
         <p class="mt-1 text-xs text-slate-400">{{ $t('expenses.chargingInsights.sessionsCount', { count: stats.summary.sessions }, stats.summary.sessions) }}</p>
-        <p v-if="totals && totals.estimatedKwh > 0" class="text-xs text-slate-400">{{ $t('expenses.chargingInsights.estimatedPart', { kwh: formatNumber(totals.estimatedKwh, 0), distance: formatDistance(totals.estimatedKm) }) }}</p>
+        <p v-if="totals.estimatedKwh > 0" class="text-xs text-slate-400">{{ $t('expenses.chargingInsights.estimatedPart', { kwh: formatNumber(totals.estimatedKwh, 0), distance: formatDistance(totals.estimatedKm) }) }}</p>
       </KpiCard>
       <KpiCard
         compact
@@ -197,14 +169,14 @@ onBeforeUnmount(() => {
       <KpiCard
         compact
         :label="$t('expenses.chargingInsights.savings.title')"
-        :value="savings && savings.state === 'ok'
+        :value="savings.state === 'ok'
           ? $t(`expenses.chargingInsights.savings.${savings.better ? 'better' : 'worse'}${savings.pct === null ? '' : 'Pct'}`, { amount: formatAmount(savings.amount, currency), pct: savings.pct === null ? '' : formatPercent(savings.pct, 0) })
           : null"
         :icon="PiggyBank"
-        :tone="savings && savings.state === 'ok' ? (savings.better ? 'success' : 'warning') : 'default'"
-        :tinted="savings?.state === 'ok'"
+        :tone="savings.state === 'ok' ? (savings.better ? 'success' : 'warning') : 'default'"
+        :tinted="savings.state === 'ok'"
       >
-        <template v-if="savings && savings.state === 'ok'">
+        <template v-if="savings.state === 'ok'">
           <p class="mt-1 text-xs text-slate-400">
             {{ $t('expenses.chargingInsights.savings.short', { kwh: formatNumber(savings.awayKwh, 0), price: formatAmount(savings.homePrice, currency, 3) }) }}
           </p>
@@ -226,7 +198,7 @@ onBeforeUnmount(() => {
             }) }}
           </p>
         </template>
-        <p v-else-if="savings" class="mt-1 text-xs text-slate-400">{{ $t(savings.reasonKey) }}</p>
+        <p v-else class="mt-1 text-xs text-slate-400">{{ $t(savings.reasonKey) }}</p>
       </KpiCard>
     </div>
 
@@ -244,7 +216,7 @@ onBeforeUnmount(() => {
     <div class="space-y-2">
       <h4 class="text-xs font-bold text-white">{{ $t('expenses.chargingInsights.breakdown') }}</h4>
       <!-- The page headline is the one total (what was paid); what the places leave out is told here -->
-      <p v-if="totals && totals.estimatedCost > 0" class="text-xs text-slate-400">{{ $t('expenses.chargingInsights.estimatedCost', { amount: formatAmount(totals.estimatedCost, currency) }) }}</p>
+      <p v-if="totals.estimatedCost > 0" class="text-xs text-slate-400">{{ $t('expenses.chargingInsights.estimatedCost', { amount: formatAmount(totals.estimatedCost, currency) }) }}</p>
       <p v-if="stats.summary.unknown_sessions" class="text-xs text-warning-400">{{ $t('expenses.chargingInsights.unknownCost', { count: stats.summary.unknown_sessions, kwh: formatNumber(stats.summary.unknown_kwh, 0) }) }}</p>
       <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-start">
         <div class="md:col-span-2 h-56 relative">
@@ -292,11 +264,6 @@ onBeforeUnmount(() => {
       </p>
       <p v-if="stats.summary.zero_kwh_sessions" class="text-xs text-slate-500">{{ $t('expenses.chargingInsights.noteZero', { count: stats.summary.zero_kwh_sessions }, stats.summary.zero_kwh_sessions) }}</p>
     </div>
-    <!-- In a sheet the places come last, a full-width button instead of a lone one at the top -->
-    <button v-if="bare" type="button" class="btn btn-secondary w-full justify-center" @click="emit('manage-places')">
-      <MapPin class="w-3.5 h-3.5 text-sky-400" />
-      <span>{{ $t('expenses.chargingInsights.places') }}</span>
-    </button>
     </template>
   </section>
 </template>
