@@ -40,7 +40,7 @@ func jsonResource(uri string, v any) (*mcp.ReadResourceResult, error) {
 func (h *MCPHandler) addResources() {
 	h.server.AddResource(&mcp.Resource{
 		URI: mcpGlossaryURI, Name: "glossary", Title: "Cost and consumption terms", MIMEType: mcpResourceMarkdown,
-		Description: "What cash paid, economic cost, full cost, running cost, consumption at the wheel and at the plug, estimated energy and drive cost mean. Read it before comparing or explaining two figures.",
+		Description: "What cash paid, real cost, full cost, running cost, consumption at the wheel and at the plug, estimated energy and drive cost mean. Read it before comparing or explaining two figures.",
 	}, func(_ context.Context, _ *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 		return &mcp.ReadResourceResult{Contents: []*mcp.ResourceContents{{URI: mcpGlossaryURI, MIMEType: mcpResourceMarkdown, Text: docs.CostTerms}}}, nil
 	})

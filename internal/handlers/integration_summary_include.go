@@ -61,7 +61,7 @@ type IntegrationSummaryTires struct {
 
 // IntegrationSummaryOwnership is the part of the ownership figures a dashboard shows.
 type IntegrationSummaryOwnership struct {
-	FullCostPerKm     *IntegrationAmount  `json:"full_cost_per_km" jsonschema:"economic cost per kilometre, the purchase included; null while the distance is unknown"`
+	FullCostPerKm     *IntegrationAmount  `json:"full_cost_per_km" jsonschema:"real cost per kilometre, the depreciation included; null while the distance is unknown"`
 	CurrentValue      *IntegrationAmount  `json:"current_value" jsonschema:"estimated value of the vehicle today; null when it cannot be estimated"`
 	DepreciationKnown bool                `json:"depreciation_known" jsonschema:"false when the depreciation could not be computed, so full_cost_per_km is understated"`
 	Mileage           *IntegrationMileage `json:"mileage" jsonschema:"the mileage allowance of a lease and where the vehicle stands against it; null without an allowance"`

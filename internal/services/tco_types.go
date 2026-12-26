@@ -155,7 +155,7 @@ type CompletenessDimension struct {
 // TCOSummary represents the global TCO calculation, built from the cost_ledger view.
 //
 //   - TotalCost: running costs actually paid (tires at purchase), acquisition excluded.
-//   - FullCost: economic cost of ownership: running costs with tires amortized per km, plus depreciation.
+//   - FullCost: real cost of ownership: running costs with tires amortized per km, plus depreciation.
 //   - Per-km figures use DistanceBasisKm: the largest of the distance tracked by drives, the odometer span
 //     of those drives and the distance driven since acquisition.
 //   - UsageCostPerKm is the marginal cost of driving (energy + tolls/parking).

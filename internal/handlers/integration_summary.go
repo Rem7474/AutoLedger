@@ -23,7 +23,7 @@ type IntegrationSummaryVehicle struct {
 	Month     string            `json:"month" jsonschema:"the calendar month in progress in the account's reporting timezone, YYYY-MM"`
 	MonthCost IntegrationAmount `json:"month_cost" jsonschema:"what the vehicle cost this month so far, with the instalments that fall due later in it; the month is not final"`
 	// CostPerKm is the cash total over the last twelve months divided by the distance, as get_vehicle_costs reports it.
-	CostPerKm *IntegrationAmount `json:"cost_per_km" jsonschema:"total cost per kilometre over the last twelve months; null while the distance is unknown"`
+	CostPerKm *IntegrationAmount `json:"cost_per_km" jsonschema:"cash paid per kilometre over the last twelve months, the depreciation left out; null while the distance is unknown"`
 
 	ConsumptionKwh100km *float64 `json:"consumption_kwh_100km" jsonschema:"energy used per 100 km; null for a vehicle that cannot be plugged in, or without enough data"`
 	ConsumptionL100km   *float64 `json:"consumption_l_100km" jsonschema:"fuel used per 100 km between full tanks; null for a vehicle that does not burn fuel, or without two consecutive full tanks"`

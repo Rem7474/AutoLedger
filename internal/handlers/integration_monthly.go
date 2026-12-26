@@ -36,7 +36,7 @@ type IntegrationMonth struct {
 	Costs      IntegrationCostBreakdown `json:"costs" jsonschema:"what was spent in the month, by category; the month in progress counts the instalments that fall due later in it"`
 	Scheduled  *IntegrationAmount       `json:"scheduled" jsonschema:"part of the total that falls due later in the month in progress (instalments dated after today); null when none or for a past month"`
 	Distance   IntegrationDistance      `json:"distance" jsonschema:"distance driven in the month, tracked plus estimated for the untracked part"`
-	CostPerKm  *IntegrationAmount       `json:"cost_per_km" jsonschema:"total cost divided by the distance, per kilometre; null while the distance is unknown"`
+	CostPerKm  *IntegrationAmount       `json:"cost_per_km" jsonschema:"cash paid in the month divided by its distance, per kilometre: a large payment weighs on its month alone, and the depreciation is left out; null while the distance is unknown"`
 }
 
 // IntegrationMonthlyCosts is a vehicle's month-by-month series, oldest first.
@@ -48,7 +48,7 @@ type IntegrationMonthlyCosts struct {
 	// Total adds up the months listed, nothing else.
 	Total     IntegrationCostBreakdown `json:"total" jsonschema:"the listed months added up, by category"`
 	Distance  IntegrationDistance      `json:"distance" jsonschema:"distance of the listed months added up"`
-	CostPerKm *IntegrationAmount       `json:"cost_per_km" jsonschema:"total cost of the listed months divided by their distance; null while the distance is unknown"`
+	CostPerKm *IntegrationAmount       `json:"cost_per_km" jsonschema:"cash paid over the listed months divided by their distance, the depreciation left out; null while the distance is unknown"`
 }
 
 func monthBound(raw string) (*time.Time, error) {
