@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/go-chi/chi/v5"
 
@@ -519,5 +520,74 @@ func TestRouterCompressesJSONResponses(t *testing.T) {
 	}
 	if !strings.Contains(string(body), `"version"`) {
 		t.Fatalf("unexpected uncompressed JSON body: %s", string(body))
+	}
+}
+
+func TestRouterCompressesTheWebApp(t *testing.T) {
+	text := strings.Repeat("the same words again ", 200)
+	r := newRouter(&config.Config{AppBaseURL: "http://localhost:8080"}, nil)
+	r.Handle("/*", handlers.NewSPAServer(fstest.MapFS{
+		"index.html":      {Data: []byte("<html>" + text)},
+		"assets/app.js":   {Data: []byte(text)},
+		"assets/app.css":  {Data: []byte(text)},
+		"icons/icon.svg":  {Data: []byte(text)},
+		"icons/apple.png": {Data: []byte(text)},
+	}))
+
+	get := func(path, acceptEncoding, byteRange string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		if acceptEncoding != "" {
+			req.Header.Set("Accept-Encoding", acceptEncoding)
+		}
+		if byteRange != "" {
+			req.Header.Set("Range", byteRange)
+		}
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		return rec
+	}
+
+	tests := []struct {
+		name, path, acceptEncoding, byteRange string
+		compressed                            bool
+	}{
+		{"page", "/costs", "gzip", "", true},
+		{"script", "/assets/app.js", "gzip", "", true},
+		{"style", "/assets/app.css", "gzip", "", true},
+		{"drawing", "/icons/icon.svg", "gzip", "", true},
+		{"picture", "/icons/apple.png", "gzip", "", false},
+		{"client without gzip", "/assets/app.js", "", "", false},
+		{"part of a file", "/assets/app.js", "gzip", "bytes=0-9", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := get(tt.path, tt.acceptEncoding, tt.byteRange)
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200", rec.Code)
+			}
+			body := io.Reader(rec.Body)
+			if tt.compressed {
+				if got := rec.Header().Get("Content-Encoding"); got != "gzip" {
+					t.Fatalf("Content-Encoding = %q, want gzip", got)
+				}
+				if got := rec.Header().Values("Vary"); !strings.Contains(strings.Join(got, ","), "Accept-Encoding") {
+					t.Errorf("Vary = %q, want Accept-Encoding: a shared cache must keep the two versions apart", got)
+				}
+				gz, err := gzip.NewReader(rec.Body)
+				if err != nil {
+					t.Fatal(err)
+				}
+				body = gz
+			} else if got := rec.Header().Get("Content-Encoding"); got != "" {
+				t.Fatalf("Content-Encoding = %q, want none", got)
+			}
+			content, err := io.ReadAll(body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.HasSuffix(string(content), text) {
+				t.Errorf("the file did not come back whole: %d bytes", len(content))
+			}
+		})
 	}
 }

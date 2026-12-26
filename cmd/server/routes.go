@@ -24,6 +24,17 @@ const maxJSONBodyBytes = 1 << 20
 // maxUploadBodyBytes caps a multipart request: the largest upload (a 15 MB document) plus its multipart framing.
 const maxUploadBodyBytes = 16 << 20
 
+// compressedTypes are the content types sent compressed: the API and the text files of the web app. Images and fonts are
+// compressed formats already. JavaScript has two names: the one Go picks depends on the MIME table of the system.
+var compressedTypes = []string{
+	"application/json",
+	"text/html",
+	"text/css",
+	"text/javascript",
+	"application/javascript",
+	"image/svg+xml",
+}
+
 // contentSecurityPolicy is the policy sent with every response: the built-in one, a custom one from the
 // environment, or none ("off").
 func contentSecurityPolicy(cfg *config.Config) string {
@@ -48,7 +59,7 @@ func newRouter(cfg *config.Config, trustedProxies []netip.Prefix) *chi.Mux {
 	r.Use(chiMiddleware.Logger)
 	r.Use(chiMiddleware.Recoverer)
 	r.Use(chiMiddleware.Timeout(60 * time.Second))
-	r.Use(chiMiddleware.Compress(5, "application/json"))
+	r.Use(chiMiddleware.Compress(5, compressedTypes...))
 	if cfg.SecurityHeaders {
 		r.Use(appMiddleware.SecurityHeaders(contentSecurityPolicy(cfg)))
 	}

@@ -24,6 +24,10 @@ func (s *SPAServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Files are always sent whole: the router compresses them, and a compressed part of a file is not a valid range.
+	r = r.Clone(r.Context())
+	r.Header.Del("Range")
+
 	cleanPath := path.Clean(r.URL.Path)
 	if cleanPath == "/" || cleanPath == "." || cleanPath == "/index.html" {
 		s.serveIndex(w, r)
