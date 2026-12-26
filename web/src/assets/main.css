@@ -555,7 +555,13 @@ select option:disabled {
     @apply flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium text-slate-400 transition-colors hover:text-slate-200;
   }
   .nav-pill {
-    @apply flex h-7 w-14 items-center justify-center rounded-full transition-colors;
+    @apply flex h-7 w-14 max-w-full items-center justify-center rounded-full transition-colors;
+  }
+  /* Text enlarged until the labels no longer fit: the icons alone, the labels kept for a screen reader */
+  @container (width < 3.75rem) {
+    .nav-label {
+      @apply sr-only;
+    }
   }
   .nav-item:active .nav-pill {
     @apply bg-slate-800;

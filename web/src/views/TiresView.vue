@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Disc as PageIcon, Archive, ChartGantt, Copy, Disc, History, Package, Pencil, Plus, Snowflake } from '@/icons'
+import PageAddButton from '@/components/PageAddButton.vue'
+import { Disc as PageIcon, Archive, ChartGantt, Copy, Disc, History, Package, Pencil, Snowflake } from '@/icons'
 import TabBar, { type TabItem } from '@/components/TabBar.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { useTireHistory } from '@/composables/useTireHistory'
@@ -293,13 +294,7 @@ function onDeleteEditedLog() {
           <span>{{ $t('tires.tiresView.changeSet') }}</span>
         </button>
 
-        <button
-          @click="openAddModal()"
-          class="btn btn-lg btn-primary"
-        >
-          <Plus class="w-4 h-4" />
-          {{ $t('tires.tiresView.addTires') }}
-        </button>
+        <PageAddButton :label="$t('tires.tiresView.addTires')" @click="openAddModal()" />
       </div>
     
       </template>

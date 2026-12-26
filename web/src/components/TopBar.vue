@@ -61,11 +61,11 @@ const syncSummary = computed(() => {
             :aria-label="`${$t('shell.topBar.activeVehicle')}: ${activeLabel}`"
             :title="activeLabel"
             data-testid="vehicle-picker-button"
-            class="flex min-h-11 sm:min-h-0 min-w-0 flex-1 sm:flex-none max-w-[220px] md:max-w-xs items-center justify-between gap-2 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-700/80 transition-colors"
+            class="max-sm:@container flex min-h-11 sm:min-h-0 min-w-0 flex-1 sm:flex-none max-w-[220px] md:max-w-xs items-center justify-between gap-2 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-700/80 transition-colors"
             @click="showVehiclePicker = true"
           >
-            <span class="truncate">{{ activeLabel }}</span>
-            <ChevronDown class="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+            <span class="truncate @max-[5rem]:line-clamp-2 @max-[5rem]:whitespace-normal @max-[5rem]:text-left @max-[5rem]:text-xs">{{ activeLabel }}</span>
+            <ChevronDown class="h-4 w-4 shrink-0 text-slate-400 @max-[5rem]:hidden" aria-hidden="true" />
           </button>
 
           <!-- Odometer pill (shown from sm up so the mobile TopBar stays roomy for vehicle name, sync, + and account) -->
@@ -140,17 +140,18 @@ const syncSummary = computed(() => {
         </div>
 
         <!-- Quick Add on mobile (the desktop sidebar carries it from md) -->
-        <button
-          v-if="canQuickAdd"
-          type="button"
-          class="md:hidden tap flex items-center justify-center rounded-full bg-rose-600 text-white shadow-sm shadow-rose-600/30 transition-colors hover:bg-rose-500 active:bg-rose-700"
-          :aria-label="$t('shell.navigation.quickAdd')"
-          :title="$t('shell.navigation.quickAdd')"
-          data-testid="mobile-quick-add-button"
-          @click="openQuickAdd"
-        >
-          <Plus class="h-5 w-5" aria-hidden="true" />
-        </button>
+        <div v-if="canQuickAdd" class="md:hidden">
+          <button
+            type="button"
+            class="tap flex items-center justify-center rounded-full bg-rose-600 text-white shadow-sm shadow-rose-600/30 transition-colors hover:bg-rose-500 active:bg-rose-700"
+            :aria-label="$t('shell.navigation.quickAdd')"
+            :title="$t('shell.navigation.quickAdd')"
+            data-testid="mobile-quick-add-button"
+            @click="openQuickAdd"
+          >
+            <Plus class="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
 
         <!-- The account, on a phone (the sidebar carries it from md) -->
         <div class="md:hidden">

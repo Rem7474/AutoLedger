@@ -2,7 +2,7 @@
 import { t } from '@/i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { CheckCircle2, X } from '@/icons'
+import { CheckCircle2, ChevronRight, Plus, X } from '@/icons'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { useOfflineStore } from '@/stores/offline'
@@ -17,6 +17,8 @@ import QuickPendingCosts from './QuickPendingCosts.vue'
 import { useEscapeToClose } from '@/composables/useEscapeToClose'
 import TabBar, { type TabItem } from '@/components/TabBar.vue'
 import SheetGrabber from '@/components/SheetGrabber.vue'
+import { currentPageAdd } from '@/utils/pageAdd'
+import { currentRefresh } from '@/utils/refreshRegistry'
 import { useSheetSwipe } from '@/composables/useSheetSwipe'
 
 const route = useRoute()
@@ -138,8 +140,13 @@ function onSaved(result: { queued: boolean; message: string }) {
   quickAdd.close()
   if (result.queued) return
   showToast(t('quickadd.quickAddSheet.saved', { message: result.message }))
-  // Refreshes the odometer pill and the pages listing the new entry
-  vehicleStore.fetchVehicles()
+  void refreshPage()
+}
+
+// The odometer of the top bar, then the page behind the sheet, which may list what was just saved
+async function refreshPage() {
+  await vehicleStore.fetchVehicles()
+  await currentRefresh()?.()
 }
 
 function onCompleted(result: { id: string; queued: boolean; message: string }) {
@@ -147,10 +154,18 @@ function onCompleted(result: { id: string; queued: boolean; message: string }) {
   pendingTotal.value = Math.max(0, pendingTotal.value - 1)
   if (!result.queued) {
     showToast(result.message)
-    vehicleStore.fetchVehicles()
+    void refreshPage()
   }
   // Nothing left to complete: the task is done
   if (pendingTotal.value === 0) quickAdd.close()
+}
+
+// The page's own form replaces the sheet once this one is closed
+async function runPageAdd() {
+  const action = currentPageAdd.value
+  quickAdd.close()
+  await nextTick()
+  action?.run()
 }
 
 // The on-screen keyboard does not shrink the layout viewport on iOS: the sheet is lifted by the covered height.
@@ -234,6 +249,15 @@ onBeforeUnmount(() => {
         </div>
         <button type="button" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white max-md:sr-only" :aria-label="$t('common.close')" @click="quickAdd.close()">
           <X class="h-5 w-5" aria-hidden="true" />
+        </button>
+      </div>
+
+      <!-- A phone has no add button on its pages: what the page adds comes first here -->
+      <div v-if="currentPageAdd" class="shrink-0 px-4 pt-3 md:hidden">
+        <button type="button" class="flex min-h-12 w-full items-center gap-3 rounded-xl bg-slate-800 px-4 text-left text-sm font-semibold text-white active:bg-slate-700" data-testid="page-add" @click="runPageAdd">
+          <Plus class="h-5 w-5 shrink-0 text-rose-400" aria-hidden="true" />
+          <span class="min-w-0 flex-1">{{ currentPageAdd.label }}</span>
+          <ChevronRight class="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
         </button>
       </div>
 

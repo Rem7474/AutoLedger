@@ -30,6 +30,12 @@ export async function vehicles(request: APIRequestContext): Promise<Vehicle[]> {
   return Array.isArray(body) ? body : body.vehicles
 }
 
+/** On a phone, the action of the page on screen is the first row of the "+". */
+export async function openPageAdd(page: Page) {
+  await page.getByTestId('mobile-quick-add-button').click()
+  await page.getByTestId('page-add').click()
+}
+
 export const authFile = '.auth/state.json'
 
 export async function login(page: Page) {

@@ -37,8 +37,8 @@ onBeforeUnmount(() => scroller?.removeEventListener('scroll', onScroll))
       <button type="button" class="tap flex shrink-0 items-center justify-center rounded-xl text-slate-300 hover:text-white disabled:opacity-30" :disabled="!canPrevious" :aria-label="$t('period.bar.previous')" @click="emit('step', -1)">
         <ChevronLeft class="h-5 w-5" aria-hidden="true" />
       </button>
-      <button type="button" class="tap-text flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-2 text-sm font-semibold text-white" :aria-label="$t('period.bar.open', { period: label })" @click="sheet = true">
-        <CalendarDays class="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+      <button type="button" class="tap-text @container flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-2 text-sm font-semibold text-white" :aria-label="$t('period.bar.open', { period: label })" @click="sheet = true">
+        <CalendarDays class="h-4 w-4 shrink-0 text-slate-400 @max-[8rem]:hidden" aria-hidden="true" />
         <span class="truncate">{{ label }}</span>
         <span v-if="rounded" class="truncate text-xs font-normal text-slate-400 max-sm:sr-only">{{ $t('period.bar.rounded') }}</span>
       </button>

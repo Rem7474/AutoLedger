@@ -40,7 +40,7 @@ const comparison = computed(() => {
         </p>
         <ChevronRight class="h-4 w-4 shrink-0 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-300" aria-hidden="true" />
       </div>
-      <p class="mt-1 text-4xl font-extrabold tabular-nums text-hero">{{ headline }}</p>
+      <p class="mt-1 text-[min(2.25rem,12.5vw)] leading-[1.11] font-extrabold tabular-nums text-hero">{{ headline }}</p>
       <p v-if="hero.scheduled > 0" class="mt-1 text-xs text-slate-300">{{ $t('dashboard.tcoMetricsGrid.alreadyScheduled', { amount: money(hero.scheduled) }) }}</p>
       <p v-if="hero.estimatedEnergy > 0" class="mt-1 text-xs text-slate-400" data-testid="today-estimated">{{ $t('dashboard.breakdown.energyNote', { amount: money(hero.estimatedEnergy) }) }}</p>
     </router-link>

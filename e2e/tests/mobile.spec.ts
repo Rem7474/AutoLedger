@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { authHeaders, useVehicle, vehicles, type Vehicle } from './helpers'
+import { authHeaders, openPageAdd, useVehicle, vehicles, type Vehicle } from './helpers'
 
 // A phone: touch pointer, so the 44px hit areas and the 16px fields of main.css apply.
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
@@ -48,7 +48,7 @@ test('a carpool is built in three steps on a phone: legs, passengers, then the r
   // The title is unique to the run, so a carpool left by an interrupted run does not get in the way
   const title = `E2E phone carpool ${Date.now()}`
   await useVehicle(page, ev.id, '/drives?tab=CARPOOLS')
-  await page.getByRole('button', { name: 'New carpool' }).first().click()
+  await openPageAdd(page)
   const dialog = page.getByRole('dialog', { name: 'New carpool' })
 
   // Step 1: the legs; the title and the passengers are not on screen yet
@@ -124,13 +124,13 @@ test('pulling the page down from the top reloads the list, and a short pull does
   })
 
   // A short pull follows the finger and comes back without asking for anything
-  await swipeDown(page, 195, 200, 60)
+  await swipeDown(page, 195, 120, 60)
   await page.waitForTimeout(700)
   expect(drivesRequests).toHaveLength(0)
 
   // A long pull from the top reloads the page's list and shows the badge while it does
   const reload = page.waitForRequest((req) => /\/api\/vehicles\/[^/]+\/drives\?/.test(req.url()))
-  await swipeDown(page, 195, 200, 260)
+  await swipeDown(page, 195, 120, 260)
   await reload
   await expect(page.getByRole('status').filter({ hasText: 'Refreshing' })).toHaveCount(1)
   await expect(page.getByRole('status').filter({ hasText: 'Refreshing' })).toHaveCount(0)
@@ -317,27 +317,25 @@ test('the vehicle sheet lists the screens of the vehicle, each opens and Back re
 
 test('an odometer field asks for the numeric keyboard, a price for the decimal one', async ({ page }) => {
   await useVehicle(page, ev.id, '/odometer')
-  await page.getByRole('main').getByRole('button', { name: 'Add the reading' }).click()
-  const sheet = page.getByRole('dialog', { name: 'New odometer reading' })
-  await expect(sheet.getByLabel(/^Mileage/)).toHaveAttribute('inputmode', 'numeric')
+  await page.getByTestId('mobile-quick-add-button').click()
+  await expect(page.locator('#qo-odometer')).toHaveAttribute('inputmode', 'numeric')
   await useVehicle(page, ev.id, '/tires')
-  await page.getByRole('button', { name: 'Add tires' }).click()
+  await openPageAdd(page)
   const price = page.locator('#tire-add-tire-price')
   await expect(price).toHaveAttribute('inputmode', 'decimal')
   await expect(price).toHaveAttribute('type', 'text')
 })
 
-test('an odometer reading is added from a sheet on a phone, the history comes first', async ({ page, request }) => {
+test('an odometer reading is added with the "+" on a phone and joins the history behind it', async ({ page, request }) => {
   await useVehicle(page, ev.id, '/odometer')
   const main = page.getByRole('main')
   await expect(main.locator('form')).toHaveCount(0)
-  await main.getByRole('button', { name: 'Add the reading' }).click()
-  const sheet = page.getByRole('dialog', { name: 'New odometer reading' })
-  await expect(sheet).toBeVisible()
+  await page.getByTestId('mobile-quick-add-button').click()
+  const sheet = page.getByRole('dialog')
   // A reading is unique per vehicle, day and mileage: a fresh value keeps the test repeatable on a reused database
   const reading = 30000 + (Date.now() % 9000)
-  await sheet.getByLabel(/^Mileage/).fill(String(reading))
-  await sheet.getByRole('button', { name: 'Add the reading' }).click()
+  await sheet.locator('#qo-odometer').fill(String(reading))
+  await sheet.locator('button[type=submit]').click()
   await expect(sheet).toBeHidden()
   await expect(main.getByText(reading.toLocaleString('en-GB')).first()).toBeVisible()
 

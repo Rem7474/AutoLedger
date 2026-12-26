@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import PageAddButton from '@/components/PageAddButton.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ChartColumn, ChevronRight, List, Paperclip, Plus, Wallet } from '@/icons'
+import { ChartColumn, ChevronRight, List, Paperclip, Wallet } from '@/icons'
 import PageHeader from '@/components/PageHeader.vue'
 import TabBar, { type TabItem } from '@/components/TabBar.vue'
 import PeriodBar from '@/components/period/PeriodBar.vue'
@@ -154,6 +155,14 @@ async function loadRecurring() {
 }
 const recurringItems = computed(() => recurringForFilter(allMaintenance.value, filter.value))
 const defaultMaintCategory = computed(() => defaultCategoryForFilter(filter.value))
+
+// The same choice in words, for the "+" of a phone; every expense together is the sheet's own Expense tab
+const plusLabel = computed(() => {
+  if (filter.value === 'all') return null
+  if (filter.value === 'tolls') return t('expenses.tollModal.add')
+  if (filter.value === 'energy') return vehicleStore.capabilities.charges ? t('expenses.expensesView.addCharge') : t('manual.fuelLogsPanel.newFillUp')
+  return t('expenses.maintenanceModal.add')
+})
 
 function addForActiveFilter() {
   if (filter.value === 'all') {
@@ -329,14 +338,8 @@ const chipClass = (key: CostFilterKey) => {
     <PageHeader :title="$t('costs.title')" :icon="Wallet">
       {{ $t('costs.subtitle') }}
       <template v-if="vehicleStore.canEdit" #actions>
-        <button v-if="tab === 'DOCUMENTS'" type="button" class="btn btn-lg btn-primary" @click="showUploadDocModal = true">
-          <Plus class="size-4" aria-hidden="true" />
-          {{ $t('expenses.expensesView.addAReceipt') }}
-        </button>
-        <button v-else type="button" class="btn btn-lg btn-primary" data-testid="costs-add-btn" @click="addForActiveFilter">
-          <Plus class="size-4" aria-hidden="true" />
-          {{ $t('costs.addExpense') }}
-        </button>
+        <PageAddButton v-if="tab === 'DOCUMENTS'" :label="$t('expenses.expensesView.addAReceipt')" @click="showUploadDocModal = true" />
+        <PageAddButton v-else data-testid="costs-add-btn" :label="$t('costs.addExpense')" :plus-label="plusLabel" @click="addForActiveFilter" />
       </template>
     </PageHeader>
 
@@ -350,8 +353,8 @@ const chipClass = (key: CostFilterKey) => {
     <div v-if="tab === 'JOURNAL'" class="card space-y-3 px-4 py-4" data-testid="costs-headline">
       <div class="space-y-1">
         <p class="text-xs font-semibold text-slate-400">{{ headlineLabel }}</p>
-        <div class="flex items-baseline justify-between gap-3">
-          <p v-if="headlineReady" class="text-3xl font-extrabold tabular-nums text-hero" data-testid="costs-total">{{ summary ? formatAmount(headline, currency) : UNKNOWN_AMOUNT }}</p>
+        <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <p v-if="headlineReady" class="text-[min(1.875rem,12.5vw)] leading-[1.2] font-extrabold tabular-nums text-hero" data-testid="costs-total">{{ summary ? formatAmount(headline, currency) : UNKNOWN_AMOUNT }}</p>
           <p v-else class="h-9 w-36 animate-pulse rounded-lg bg-slate-800" aria-hidden="true"></p>
           <p v-if="headlineReady && perKm !== null" class="shrink-0 text-right text-sm font-semibold tabular-nums text-white" data-testid="costs-per-km">
             <span class="block text-xs font-normal text-slate-400">{{ $t('dashboard.year.perKm', { unit: distanceUnit() }) }}</span>

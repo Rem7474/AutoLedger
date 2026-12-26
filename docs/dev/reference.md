@@ -213,7 +213,9 @@ The server cuts days and months in its reporting timezone, and sends that zone a
 
 One list, `NAV_DESTINATIONS` in `web/src/utils/navigation.ts`, draws both the bottom bar of a phone and the sidebar of a desktop (`navDestinations`, `activeDestination`, `activeSidebarEntry`). The sidebar adds the Garage (`/vehicles`, always shown, lit alone on its page) and a user block (email linking to `/account`, sign out); the language is in the account preferences and the app version is a quiet line at the bottom of the account page.
 
-The bottom bar has the destinations around the quick entry button: Home (`/`), Drives (`/drives`, absent for a vehicle without the `drives` capability), Energy (`/energy`), Costs (`/costs`) and Vehicle (`/vehicle`); a page keeps its destination lit (`pages` in the list: odometer, tires, maintenance, comparison and the garage under Vehicle). There is no "more" entry.
+The bottom bar has the destinations around the quick entry button: Home (`/`), Drives (`/drives`, absent for a vehicle without the `drives` capability), Energy (`/energy`), Costs (`/costs`) and Vehicle (`/vehicle`); a page keeps its destination lit (`pages` in the list: odometer, tires, maintenance, comparison and the garage under Vehicle). There is no "more" entry. When the text is enlarged until the labels no longer fit, the bar shows the icons alone and keeps the labels for screen readers.
+
+The "+" of the top bar opens the quick entry sheet. Its first row is the action of the page on screen (New drive, Add a tire set), registered by the page's `PageAddButton` in `utils/pageAdd.ts`; the page shows that button itself from `md` only. Once an entry is saved, the sheet reloads the vehicles and the page behind it (`currentRefresh()`).
 
 The segments of a page are kept in the address:
 

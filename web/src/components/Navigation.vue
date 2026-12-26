@@ -61,7 +61,7 @@ const linkTone = (active: boolean) =>
     <button
       v-if="canQuickAdd"
       type="button"
-      class="btn btn-primary mb-3"
+      class="btn btn-secondary mb-3"
       @click="openQuickAdd"
     >
       <Plus class="h-4 w-4" aria-hidden="true" />
@@ -129,7 +129,7 @@ const linkTone = (active: boolean) =>
   <!-- Mobile Bottom Navigation Bar (5 direct destinations; Quick Add lives in the TopBar on mobile) -->
   <nav :aria-label="$t('shell.navigation.mainNavigation')" class="md:hidden fixed bottom-0 left-0 right-0 z-50 [view-transition-name:bottom-bar] bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-1 safe-area-pb">
     <ul class="flex items-stretch">
-      <li v-for="item in destinations" :key="item.name" class="flex-1 min-w-0">
+      <li v-for="item in destinations" :key="item.name" class="@container flex-1 min-w-0">
         <NavBarItem :to="item.path" :icon="item.icon" :label="$t(item.mobileLabelKey ?? item.labelKey)" :active="activeTab === item.name" />
       </li>
     </ul>
