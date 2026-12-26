@@ -5,7 +5,9 @@ const m = (over = {}) => ({ month: '2026-10', distance_km: 200, total: 900, ener
 
 describe('realCostOver', () => {
   it('spreads the costs and adds the depreciation, net of the carpools', () => {
-    expect(realCostOver([m(), m({ carpool_revenue: 40 })]).perKm).toBeCloseTo(360 / 400)
+    const real = realCostOver([m(), m({ carpool_revenue: 40 })])
+    expect(real.perKm).toBeCloseTo(360 / 400)
+    expect(real.distanceKm).toBe(400)
   })
 
   it('has no cost per km without a distance or when the passengers paid it all', () => {
