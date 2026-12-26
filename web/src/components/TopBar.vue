@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertCircle, AlertTriangle, X, CheckCircle2, WifiOff, CloudUpload, RefreshCw, UserRound, Car, Gauge, Plus, ChevronDown } from '@/icons'
+import { AlertCircle, AlertTriangle, X, CheckCircle2, CloudUpload, RefreshCw, UserRound, Car, Gauge, Plus, ChevronDown } from '@/icons'
 import { computed, ref } from 'vue'
 import { formatDistance } from '@/units'
 import { intlLocale } from '@/i18n'
@@ -101,16 +101,14 @@ const syncSummary = computed(() => {
       <div class="flex shrink-0 items-center gap-2">
         <!-- Offline queue -->
         <div
-          v-if="!offlineStore.isOnline || offlineStore.pendingCount > 0"
+          v-if="offlineStore.pendingCount > 0"
           class="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border"
-          :class="offlineStore.isOnline ? 'text-info-300 bg-info-500/10 border-info-500/20' : 'text-warning-300 bg-warning-500/10 border-warning-500/20'"
-          :title="offlineStore.isOnline ? $t('shell.topBar.offlineSendingTitle') : $t('shell.topBar.offlineKeptTitle')"
-          :aria-label="`${!offlineStore.isOnline ? $t('shell.topBar.offlineSentence') + ' ' : ''}${offlineStore.pendingCount > 0 ? $t('shell.topBar.pendingEntries', { count: offlineStore.pendingCount }) : ''}`"
+          :class="!offlineStore.connectionLost ? 'text-info-300 bg-info-500/10 border-info-500/20' : 'text-warning-300 bg-warning-500/10 border-warning-500/20'"
+          :title="!offlineStore.connectionLost ? $t('shell.topBar.offlineSendingTitle') : $t('shell.topBar.offlineKeptTitle')"
+          :aria-label="$t('shell.topBar.pendingEntries', { count: offlineStore.pendingCount })"
         >
-          <WifiOff v-if="!offlineStore.isOnline" class="w-3.5 h-3.5 shrink-0" />
-          <CloudUpload v-else class="w-3.5 h-3.5 shrink-0" :class="{ 'animate-pulse': offlineStore.isFlushing }" />
-          <span v-if="!offlineStore.isOnline" class="hidden sm:inline">{{ $t('shell.topBar.offline') }}</span>
-          <span v-if="offlineStore.pendingCount > 0">{{ offlineStore.pendingCount }}<span class="hidden sm:inline"> {{ $t('shell.topBar.pending') }}</span></span>
+          <CloudUpload class="w-3.5 h-3.5 shrink-0" :class="{ 'animate-pulse': offlineStore.isFlushing }" />
+          <span>{{ offlineStore.pendingCount }}<span class="hidden sm:inline"> {{ $t('shell.topBar.pending') }}</span></span>
         </div>
 
         <button

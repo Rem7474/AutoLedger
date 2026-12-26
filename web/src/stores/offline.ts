@@ -1,16 +1,20 @@
 import { defineStore } from 'pinia'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { t } from '@/i18n'
 import { enqueueMutation, listQueuedMutations, removeQueuedMutation, type QueuedMutation } from '@/services/offlineQueue'
 import { useVehicleStore } from '@/stores/vehicle'
 import { useAuthStore } from '@/stores/auth'
 import { fetchWithSessionRefresh } from '@/services/sessionFetch'
+import { savedDataAt, serverReachable } from '@/services/reachability'
 
 const RETRY_INTERVAL_MS = 30_000
+const RECONNECT_INTERVAL_MS = 15_000
 
 export const useOfflineStore = defineStore('offline', () => {
   const auth = useAuthStore()
   const isOnline = ref(typeof navigator === 'undefined' ? true : navigator.onLine)
+  // The device has no network, or the server gives no answer: the pages show what the device kept
+  const connectionLost = computed(() => !isOnline.value || !serverReachable.value)
   const pendingCount = ref(0)
   const isFlushing = ref(false)
   const lastQueuedLabel = ref<string | null>(null)
@@ -91,12 +95,43 @@ export const useOfflineStore = defineStore('offline', () => {
     flush().catch((err) => console.error('Failed to replay the offline queue', err))
   }
 
+  // The session check is the probe: any answer marks the server as reachable again
+  async function reconnect() {
+    if (auth.isAuthenticated) await auth.verify()
+  }
+
+  // Back in touch: the session is checked again, the pages reload and the queued entries leave
+  async function resume() {
+    await reconnect()
+    if (!auth.isAuthenticated || connectionLost.value) return
+    await useVehicleStore().fetchVehicles()
+    flushInBackground()
+  }
+
+  let reconnectTimer: ReturnType<typeof setInterval> | undefined
+  // One request that failed is not an outage: the pages reload only after the server was found silent, or the device offline
+  let outage = false
+  watch(connectionLost, (lost) => {
+    clearInterval(reconnectTimer)
+    if (!lost) {
+      if (outage) void resume()
+      outage = false
+      return
+    }
+    reconnectTimer = setInterval(() => void reconnect(), RECONNECT_INTERVAL_MS)
+    outage = !isOnline.value
+    void reconnect().then(() => {
+      if (connectionLost.value) outage = true
+    })
+  }, { immediate: true })
+
   function start() {
     if (started) return
     started = true
     window.addEventListener('online', () => {
       isOnline.value = true
-      flushInBackground()
+      if (serverReachable.value) flushInBackground()
+      else void reconnect()
     })
     window.addEventListener('offline', () => {
       isOnline.value = false
@@ -117,5 +152,5 @@ export const useOfflineStore = defineStore('offline', () => {
     failures.value = []
   }
 
-  return { isOnline, pendingCount, isFlushing, lastQueuedLabel, failures, queue, flush, start, dismissFailures }
+  return { isOnline, connectionLost, savedDataAt, reconnect, pendingCount, isFlushing, lastQueuedLabel, failures, queue, flush, start, dismissFailures }
 })

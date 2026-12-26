@@ -209,7 +209,7 @@ The server cuts days and months in its reporting timezone, and sends that zone a
 
 ## Navigation
 
-One list, `NAV_DESTINATIONS` in `web/src/utils/navigation.ts`, draws both the bottom bar of a phone and the sidebar of a desktop (`navDestinations`, `activeDestination`, `activeSidebarEntry`). The sidebar adds the Garage (`/vehicles`, always shown, lit alone on its page) and a user block (email linking to `/account`, sign out, an offline line only while offline); the language is in the account preferences and the app version is a quiet line at the bottom of the account page.
+One list, `NAV_DESTINATIONS` in `web/src/utils/navigation.ts`, draws both the bottom bar of a phone and the sidebar of a desktop (`navDestinations`, `activeDestination`, `activeSidebarEntry`). The sidebar adds the Garage (`/vehicles`, always shown, lit alone on its page) and a user block (email linking to `/account`, sign out); the language is in the account preferences and the app version is a quiet line at the bottom of the account page.
 
 The bottom bar has the destinations around the quick entry button: Home (`/`), Drives (`/drives`, absent for a vehicle without the `drives` capability), Energy (`/energy`), Costs (`/costs`) and Vehicle (`/vehicle`); a page keeps its destination lit (`pages` in the list: odometer, tires, maintenance, comparison and the garage under Vehicle). There is no "more" entry.
 
@@ -223,6 +223,18 @@ The segments of a page are kept in the address:
 The other pages are reached from the vehicle page (tiles for maintenance, tires, readings and comparison), from the vehicle selector (all vehicles, manage vehicles, add a vehicle) and from the account sheet (`AccountSheet.vue`, opened by the profile button of the top bar: account page, language, sign out). The desktop sidebar also lists the pages of the vehicle under its entry (`vehicleSidebarShortcuts`).
 
 The addresses pages had in earlier versions (`/fleet`, `/carpools`, `/consumption`, `/manual`, `/expenses`) redirect to the page that shows the same thing, with the rest of the query kept: one table, `LEGACY_TARGETS` in `web/src/utils/legacyRoutes.ts`. A page that changes address gets a line there.
+
+## Offline
+
+The app opens and shows its last figures when the device has no network or the server does not answer (`offlineStore.connectionLost`). `ConnectionBanner.vue` says which of the two it is and how old the data is.
+
+- **Files.** `public/sw.js` keeps every file of the build (the list is written into it by `vite.config.ts`), so a page that was never opened works too. A navigation waits 4 s for the server before it opens from the copy.
+- **Session.** `auth.init()` asks `/auth/me`. Without an answer, the status is `offline` and the app opens for the last user of the device (`localStorage`, no token). A 401 ends the session and sends to the sign-in.
+- **Data.** `services/savedReads.ts` keeps the last answer of the reads the pages show, in a list of endpoints (`VEHICLE_READS`) that leaves out documents, exports, members, tokens and webhooks. `request` returns the copy when the server cannot be reached; a page without a copy shows its error state. The copies belong to one account and are dropped on sign-out, at the end of the session and for another account.
+- **Coming back.** While the connection is lost, the session check is repeated every 15 s. Once it answers, the vehicles and the pages reload and the queued entries are sent. A proxy's 502, 503 or 504 page counts as no answer.
+- **Entries.** The quick entries go to the queue (`services/offlineQueue.ts`) and leave in order, each with its idempotency key. Other saves fail and say why.
+
+Service workers and this storage need HTTPS (or `localhost`): over plain HTTP the app only works online.
 
 ## Icons
 

@@ -1,10 +1,12 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, disposePinia, getActivePinia, setActivePinia } from 'pinia'
 
-const mocks = vi.hoisted(() => ({ list: vi.fn(), remove: vi.fn(), enqueue: vi.fn(), auth: { user: { id: 'account-A' } as { id: string } | null } }))
+const mocks = vi.hoisted(() => ({ list: vi.fn(), remove: vi.fn(), enqueue: vi.fn(), fetchVehicles: vi.fn(), auth: { user: { id: 'account-A' } as { id: string } | null, isAuthenticated: true, verify: vi.fn() } }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => mocks.auth }))
 vi.mock('@/services/offlineQueue', () => ({ listQueuedMutations: mocks.list, removeQueuedMutation: mocks.remove, enqueueMutation: mocks.enqueue }))
-vi.mock('@/stores/vehicle', () => ({ useVehicleStore: () => ({ lastSyncTimestamp: 0 }) }))
+vi.mock('@/stores/vehicle', () => ({ useVehicleStore: () => ({ lastSyncTimestamp: 0, fetchVehicles: mocks.fetchVehicles }) }))
+import { nextTick } from 'vue'
+import { reportReached, reportUnreachable } from '@/services/reachability'
 import { useOfflineStore } from './offline'
 
 beforeEach(() => {
@@ -14,7 +16,11 @@ beforeEach(() => {
   mocks.auth.user = { id: 'account-A' }
   mocks.list.mockResolvedValue([{ id: 'queued-1', accountId: 'account-A', method: 'POST', endpoint: '/vehicles/v1/fuel', body: '{}', label: 'Fill-up', createdAt: 1 }])
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  // The stores of a test stop following the connection with it
+  disposePinia(getActivePinia()!)
+  vi.unstubAllGlobals()
+})
 
 it('renews the session and removes a queued record only after a successful retry', async () => {
   const fetchMock = vi.fn()
@@ -91,4 +97,80 @@ it('records the account when queueing and refuses an anonymous entry', async () 
     await expect(store.queue(entry)).rejects.toThrow()
     expect(mocks.enqueue).toHaveBeenCalledTimes(1)
   } finally { vi.useRealTimers() }
+})
+
+describe('losing and finding the server', () => {
+  const settle = () => vi.advanceTimersByTimeAsync(0)
+  beforeEach(() => {
+    vi.useFakeTimers()
+    reportReached()
+    mocks.auth.isAuthenticated = true
+    mocks.auth.verify.mockReset().mockResolvedValue(undefined)
+    mocks.list.mockResolvedValue([])
+  })
+  afterEach(() => {
+    reportReached()
+    vi.useRealTimers()
+  })
+
+  it('asks the server until it answers, then reloads the pages', async () => {
+    const store = useOfflineStore()
+    reportUnreachable()
+    await nextTick()
+    expect(store.connectionLost).toBe(true)
+    expect(mocks.fetchVehicles).not.toHaveBeenCalled()
+    await settle()
+    mocks.auth.verify.mockImplementationOnce(async () => {}).mockImplementationOnce(async () => reportReached())
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(store.connectionLost).toBe(false)
+    expect(mocks.fetchVehicles).toHaveBeenCalledTimes(1)
+    mocks.auth.verify.mockClear()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(mocks.auth.verify).not.toHaveBeenCalled()
+  })
+
+  it('reloads the pages of an app opened offline', async () => {
+    vi.stubGlobal('navigator', { onLine: false })
+    const listeners: Record<string, () => void> = {}
+    vi.stubGlobal('window', { addEventListener: (name: string, fn: () => void) => (listeners[name] = fn) })
+    useOfflineStore().start()
+    await settle()
+    listeners.online()
+    await nextTick()
+    await settle()
+    expect(mocks.fetchVehicles).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not reload the pages for one request that failed', async () => {
+    const store = useOfflineStore()
+    mocks.auth.verify.mockImplementation(async () => reportReached())
+    reportUnreachable()
+    await nextTick()
+    await settle()
+    expect(store.connectionLost).toBe(false)
+    expect(mocks.fetchVehicles).not.toHaveBeenCalled()
+  })
+
+  it('follows the network of the device and does not reload when the session ended', async () => {
+    const listeners: Record<string, () => void> = {}
+    vi.stubGlobal('window', { addEventListener: (name: string, fn: () => void) => (listeners[name] = fn) })
+    const store = useOfflineStore()
+    store.start()
+    listeners.offline()
+    await nextTick()
+    expect(store.connectionLost).toBe(true)
+    mocks.auth.verify.mockImplementation(async () => { mocks.auth.isAuthenticated = false })
+    listeners.online()
+    await nextTick()
+    await settle()
+    expect(mocks.auth.verify).toHaveBeenCalled()
+    expect(mocks.fetchVehicles).not.toHaveBeenCalled()
+
+    // Back on a network where the server stays silent: asked at once
+    mocks.auth.isAuthenticated = true
+    reportUnreachable()
+    mocks.auth.verify.mockClear()
+    listeners.online()
+    expect(mocks.auth.verify).toHaveBeenCalledTimes(1)
+  })
 })

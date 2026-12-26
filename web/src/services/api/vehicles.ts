@@ -1,7 +1,7 @@
 import { t } from '@/i18n'
 import { formatAmount } from '@/currency'
 import { formatDistance } from '@/units'
-import { request, SESSION_CHECK } from './client'
+import { request, SESSION_CHECK, UNREACHABLE_TIMEOUT_MS } from './client'
 import type { AuthConfig, FleetSummaryResponse, VehiclePerson, VehicleSheetResponse } from './types'
 
 export const vehiclesApi = {
@@ -10,7 +10,7 @@ export const vehiclesApi = {
   register: (payload: any) => request<any>('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
   refresh: () => request<any>('/auth/refresh', { method: 'POST' }),
   logout: () => request<any>('/auth/logout', { method: 'POST' }),
-  getMe: () => request<any>(SESSION_CHECK),
+  getMe: () => request<any>(SESSION_CHECK, { signal: AbortSignal.timeout(UNREACHABLE_TIMEOUT_MS) }),
   getSessions: () => request<any[]>('/auth/sessions'),
   revokeSession: (id: string) => request<any>(`/auth/sessions/${id}`, { method: 'DELETE' }),
   logoutAll: () => request<any>('/auth/logout-all', { method: 'POST' }),
