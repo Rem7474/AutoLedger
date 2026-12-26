@@ -7,6 +7,7 @@ import { formatAmount } from '@/currency'
 // One cost of a breakdown: an icon tinted with the color of its category (the one of the donut), its label (with
 // badges and a formula line if any), its amount, its share of the total and its cost per km. Shared by the month,
 // drive, trip and carpool details.
+// - `costPerKm` is left out where the amounts are what was paid: a cost per km is a real cost.
 // - `sharePct` and `costPerKm` are left out for a line that is not part of the total (a credit such as the carpool
 //   revenue); `credit` shows its amount as money coming back.
 // - Slots: `badge` (next to the label), `aside` (under the figures), `actions` (buttons next to the figures) and
@@ -45,7 +46,7 @@ const tileStyle = (): Record<string, string> | undefined => (props.color ? { bac
       <div class="flex items-center gap-2 shrink-0">
         <div class="text-right">
           <div class="text-sm font-bold tabular-nums" :class="credit ? 'text-success-400' : 'text-white'">{{ formatAmount(amount, currency) }}</div>
-          <div v-if="sharePct !== undefined && costPerKm !== undefined" class="text-xs text-slate-400 font-normal font-sans">({{ formatPercent(sharePct) }}) · <span>{{ formatAmount(perDistance(costPerKm), currency, 3) }}/{{ distanceUnit() }}</span></div>
+          <div v-if="sharePct !== undefined" class="text-xs text-slate-400 font-normal font-sans">({{ formatPercent(sharePct) }})<template v-if="costPerKm !== undefined"> · <span>{{ formatAmount(perDistance(costPerKm), currency, 3) }}/{{ distanceUnit() }}</span></template></div>
           <slot name="aside" />
         </div>
         <slot name="actions" />

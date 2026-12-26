@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { costPerKmSeries, monthKeyOf } from './partialMonth'
 
-const m = (month: string, distance_km: number | null, cost_per_km: number | null) => ({ month, distance_km, cost_per_km })
+const m = (month: string, distance_km: number | null, cost_per_km: number | null) => ({ month, distance_km, real_cost_per_km_net: cost_per_km })
 const NOV = new Date(2026, 10, 9)
 
 describe('monthKeyOf', () => {

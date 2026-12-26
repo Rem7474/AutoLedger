@@ -17,6 +17,8 @@ const headline = computed(() => money(props.hero.spent, Math.abs(props.hero.spen
 // The month in progress is not finished: it is told as a share of the last full month, which is true on any day of the
 // month, and not as a gap that would read "-80 %" on the 5th
 const monthOnly = (month: string) => capitalize(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1).toLocaleDateString(intlLocale(), { month: 'long' }))
+// Inside a sentence the month keeps the case of the language: "décembre 2026", "December 2026"
+const monthInSentence = computed(() => new Date(Number(props.hero.month.slice(0, 4)), Number(props.hero.month.slice(5, 7)) - 1, 1).toLocaleDateString(intlLocale(), { month: 'long', year: 'numeric' }))
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 const comparison = computed(() => {
   const previous = props.hero.previous
@@ -34,12 +36,13 @@ const comparison = computed(() => {
     <router-link to="/costs" class="group block rounded-xl">
       <div class="flex items-center justify-between gap-2">
         <p class="text-xs font-semibold text-slate-400">
-          {{ $t('dashboard.today.economicIn', { month: formatMonthName(hero.month) }) }}
+          {{ $t('dashboard.today.spentIn', { month: monthInSentence }) }}
         </p>
         <ChevronRight class="h-4 w-4 shrink-0 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-300" aria-hidden="true" />
       </div>
       <p class="mt-1 text-4xl font-extrabold tabular-nums text-hero">{{ headline }}</p>
       <p v-if="hero.scheduled > 0" class="mt-1 text-xs text-slate-300">{{ $t('dashboard.tcoMetricsGrid.alreadyScheduled', { amount: money(hero.scheduled) }) }}</p>
+      <p v-if="hero.estimatedEnergy > 0" class="mt-1 text-xs text-slate-400" data-testid="today-estimated">{{ $t('dashboard.breakdown.energyNote', { amount: money(hero.estimatedEnergy) }) }}</p>
     </router-link>
 
     <!-- The themes of the month: a bar, each segment with the colour of its theme and the legend that says what it is -->
@@ -62,7 +65,7 @@ const comparison = computed(() => {
       <p class="flex items-center justify-between gap-3">
         <span class="flex items-center">
           {{ $t('dashboard.today.previousWhole', { month: formatMonthName(hero.previous.month) }) }}
-          <GlossaryTip term="economicCost" />
+          <GlossaryTip term="cashPaid" />
         </span>
         <span class="font-semibold tabular-nums text-white">{{ money(hero.previous.total, hero.previous.total >= 1000 ? 0 : 2) }}</span>
       </p>

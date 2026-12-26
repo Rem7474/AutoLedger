@@ -9,15 +9,20 @@ describe('todayHero', () => {
     expect(todayHero(undefined, 'EUR')).toBeNull()
   })
 
-  it('reads the economic cost of the month in progress (ignoring cash-only scheduled)', () => {
-    const hero = todayHero({ ...month, tires_amortized: 40, financing_amortized: 100 }, 'EUR')!
-    expect(hero.spent).toBe(440)
-    expect(hero.scheduled).toBe(0)
+  it('reads what was paid so far, the part still due apart', () => {
+    const hero = todayHero({ ...month, tires_amortized: 40, financing_amortized: 100, depreciation: 200 }, 'EUR')!
+    expect(hero.spent).toBe(200)
+    expect(hero.scheduled).toBe(100)
     expect(hero.previous).toBeNull()
   })
 
-  it('takes what the passengers paid back off the economic cost', () => {
-    expect(todayHero({ ...month, carpool_revenue: 40 }, 'EUR')!.spent).toBe(260)
+  it('takes what the passengers paid back off it', () => {
+    expect(todayHero({ ...month, carpool_revenue: 40 }, 'EUR')!.spent).toBe(160)
+  })
+
+  it('names the estimated part of the energy', () => {
+    expect(todayHero(month, 'EUR')!.estimatedEnergy).toBe(0)
+    expect(todayHero({ ...month, smoothed_energy: 12 }, 'EUR')!.estimatedEnergy).toBe(12)
   })
 
   it('orders the themes from the largest and leaves the empty ones out', () => {
@@ -26,29 +31,27 @@ describe('todayHero', () => {
     expect(hero.segments[0].sharePct).toBeCloseTo(40)
   })
 
-  it('reads the month in progress against the last full month on the economic basis, not against itself', () => {
-    const october = { ...month, month: '2026-10', energy: 320, tires_amortized: 200, scheduled: 0, distance_km: 1000 }
-    // october economic = 320 + 30 + 200 + 100 + 50 = 700; november economic = 300
+  it('reads the month in progress against the last full month on the same basis, not against itself', () => {
+    const october = { ...month, month: '2026-10', total: 700, energy: 320, tires: 200, tires_amortized: 20, scheduled: 0, distance_km: 1000 }
     const hero = todayHero(month, 'EUR', [october, month])!
-    expect(hero.previous).toEqual({ month: '2026-10', total: 700, share: 300 / 700 })
+    expect(hero.previous).toEqual({ month: '2026-10', total: 700, share: 200 / 700 })
   })
 })
 
 describe('previousMonthOf', () => {
-  const full = (m: string, over = {}) => ({ ...month, month: m, energy: 220, scheduled: 0, distance_km: 800, ...over })
+  const full = (m: string, over = {}) => ({ ...month, month: m, total: 400, scheduled: 0, distance_km: 800, ...over })
 
   it('is net of what the passengers paid', () => {
-    // full('2026-10') economic = 220 + 30 + 100 + 50 = 400; net of 80 = 320
     expect(previousMonthOf([full('2026-10', { carpool_revenue: 80 })], '2026-11', 160, 'EUR')).toMatchObject({ total: 320, share: 0.5 })
   })
 
   it('takes the latest earlier month, whatever the order of the list', () => {
-    expect(previousMonthOf([full('2026-09'), full('2026-10', { energy: 20, insurance: 100 }), full('2026-11')], '2026-11', 0, 'EUR')).toMatchObject({ month: '2026-10', total: 200 })
-    expect(previousMonthOf([full('2026-10', { energy: 20 }), full('2026-09')], '2026-11', 0, 'EUR')!.month).toBe('2026-10')
+    expect(previousMonthOf([full('2026-09'), full('2026-10', { total: 200 }), full('2026-11')], '2026-11', 0, 'EUR')).toMatchObject({ month: '2026-10', total: 200 })
+    expect(previousMonthOf([full('2026-10', { total: 200 }), full('2026-09')], '2026-11', 0, 'EUR')!.month).toBe('2026-10')
   })
 
-  it('skips a month with no economic cost, and has nothing when none is left', () => {
-    expect(previousMonthOf([full('2026-09'), full('2026-10', { energy: 0, tolls: 0, insurance: 0, other: 0 })], '2026-11', 0, 'EUR')!.month).toBe('2026-09')
+  it('skips a month with no spending, and has nothing when none is left', () => {
+    expect(previousMonthOf([full('2026-09'), full('2026-10', { total: 0 })], '2026-11', 0, 'EUR')!.month).toBe('2026-09')
     expect(previousMonthOf([full('2026-11')], '2026-11', 0, 'EUR')).toBeNull()
     expect(previousMonthOf(undefined, '2026-11', 0, 'EUR')).toBeNull()
   })

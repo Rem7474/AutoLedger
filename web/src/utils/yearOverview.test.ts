@@ -39,6 +39,18 @@ describe('yearOverview', () => {
     expect(yearOverview([m('2026-09', { distance_km: 0 }), m('2026-10', { distance_km: 0 })], '2026-11', 'EUR')!.perKm).toBeNull()
   })
 
+  it('reads the cost per km on the real cost and says when the depreciation is missing', () => {
+    // Tires bought in one month: the total counts the purchase, the cost per km its wear and the depreciation
+    const known = { depreciation: 100, depreciation_known: true }
+    const list = [m('2026-09', { total: 900, tires: 800, tires_amortized: 20, ...known }), m('2026-10', { ...known, smoothed_energy: 15 })]
+    const o = yearOverview(list, '2026-11', 'EUR')!
+    expect(o.total).toBe(1000)
+    expect(o.perKm).toBeCloseTo(420 / 400)
+    expect(o.depreciationKnown).toBe(true)
+    expect(o.estimatedEnergy).toBe(15)
+    expect(yearOverview([list[0], m('2026-10')], '2026-11', 'EUR')!.depreciationKnown).toBe(false)
+  })
+
   it('starts at the first month with spending, not before', () => {
     const empty = { total: 0, energy: 0, insurance: 0 }
     const o = yearOverview([m('2026-06', empty), m('2026-07', empty), m('2026-08'), m('2026-09'), m('2026-10')], '2026-11', 'EUR')!

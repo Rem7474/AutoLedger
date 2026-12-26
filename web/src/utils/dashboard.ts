@@ -254,7 +254,7 @@ export interface MonthFixedVariable {
 
 /** Computes the fixed vs variable cost breakdown for a month item.
  * Variable: energy, tolls, tires, maintenance.
- * Fixed: insurance, financing, other (taxes, subscriptions, accessories).
+ * Fixed: insurance, financing, other (taxes, subscriptions, accessories) and, in the economic view, the depreciation.
  */
 export function computeMonthFixedVariable(m: any, mode: MonthDetailMode = 'economic'): MonthFixedVariable {
   if (!m) {
@@ -272,7 +272,8 @@ export function computeMonthFixedVariable(m: any, mode: MonthDetailMode = 'econo
   const other = Number(m.other) || 0
 
   const variableAmount = energy + tolls + tires + maintenance
-  const fixedAmount = insurance + financing + other
+  const depreciation = isEco ? (Number(m.depreciation) || 0) : 0
+  const fixedAmount = insurance + financing + other + depreciation
   const totalAmount = variableAmount + fixedAmount
 
   const fixedPct = totalAmount > 0 ? Math.round((fixedAmount / totalAmount) * 100) : 0
@@ -330,7 +331,11 @@ export function rollingWindowStats(monthlyCosts: any[] | undefined, months = ROL
   }
 }
 
-/** Cost items of one month, in the economic view (smoothed) or the cash view (what was paid), with their share and cost per km. */
+/**
+ * Cost items of one month, with their share and cost per km. The cash view is what was paid; the economic view is the real
+ * cost: each amount spread over the period it covers, and the depreciation when it is known. The cost per km of the month
+ * is the real one in both views.
+ */
 export function buildMonthBreakdown(m: any, mode: MonthDetailMode, currency = '') {
   const money = (v: number) => formatAmount(v, currency)
   const dist = m.distance_km || 0
@@ -406,8 +411,22 @@ export function buildMonthBreakdown(m: any, mode: MonthDetailMode, currency = ''
       note: null,
     },
   ]
+  // Nothing is paid for the loss of value: it only belongs to the real cost, and to the vehicles that have one
+  const depreciation = Number(m.depreciation) || 0
+  if (mode === 'economic' && depreciation !== 0) {
+    items.push({
+      key: 'depreciation',
+      label: t('dashboard.breakdown.depreciation'),
+      subLabel: t('dashboard.breakdown.smoothed'),
+      color: THEME_HEX.depreciation,
+      amount: depreciation,
+      cashAmount: 0,
+      note: null,
+    })
+  }
 
-  const economicTotal = items.reduce((sum, it) => sum + it.amount, 0)
+  const spreadTotal = items.filter((it) => it.key !== 'depreciation').reduce((sum, it) => sum + it.amount, 0)
+  const economicTotal = spreadTotal + depreciation
   const cashTotal = typeof m.total === 'number' ? m.total : items.reduce((sum, it) => sum + it.cashAmount, 0)
   const activeTotal = mode === 'economic' ? economicTotal : cashTotal
 
@@ -433,7 +452,6 @@ export function buildMonthBreakdown(m: any, mode: MonthDetailMode, currency = ''
     distanceKm: dist,
     trackedDistanceKm: m.tracked_distance_km || 0,
     smoothedKm: m.smoothed_km || 0,
-    costPerKm: m.cost_per_km ?? (dist > 0 && economicTotal > 0 ? economicTotal / dist : null),
     economicTotal,
     cashTotal,
     economicNetTotal: economicTotal - carpoolRevenue,
@@ -441,11 +459,12 @@ export function buildMonthBreakdown(m: any, mode: MonthDetailMode, currency = ''
     activeTotal,
     carpoolRevenue,
     netTotal,
-    netCostPerKm: carpoolRevenue > 0 && dist > 0 ? netTotal / dist : null,
-    // The month's real (economic) cost per km, net of carpools when any, regardless of the breakdown toggle
-    economicNetPerKm: dist > 0 && (economicTotal > 0 || carpoolRevenue > 0) ? (economicTotal - carpoolRevenue) / dist : null,
-    // Cash paid net of the carpools over the distance
-    paidPerKm: dist > 0 && cashTotal - carpoolRevenue > 0 ? (cashTotal - carpoolRevenue) / dist : null,
+    depreciation,
+    // Without it, a month says nothing about the depreciation: the real cost leaves it out
+    depreciationKnown: m.depreciation_known === true,
+    // A distance without any recorded cost has an unknown cost per km, not that of the depreciation alone
+    economicPerKm: dist > 0 && spreadTotal > 0 ? economicTotal / dist : null,
+    economicNetPerKm: dist > 0 && (spreadTotal > 0 || carpoolRevenue > 0) ? (economicTotal - carpoolRevenue) / dist : null,
     items: itemsWithStats,
     fixedVar: computeMonthFixedVariable(m, mode),
   }
@@ -454,17 +473,15 @@ export function buildMonthBreakdown(m: any, mode: MonthDetailMode, currency = ''
 /** Below this distance a month's cost per distance is mostly the fixed costs of a few kilometres: it is not plotted. */
 export const MIN_PLOTTED_DISTANCE_KM = 50
 
-/** A month's economic cost per km (net of carpooling) for the trend chart, or null when the month is too short to mean anything. */
-export function plottedCostPerKm(m: { distance_km?: number | null; cost_per_km?: number | null; carpool_revenue?: number | null }): number | null {
+/** A month's real cost per km (net of carpooling) for the charts, or null when the month is too short to mean anything. */
+export function plottedCostPerKm(m: { distance_km?: number | null; real_cost_per_km_net?: number | null }): number | null {
   const dist = m.distance_km || 0
   if (dist < MIN_PLOTTED_DISTANCE_KM) return null
-  if (m.cost_per_km == null) return null
-  const carpool = Number(m.carpool_revenue) || 0
-  return carpool > 0 ? Math.max(0, m.cost_per_km - carpool / dist) : m.cost_per_km
+  return m.real_cost_per_km_net == null ? null : Math.max(0, m.real_cost_per_km_net)
 }
 
 /**
- * The stacked monthly bars: one series per chart group (`chartGroupOf`: five themes and "other", which also holds the
+ * The stacked monthly bars: one series per chart group (`chartGroupOf`: six themes and "other", which also holds the
  * tolls), in the economic view (spread) or the cash view (what was paid). A group with nothing in the range is left out.
  */
 export function monthlyCostSeries(months: any[], mode: MonthDetailMode) {
@@ -479,6 +496,7 @@ export function monthlyCostSeries(months: any[], mode: MonthDetailMode) {
     totals: rows.map((r) => r.activeTotal),
     // What the month cost once the passengers of the carpools paid, null for a month without any: the bars stay gross
     nets: rows.map((r) => (r.carpoolRevenue > 0 ? r.netTotal : null)),
-    netPerKm: rows.map((r) => r.netCostPerKm),
+    // The real cost per km, whichever view the bars are in
+    perKm: months.map((m) => plottedCostPerKm(m)),
   }
 }
