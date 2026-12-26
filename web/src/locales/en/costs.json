@@ -73,7 +73,7 @@
     "other": "Other"
   },
   "recurring": "recurring",
-  "estimateNote": "Excludes estimated energy and upcoming instalments, which have no line.",
+  "estimateNote": "Estimated energy and upcoming instalments have no line.",
   "kinds": {
     "charge": "Charge",
     "fuel_fill_up": "Fill-up",

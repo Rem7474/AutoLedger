@@ -51,9 +51,6 @@ export const amountValue = (a: ApiAmount | null | undefined): number => {
   return Number.isFinite(n) ? n : 0
 }
 
-/** The cost of a kilometre over a period, null while the period has no distance. */
-export const costPerKm = (amount: number, distanceKm: number): number | null => (distanceKm > 0 ? amount / distanceKm : null)
-
 /** The key of a line: the record it comes from, its day and its figure (an instalment repeats its record). */
 export const entryKey = (e: CostEntryLine): string => `${e.source}:${e.source_id}:${e.date}:${e.category}:${e.amount.amount}`
 

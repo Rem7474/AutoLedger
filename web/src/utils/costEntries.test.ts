@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CostEntryLine } from '@/services/api'
-import { amountValue, categoriesOfFilter, COST_FILTERS, costPerKm, entryDetail, entryKey, entryLabel, iconOfEntry, isCostFilterKey, themeOfEntry, entryTarget } from './costEntries'
+import { amountValue, categoriesOfFilter, COST_FILTERS, entryDetail, entryKey, entryLabel, iconOfEntry, isCostFilterKey, themeOfEntry, entryTarget } from './costEntries'
 
 const line = (over: Partial<CostEntryLine> = {}): CostEntryLine => ({
   date: '2026-03-10',
@@ -70,11 +70,6 @@ describe('the figures of a period', () => {
     expect(amountValue({ amount: '92.50', currency: 'EUR' })).toBe(92.5)
     expect(amountValue({ amount: 'x', currency: 'EUR' })).toBe(0)
     expect(amountValue(undefined)).toBe(0)
-  })
-
-  it('has no cost per kilometre without a distance', () => {
-    expect(costPerKm(50, 200)).toBe(0.25)
-    expect(costPerKm(50, 0)).toBeNull()
   })
 })
 

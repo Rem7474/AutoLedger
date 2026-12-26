@@ -18,6 +18,6 @@ The dashboard, the fleet comparison and the month detail use the same terms. Eac
 The home page reads two bases, each for what it answers:
 
 - **Totals are the cash paid**, net of what the passengers of the carpools paid back: the month so far (the part still scheduled is named apart), the last 12 complete months and their monthly average.
-- **The cost per distance is the real cost** over the same months, net of the carpools. When the depreciation is not entered, the page says that the figure leaves it out.
+- **The cost per distance is the real cost** over the same months, net of the carpools. When the depreciation is not entered, the page says that the figure leaves it out. The expenses page follows the same two rules for the period it shows. It gives no cost per distance under a theme filter or for a period that cuts a month, since the real cost is counted by whole months.
 
 The month detail shows the two totals side by side. The monthly chart opens on the cash paid and can show the real cost.
