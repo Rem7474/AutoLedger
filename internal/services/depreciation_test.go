@@ -152,7 +152,7 @@ func TestIntegrationMonthlyDepreciationMatchesTheVehicleTotal(t *testing.T) {
 	}
 	mustDrive(t, repo, v.ID, 1, start, 100, 80)
 
-	sum, err := NewTCOService(repo.Pool(), "Europe/Paris").ComputeVehicleTCO(ctx, v.ID)
+	sum, err := NewTCOService(repo, "Europe/Paris").ComputeVehicleTCO(ctx, v.ID)
 	if err != nil {
 		t.Fatal(err)
 	}

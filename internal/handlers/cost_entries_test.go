@@ -52,7 +52,7 @@ func TestCostEntriesAddUpToTheMonthlyCost(t *testing.T) {
 		}
 	}
 
-	tcoService := services.NewTCOService(repo.Pool(), "Europe/Paris")
+	tcoService := services.NewTCOService(repo, "Europe/Paris")
 	h := NewTCOHandler(repo, tcoService)
 	router := chi.NewRouter()
 	router.Get("/vehicles/{vehicleId}/cost-entries", h.GetCostEntries)

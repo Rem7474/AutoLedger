@@ -18,14 +18,14 @@ func newApplication(cfg *config.Config, trustedProxies []netip.Prefix, pool *pgx
 	notificationService := services.NewNotificationService(repo)
 	syncService := services.NewSyncService(repo, encryptor)
 	syncService.SetNotificationService(notificationService)
-	tcoService := services.NewTCOService(pool, cfg.ReportingTimezone)
+	tcoService := services.NewTCOService(repo, cfg.ReportingTimezone)
 	svc := appServices{
 		sync:         syncService,
 		tireWear:     services.NewTireWearService(repo),
 		tco:          tcoService,
 		energyStats:  services.NewEnergyStatsService(repo, cfg.ReportingTimezone),
 		comparison:   services.NewComparisonService(tcoService),
-		carpool:      services.NewCarpoolService(pool, repo),
+		carpool:      services.NewCarpoolService(repo),
 		notification: notificationService,
 	}
 

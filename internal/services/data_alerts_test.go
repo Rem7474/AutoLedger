@@ -94,7 +94,7 @@ func TestIntegrationDataAlertsFollowTheRecords(t *testing.T) {
 	if err := repo.CreateVehicle(ctx, v); err != nil {
 		t.Fatal(err)
 	}
-	tco := NewTCOService(db.Pool, "UTC")
+	tco := NewTCOService(repo, "UTC")
 	now := time.Now().UTC()
 
 	alerts, err := tco.DataAlerts(ctx, v.ID)

@@ -64,7 +64,7 @@ func newMCPFixture(t *testing.T) *mcpFixture {
 	f.readTok = f.newToken(t, owner.ID, auth.ScopeRead)
 	f.otherTok = f.newToken(t, other.ID, auth.ScopeRead)
 
-	read := NewIntegrationReadHandler(repo, services.NewTCOService(repo.Pool(), "UTC")).WithEnergy(services.NewEnergyStatsService(repo, "UTC")).WithFleet(services.NewFleetService(repo, services.NewTCOService(repo.Pool(), "UTC"))).WithResidual(services.NewResidualService(repo, nil)).WithTires(services.NewTireWearService(repo)).WithComparison(services.NewComparisonService(services.NewTCOService(repo.Pool(), "UTC"))).WithMileage(services.NewMileageService(repo, "UTC"), "UTC").WithTariffs(services.NewTariffServiceIn("UTC")).WithCarpool(services.NewCarpoolService(repo.Pool(), repo))
+	read := NewIntegrationReadHandler(repo, services.NewTCOService(repo, "UTC")).WithEnergy(services.NewEnergyStatsService(repo, "UTC")).WithFleet(services.NewFleetService(repo, services.NewTCOService(repo, "UTC"))).WithResidual(services.NewResidualService(repo, nil)).WithTires(services.NewTireWearService(repo)).WithComparison(services.NewComparisonService(services.NewTCOService(repo, "UTC"))).WithMileage(services.NewMileageService(repo, "UTC"), "UTC").WithTariffs(services.NewTariffServiceIn("UTC")).WithCarpool(services.NewCarpoolService(repo))
 	f.server = httptest.NewServer(NewMCPHandler(read, repo, "https://ledger.example/", "test").Endpoint())
 	t.Cleanup(f.server.Close)
 	return f

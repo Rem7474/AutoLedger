@@ -33,7 +33,7 @@ func TestManualDriveOnCombustionVehicleCarriesFuelNotKwh(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	h := NewDriveHandler(repo, services.NewCarpoolService(repo.Pool(), repo), nil)
+	h := NewDriveHandler(repo, services.NewCarpoolService(repo), nil)
 	router := chi.NewRouter()
 	router.Post("/vehicles/{vehicleId}/drives", h.Create)
 	router.Put("/vehicles/{vehicleId}/drives/{driveId}", h.Update)
@@ -148,7 +148,7 @@ func TestManualDriveOnHybridSplitsWithTheAcceptedShare(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	h := NewDriveHandler(repo, services.NewCarpoolService(repo.Pool(), repo), nil)
+	h := NewDriveHandler(repo, services.NewCarpoolService(repo), nil)
 	router := chi.NewRouter()
 	router.Post("/vehicles/{vehicleId}/drives", h.Create)
 	router.Put("/vehicles/{vehicleId}/drives/{driveId}", h.Update)

@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/teslacost/teslacost/internal/database"
 	"github.com/teslacost/teslacost/internal/models"
 	"github.com/teslacost/teslacost/internal/money"
@@ -30,16 +29,28 @@ type carpoolStore interface {
 	ListOdometerAnchors(ctx context.Context, vehicleID string) ([]database.OdometerAnchor, error)
 	ListFuelLogs(ctx context.Context, vehicleID string) ([]models.FuelLog, error)
 	ListOdometerCheckpoints(ctx context.Context, vehicleID string) ([]models.OdometerCheckpoint, error)
+	unitRateStore
+}
+
+// unitRateStore reads what the unit rates of a vehicle are computed from.
+type unitRateStore interface {
+	ListDriveDistances(ctx context.Context, vehicleID string) ([]database.DriveDistance, error)
+	DriveDistancesOfMonths(ctx context.Context, vehicleID string, months []string) ([]database.MonthDistance, error)
+	LastPricedChargesAt(ctx context.Context, vehicleID string, refs []time.Time) ([]database.ReferenceCharge, error)
+	PricedChargeTotalsAt(ctx context.Context, vehicleID string, refs []time.Time) ([]database.ReferenceChargeTotal, error)
+	TirePricesAt(ctx context.Context, vehicleID string, refs, days []time.Time, historical []bool) ([]database.ReferenceTires, error)
+	MaintenanceTotalsAt(ctx context.Context, vehicleID string, days []time.Time) ([]database.ReferenceAmount, error)
+	InsurancePremiumsAt(ctx context.Context, vehicleID string, refs []time.Time) ([]database.ReferencePremiums, error)
+	AnnualizedInsuranceAt(ctx context.Context, vehicleID string, refs []time.Time) ([]database.ReferenceAmount, error)
+	GetVehicleFuelBasis(ctx context.Context, vehicleID string) (powertrain string, hybridL100 *float64, err error)
 }
 
 type CarpoolService struct {
-	pool *pgxpool.Pool
 	repo carpoolStore
 }
 
-func NewCarpoolService(pool *pgxpool.Pool, repo carpoolStore) *CarpoolService {
+func NewCarpoolService(repo carpoolStore) *CarpoolService {
 	return &CarpoolService{
-		pool: pool,
 		repo: repo,
 	}
 }
@@ -662,30 +673,15 @@ func (s *CarpoolService) getMonthlyDistances(ctx context.Context, vehicleID stri
 	if len(months) == 0 {
 		return make(map[string]float64), nil
 	}
-	rows, err := s.pool.Query(ctx, `
-		SELECT to_char(start_time AT TIME ZONE 'UTC', 'YYYY-MM'),
-		       COALESCE(SUM(distance_km), 0)
-		FROM drives
-		WHERE vehicle_id = $1
-		  AND deleted_upstream_at IS NULL
-		  AND to_char(start_time AT TIME ZONE 'UTC', 'YYYY-MM') = ANY($2)
-		GROUP BY 1;
-	`, vehicleID, months)
+	distances, err := s.repo.DriveDistancesOfMonths(ctx, vehicleID, months)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	res := make(map[string]float64, len(months))
-	for rows.Next() {
-		var mStr string
-		var totalKm float64
-		if err := rows.Scan(&mStr, &totalKm); err != nil {
-			return nil, err
-		}
-		res[mStr] = totalKm
+	res := make(map[string]float64, len(distances))
+	for _, d := range distances {
+		res[d.Month] = d.Km
 	}
-	return res, rows.Err()
+	return res, nil
 }
 
 // placeLabel shortens a TeslaMate address to its first part (place or street) for stop names.

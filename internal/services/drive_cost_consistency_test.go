@@ -46,10 +46,10 @@ func chargeAt(t *testing.T, ctx context.Context, repo *database.Repository, vehi
 // A drive has one cost: the drive list, the carpool estimate and the carpool leg saved by a recalculation agree on
 // it, and a charge cost entered after the drive (for a charge dated before it) reaches all three.
 func TestIntegrationDriveCostIsTheSameInTheListAndTheCarpool(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "cost_unified@example.com")
-	svc := NewCarpoolService(db.Pool, repo)
+	svc := NewCarpoolService(repo)
 
 	driveStart := time.Date(2026, 8, 10, 8, 0, 0, 0, time.UTC)
 	d := mustDrive(t, repo, v.ID, 501, driveStart, 20000, 50)
@@ -88,10 +88,10 @@ func TestIntegrationDriveCostIsTheSameInTheListAndTheCarpool(t *testing.T) {
 // The rates a drive is priced with are those in force when it ended: a charge dated after the drive is ignored,
 // and each drive of a list gets its own rate whatever the order the batch is asked in.
 func TestIntegrationDriveRatesFollowEachDrivesDate(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "drive_rates_dates@example.com")
-	svc := NewCarpoolService(db.Pool, repo)
+	svc := NewCarpoolService(repo)
 
 	day := func(n int) time.Time { return time.Date(2026, 3, n, 8, 0, 0, 0, time.UTC) }
 	one, three, nine := money.Cents(100), money.Cents(300), money.Cents(900)

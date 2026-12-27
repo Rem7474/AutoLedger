@@ -25,7 +25,7 @@ func manualDrive(t *testing.T, a *carpoolAPI, start time.Time, from, to string, 
 }
 
 func writeHandler(a *carpoolAPI) *IntegrationReadHandler {
-	return NewIntegrationReadHandler(a.repo, nil).WithCarpool(services.NewCarpoolService(a.repo.Pool(), a.repo))
+	return NewIntegrationReadHandler(a.repo, nil).WithCarpool(services.NewCarpoolService(a.repo))
 }
 
 func TestCreateCarpoolFromDrivesGroupsTheDrivesAndNamesWhoPaid(t *testing.T) {

@@ -17,7 +17,7 @@ func TestIntegrationComparisonFreeAndUnknownChargingCosts(t *testing.T) {
 			if err := repo.CreateFuelLog(ctx, &models.FuelLog{VehicleID: v.ID, Date: now.AddDate(0, 0, -5), Liters: &liters, Amount: eur(60), IsFullTank: true}); err != nil {
 				t.Fatal(err)
 			}
-			tco := NewTCOService(db.Pool, "UTC")
+			tco := NewTCOService(repo, "UTC")
 			for _, tc := range []struct {
 				name        string
 				cost        *money.Cents

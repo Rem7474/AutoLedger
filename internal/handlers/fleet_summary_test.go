@@ -43,7 +43,7 @@ func TestFleetSummaryComputesEnergyCostPer100Km(t *testing.T) {
 		t.Fatalf("expected 1 vehicle, got %d", len(summary.Vehicles))
 	}
 	m := summary.Vehicles[0]
-	fleet, err := services.NewFleetService(repo, services.NewTCOService(pool, "UTC")).GetSummary(ctx, u.ID)
+	fleet, err := services.NewFleetService(repo, services.NewTCOService(repo, "UTC")).GetSummary(ctx, u.ID)
 	if err != nil {
 		t.Fatalf("GetSummary failed: %v", err)
 	}
@@ -68,7 +68,7 @@ func TestFleetBudgetSetValidateAndClear(t *testing.T) {
 	if err := repo.CreateVehicle(ctx, &models.Vehicle{UserID: u.ID, Name: "Daily", Currency: "GBP", Powertrain: models.PowertrainEV}); err != nil {
 		t.Fatal(err)
 	}
-	h := NewFleetHandler(services.NewFleetService(repo, services.NewTCOService(repo.Pool(), "UTC")))
+	h := NewFleetHandler(services.NewFleetService(repo, services.NewTCOService(repo, "UTC")))
 	put := func(body string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(http.MethodPut, "/api/fleet/budget", strings.NewReader(body))
 		req = req.WithContext(context.WithValue(req.Context(), middleware.UserIDKey, u.ID))
@@ -124,7 +124,7 @@ func TestFleetBudgetNeedsAVehicleToNameItsCurrency(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := NewFleetHandler(services.NewFleetService(repo, services.NewTCOService(repo.Pool(), "UTC")))
+	h := NewFleetHandler(services.NewFleetService(repo, services.NewTCOService(repo, "UTC")))
 	req := httptest.NewRequest(http.MethodPut, "/api/fleet/budget", strings.NewReader(`{"amount": 250}`))
 	req = req.WithContext(context.WithValue(req.Context(), middleware.UserIDKey, u.ID))
 	rec := httptest.NewRecorder()
@@ -158,7 +158,7 @@ func TestFleetSummaryCarriesComparisonFigures(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	svc := services.NewFleetService(repo, services.NewTCOService(pool, "UTC"))
+	svc := services.NewFleetService(repo, services.NewTCOService(repo, "UTC"))
 	summary, err := svc.GetSummary(ctx, u.ID)
 	if err != nil {
 		t.Fatal(err)
@@ -245,7 +245,7 @@ func TestFleetSummaryTotalsPerCurrency(t *testing.T) {
 		}
 	}
 
-	summary, err := services.NewFleetService(repo, services.NewTCOService(repo.Pool(), "UTC")).GetSummary(ctx, u.ID)
+	summary, err := services.NewFleetService(repo, services.NewTCOService(repo, "UTC")).GetSummary(ctx, u.ID)
 	if err != nil {
 		t.Fatal(err)
 	}

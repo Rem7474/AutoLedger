@@ -115,7 +115,7 @@ func TestIntegrationSummaryFailsWhenTheVehiclesCannotBeRead(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/summary", nil)
 	ctx, cancel := context.WithCancel(context.WithValue(req.Context(), middleware.UserIDKey, f.owner.ID))
 	cancel()
-	h := NewIntegrationReadHandler(f.repo, services.NewTCOService(f.repo.Pool(), "UTC"))
+	h := NewIntegrationReadHandler(f.repo, services.NewTCOService(f.repo, "UTC"))
 
 	rec := httptest.NewRecorder()
 	h.GetSummary(rec, req.WithContext(ctx))

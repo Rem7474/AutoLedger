@@ -26,9 +26,9 @@ func TestPerKmIsUnknownWithoutDistance(t *testing.T) {
 }
 
 func TestIntegrationVehicleWithoutDataHasUnknownPerKmFigures(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	v := mustVehicle(t, repo, "empty_perkm@example.com")
-	sum, err := NewTCOService(db.Pool, "UTC").ComputeVehicleTCO(context.Background(), v.ID)
+	sum, err := NewTCOService(repo, "UTC").ComputeVehicleTCO(context.Background(), v.ID)
 	if err != nil {
 		t.Fatal(err)
 	}

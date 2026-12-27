@@ -28,7 +28,7 @@ func TestDataAlertsAreForTheVehiclesOwnerOnly(t *testing.T) {
 	if err := repo.CreateVehicle(ctx, v); err != nil {
 		t.Fatal(err)
 	}
-	h := NewTCOHandler(repo, services.NewTCOService(repo.Pool(), "UTC"))
+	h := NewTCOHandler(repo, services.NewTCOService(repo, "UTC"))
 	router := chi.NewRouter()
 	router.Get("/{vehicleId}/data-alerts", h.GetDataAlerts)
 

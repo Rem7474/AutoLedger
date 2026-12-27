@@ -7,8 +7,6 @@ import (
 	"math"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"github.com/teslacost/teslacost/internal/database"
 	"github.com/teslacost/teslacost/internal/models"
 	"github.com/teslacost/teslacost/internal/money"
@@ -22,12 +20,11 @@ type TCOService struct {
 }
 
 // NewTCOService creates a new TCOService; timezone (IANA name) is used for monthly buckets.
-func NewTCOService(pool *pgxpool.Pool, timezone string) *TCOService {
+func NewTCOService(repo *database.Repository, timezone string) *TCOService {
 	if timezone == "" {
 		timezone = "UTC"
 	}
-	repo := database.NewRepository(pool)
-	return &TCOService{repo: repo, carpool: NewCarpoolService(pool, repo), timezone: timezone}
+	return &TCOService{repo: repo, carpool: NewCarpoolService(repo), timezone: timezone}
 }
 
 func round3(v float64) float64 { return math.Round(v*1000) / 1000 }

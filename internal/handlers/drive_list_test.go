@@ -59,7 +59,7 @@ func newDriveAPI(t *testing.T, tag string) *driveAPI {
 	if _, err := repo.AddVehicleMember(ctx, v.ID, viewer.Email, models.RoleViewer, nil); err != nil {
 		t.Fatal(err)
 	}
-	h := NewDriveHandler(repo, services.NewCarpoolService(repo.Pool(), repo), nil)
+	h := NewDriveHandler(repo, services.NewCarpoolService(repo), nil)
 	r := chi.NewRouter()
 	r.Get("/{vehicleId}/drives", h.List)
 	r.Post("/{vehicleId}/drives", h.Create)

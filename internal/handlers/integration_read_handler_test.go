@@ -204,7 +204,7 @@ func TestIntegrationReadRoutesServeOnlyTheAccountsVehiclesWithoutIdentifiers(t *
 		}
 	}
 
-	h := NewIntegrationReadHandler(repo, services.NewTCOService(repo.Pool(), "UTC"))
+	h := NewIntegrationReadHandler(repo, services.NewTCOService(repo, "UTC"))
 	router := chi.NewRouter()
 	router.Get("/vehicles", h.ListVehicles)
 	router.Get("/vehicles/{vehicleId}", h.GetVehicle)

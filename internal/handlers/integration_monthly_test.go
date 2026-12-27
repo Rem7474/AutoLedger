@@ -102,7 +102,7 @@ func TestIntegrationMonthlyCostsRouteRefusesAMalformedMonthAndAForeignVehicle(t 
 			t.Fatal(err)
 		}
 	}
-	h := NewIntegrationReadHandler(repo, services.NewTCOService(repo.Pool(), "UTC"))
+	h := NewIntegrationReadHandler(repo, services.NewTCOService(repo, "UTC"))
 	router := chi.NewRouter()
 	router.Get("/vehicles/{vehicleId}/monthly-costs", h.GetMonthlyCosts)
 	get := func(vehicleID, query string) (int, string) {

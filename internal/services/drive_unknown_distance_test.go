@@ -68,7 +68,7 @@ func TestIntegrationDriveWithoutDistanceIsStoredUnknownAndLeavesTheSumsAlone(t *
 	}
 
 	// The totals count only the known distance and still read when no drive has one.
-	tco := NewTCOService(db.Pool, "UTC")
+	tco := NewTCOService(repo, "UTC")
 	if _, err := tco.ComputeVehicleTCO(ctx, v.ID); err != nil {
 		t.Fatalf("tco: %v", err)
 	}

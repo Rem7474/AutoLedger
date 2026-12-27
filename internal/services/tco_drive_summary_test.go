@@ -12,7 +12,7 @@ import (
 // A period sums only its own drives, a drive costs the same whatever period is asked, and the whole history agrees
 // with the tag breakdown of the vehicle.
 func TestIntegrationDriveSummaryCountsThePeriodAndAgreesWithTheTagBreakdown(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "drive_summary@example.com")
 
@@ -34,7 +34,7 @@ func TestIntegrationDriveSummaryCountsThePeriodAndAgreesWithTheTagBreakdown(t *t
 	}
 	mustDriveWithoutDistance(t, repo, v.ID, 200, base.Add(4*24*time.Hour))
 
-	svc := NewTCOService(db.Pool, "UTC")
+	svc := NewTCOService(repo, "UTC")
 	whole, err := svc.DriveSummaryFor(ctx, v.ID, nil, nil)
 	if err != nil {
 		t.Fatal(err)

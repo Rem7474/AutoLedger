@@ -12,7 +12,7 @@ func TestIntegrationComparisonAnnualInsurance(t *testing.T) {
 	db, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "annual-insurance@example.com")
-	svc := NewComparisonService(NewTCOService(db.Pool, "UTC"))
+	svc := NewComparisonService(NewTCOService(repo, "UTC"))
 	at := time.Now().UTC().Truncate(24 * time.Hour)
 	month, quarter, year, half := 1, 3, 12, 6
 	ended := at.AddDate(0, 0, -1)
@@ -81,7 +81,7 @@ func TestIntegrationComparisonAnnualInsurance(t *testing.T) {
 }
 
 func TestIntegrationComparisonInsuranceIndependentOfMileage(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "insurance-mileage@example.com")
 	now := time.Now().UTC()
@@ -92,7 +92,7 @@ func TestIntegrationComparisonInsuranceIndependentOfMileage(t *testing.T) {
 	if err := repo.CreateMaintenanceExpense(ctx, premium); err != nil {
 		t.Fatal(err)
 	}
-	tco := NewTCOService(db.Pool, "UTC")
+	tco := NewTCOService(repo, "UTC")
 	svc := NewComparisonService(tco)
 	before, err := tco.ComputeVehicleTCO(ctx, v.ID)
 	if err != nil {

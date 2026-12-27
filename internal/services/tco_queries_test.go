@@ -72,7 +72,7 @@ func countingTCOService(t *testing.T) (*TCOService, *queryCounter) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	return NewTCOService(pool, "Europe/Paris"), counter
+	return NewTCOService(database.NewRepository(pool), "Europe/Paris"), counter
 }
 
 func addCheckpoints(t *testing.T, repo *database.Repository, vehicleID string, from, to int) {
