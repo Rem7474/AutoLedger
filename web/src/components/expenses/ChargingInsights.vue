@@ -2,10 +2,10 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { Chart, registerables } from 'chart.js'
 import { MapPin, PiggyBank, ChevronDown } from '@/icons'
-import ChartFold from '@/components/ChartFold.vue'
 import ShareBar from '@/components/ShareBar.vue'
 import KpiCard from '@/components/KpiCard.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
+import { useIsMobile } from '@/composables/useIsMobile'
 import { currencySymbol, formatAmount } from '@/currency'
 import { intlLocale, t } from '@/i18n'
 import { formatNumber, formatPercent } from '@/utils/numbers'
@@ -37,6 +37,8 @@ const GRID_COLOR = '#1e293b'
 const ESTIMATED_COLOR = '#475569'
 
 const detailsOpen = ref(false)
+// The months are drawn from a tablet up: on a phone the chart at the top of the page already tells how they went
+const isMobile = useIsMobile()
 const mode = ref<BreakdownMode>('energy')
 const unclassifiedLabel = computed(() => t('expenses.chargingInsights.unclassified'))
 const outsideLabel = computed(() => t(placeCategoryKey('OUTSIDE')))
@@ -119,7 +121,7 @@ function draw() {
   }
 }
 
-// The charts exist once their section has been opened
+// The charts exist from a tablet up only
 watch([() => props.stats, mode, energyRef], async () => {
   await nextTick()
   draw()
@@ -248,7 +250,8 @@ onBeforeUnmount(() => {
       </p>
       <p v-if="stats.summary.zero_kwh_sessions" class="text-xs text-slate-500">{{ $t('expenses.chargingInsights.noteZero', { count: stats.summary.zero_kwh_sessions }, stats.summary.zero_kwh_sessions) }}</p>
     </div>
-    <ChartFold class="border-t border-slate-800 pt-2" :title="$t('expenses.chargingInsights.monthByMonth')">
+    <div v-if="!isMobile" class="space-y-3 border-t border-slate-800 pt-4" data-testid="charging-months">
+      <h4 class="text-xs font-bold text-white">{{ $t('expenses.chargingInsights.monthByMonth') }}</h4>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <figure class="space-y-1.5">
           <figcaption class="text-xs font-bold text-white">{{ mode === 'energy' ? $t('expenses.chargingInsights.monthlyEnergy') : $t('expenses.chargingInsights.monthlyCost', { cur: currencySymbol(currency) }) }}</figcaption>
@@ -259,7 +262,7 @@ onBeforeUnmount(() => {
           <div class="h-52"><canvas ref="priceRef" :aria-label="$t('expenses.chargingInsights.monthlyPrice', { cur: currencySymbol(currency) })"></canvas></div>
         </figure>
       </div>
-    </ChartFold>
+    </div>
     </template>
   </section>
 </template>

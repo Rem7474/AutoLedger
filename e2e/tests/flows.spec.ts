@@ -186,13 +186,14 @@ test('the energy figures follow the chosen period', async ({ page }) => {
   await expect(page.getByText('No charge in this period.')).toBeVisible()
 })
 
-test('the efficiency tab shows one chart, and the others once their section is opened', async ({ page }) => {
+test('the efficiency tab folds no chart, and leaves the monthly charging ones out on a phone', async ({ page }) => {
   await useVehicle(page, ev.id, '/energy')
   const speed = page.getByTestId('charging-breakdown')
   await expect(speed.getByRole('listitem').first()).toContainText(/\d+ % · .*kWh/)
-  await expect(page.locator('main canvas')).toHaveCount(1)
-  await page.getByText('Month by month').click()
-  await expect(page.locator('main canvas')).toHaveCount(3)
+  await expect(page.locator('main details')).toHaveCount(0)
+  await expect(page.getByTestId('charging-months').locator('canvas')).toHaveCount(2)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.getByTestId('charging-months')).toHaveCount(0)
   await expect(page.getByText('Needs the energy drawn from the grid')).toHaveCount(0)
 })
 

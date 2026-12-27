@@ -6,7 +6,6 @@ import LoadError from '@/components/LoadError.vue'
 import EnergyEfficiencyPanel from '@/components/dashboard/EnergyEfficiencyPanel.vue'
 import EnergyTemperatureSection from '@/components/dashboard/EnergyTemperatureSection.vue'
 import EnergyBatterySection from '@/components/dashboard/EnergyBatterySection.vue'
-import ChartFold from '@/components/ChartFold.vue'
 import ChargingInsights from '@/components/expenses/ChargingInsights.vue'
 import type { EnergyOverviewData } from '@/components/dashboard/energyStats'
 import { api } from '@/services/api'
@@ -50,10 +49,14 @@ const hasBattery = computed(() => (data.value?.stats.battery_health.length ?? 0)
 
       <ChargingInsights :stats="data.place_stats" :currency="vehicleStore.currency" @manage-places="emit('manage-places')" />
 
-      <ChartFold v-if="hasTemperature || hasBattery" class="card px-4 py-2" :title="$t('dashboard.energyHistory.title')" :hint="$t('dashboard.energyHistory.hint')" data-testid="energy-history">
+      <section v-if="hasTemperature || hasBattery" class="card space-y-6 p-4 sm:p-5" aria-labelledby="energy-history-title" data-testid="energy-history">
+        <div>
+          <h3 id="energy-history-title" class="text-sm font-bold text-white">{{ $t('dashboard.energyHistory.title') }}</h3>
+          <p class="mt-0.5 text-xs text-slate-400">{{ $t('dashboard.energyHistory.hint') }}</p>
+        </div>
         <EnergyTemperatureSection v-if="hasTemperature" :stats="data.stats" />
         <EnergyBatterySection v-if="hasBattery" :stats="data.stats" :grafana-url="grafanaUrl" />
-      </ChartFold>
+      </section>
     </template>
   </div>
 </template>

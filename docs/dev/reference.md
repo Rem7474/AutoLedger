@@ -120,7 +120,7 @@ A block of figures has three levels. `KpiCard` with `lead` is the one figure the
 
 ### Disclosures
 
-`<details>` holds the advanced inputs of a form (maintenance, CSV import, what-if, resale assumptions, battery reading) and nothing else. Content that matters to the page is shown, not folded. The files allowed to use it are listed in `web/src/utils/disclosureRules.test.ts`, and the test fails for any other file.
+`<details>` holds the advanced inputs of a form (maintenance, CSV import, what-if, resale assumptions, battery reading) and nothing else. Content that matters to the page is shown, not folded.
 
 ## SonarCloud coverage
 
