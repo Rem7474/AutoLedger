@@ -2,10 +2,9 @@
 import NumberInput from '@/components/NumberInput.vue'
 import { t } from '@/i18n'
 import { onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { ChevronDown, Wrench } from '@/icons'
 import { api, type Vehicle } from '@/services/api'
-import { useQuickAddStore } from '@/stores/quickAdd'
+import { useQuickAddLeave } from '@/composables/useQuickAddLeave'
 import QuickFormShell from './QuickFormShell.vue'
 import QuickPhotoField from './QuickPhotoField.vue'
 import QuickDateLine from './QuickDateLine.vue'
@@ -32,13 +31,11 @@ const form = reactive({
   documentFilename: null as string | null,
 })
 
-const router = useRouter()
-const quickAdd = useQuickAddStore()
+const leaveFor = useQuickAddLeave()
 
 // A maintenance carries a category, a coverage and documents: the full form opens with today's date and the detected odometer.
 function openMaintenance() {
-  quickAdd.close()
-  router.push({ path: '/costs', query: { theme: 'maintenance', add: 'maintenance' } })
+  void leaveFor({ path: '/costs', query: { theme: 'maintenance', add: 'maintenance' } })
 }
 
 const saving = ref(false)
@@ -60,7 +57,7 @@ async function submit() {
   saving.value = true
   try {
     const result = await api.createDriveExpense(props.vehicle.id, payload)
-    const label = t(types.find((type) => type.value === payload.type)?.label ?? 'quickadd.quickAddSheet.tabExpense')
+    const label = t(types.find((type) => type.value === payload.type)?.label ?? 'quickadd.quickAddSheet.expense')
     emit('saved', { queued: isQueued(result), message: t('quickadd.quickExpenseForm.message', { label, amount: formatAmount(payload.amount, currency) }) })
   } catch (err: any) {
     error.value = err?.message || t('quickadd.quickExpenseForm.saveFailed')

@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import ActionMenu from '@/components/ActionMenu.vue'
+import PageAddButton from '@/components/PageAddButton.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Eye, Fuel, Gauge, MapPin, Plus, SlidersHorizontal, UploadCloud, Zap } from '@/icons'
+import { Eye, Fuel, Gauge, MapPin, SlidersHorizontal, UploadCloud, Zap } from '@/icons'
 import PageHeader from '@/components/PageHeader.vue'
 import TabBar, { type TabItem } from '@/components/TabBar.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
@@ -236,14 +238,13 @@ const showFuelImport = computed(() => activeTab.value === 'HISTORY' && hasRefuel
       {{ $t('expenses.expensesView.consumptionSubtitle') }}
       <template v-if="vehicleStore.canEdit" #actions>
         <div class="flex items-center gap-2">
-          <button v-if="showChargeActions || showFuelImport" type="button" class="btn btn-lg btn-secondary" @click="showCSVImportModal = true">
-            <UploadCloud class="w-4 h-4" />
-            <span>{{ $t('expenses.expensesView.importCsv') }}</span>
-          </button>
-          <button v-if="showChargeActions" type="button" class="btn btn-lg btn-primary" @click="openAddChargeModal">
-            <Plus class="w-4 h-4" />
-            <span>{{ $t('expenses.expensesView.addCharge') }}</span>
-          </button>
+          <PageAddButton v-if="showChargeActions" kind="CHARGE" :label="$t('expenses.expensesView.addCharge')" @click="openAddChargeModal" />
+          <ActionMenu v-if="showChargeActions || showFuelImport" phone :label="$t('common.moreActions')" :heading="$t('shell.nav.energy')">
+            <button type="button" class="menu-item" @click="showCSVImportModal = true">
+              <UploadCloud class="h-4 w-4" aria-hidden="true" />
+              {{ $t('expenses.expensesView.importCsv') }}
+            </button>
+          </ActionMenu>
         </div>
       </template>
     </PageHeader>

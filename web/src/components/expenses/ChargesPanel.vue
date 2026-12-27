@@ -86,9 +86,9 @@ const months = computed(() => {
     <!-- Energy estimate banner if configured -->
     <div
       v-if="hasEnergyEstimate(vehicleStore.activeVehicle)"
-      class="p-3 bg-info-500/10 border border-info-500/20 rounded-2xl flex items-center justify-between text-xs text-info-300"
+      class="p-3 bg-info-500/10 border border-info-500/20 rounded-2xl flex flex-wrap items-center justify-between text-xs text-info-300"
     >
-      <div class="flex items-center gap-2">
+      <div class="flex min-w-[min(12rem,100%)] flex-1 items-center gap-2">
         <Zap class="w-4 h-4 shrink-0 text-info-400" />
         <span>
           {{ $t('expenses.chargesPanel.energyEstimateActive') }}

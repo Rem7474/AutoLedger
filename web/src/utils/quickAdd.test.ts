@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   checkOdometer,
-  quickKindForRoute,
+  addKindForRoute,
+  addKinds,
   describeQuickDate,
   buildChargePayload,
   buildExpensePayload,
@@ -329,28 +330,31 @@ describe('unit price helpers', () => {
   })
 })
 
-describe('quickKindForRoute', () => {
-  const ev = { charges: true, refuels: false }
-  const fuel = { charges: false, refuels: true }
-  const hybrid = { charges: true, refuels: true }
+describe('the lines of the "+"', () => {
+  const ev = { charges: true, refuels: false, drives: true }
+  const fuel = { charges: false, refuels: true, drives: true }
 
-  it('opens on the charge or the fill-up from Energy, whichever the vehicle takes', () => {
-    expect(quickKindForRoute('energy', ev)).toBe('CHARGE')
-    expect(quickKindForRoute('energy', fuel)).toBe('FUEL')
-    expect(quickKindForRoute('energy', hybrid)).toBe('CHARGE')
-    expect(quickKindForRoute('energy', { charges: false, refuels: false })).toBeNull()
+  it('lists what the vehicle records, the charges without a cost last', () => {
+    expect(addKinds(ev, 0, null)).toEqual(['CHARGE', 'EXPENSE', 'DRIVE', 'ODOMETER', 'MAINTENANCE'])
+    expect(addKinds(ev, 2, null).at(-1)).toBe('PENDING')
+    expect(addKinds(fuel, 2, null)).toEqual(['FUEL', 'EXPENSE', 'DRIVE', 'ODOMETER', 'MAINTENANCE'])
+    expect(addKinds({ charges: true, refuels: true, drives: false }, 0, null)).toEqual(['CHARGE', 'FUEL', 'EXPENSE', 'ODOMETER', 'MAINTENANCE'])
   })
 
-  it('opens on an expense from Costs and Maintenance, and odometer on Odometer', () => {
-    expect(quickKindForRoute('costs', ev)).toBe('EXPENSE')
-    expect(quickKindForRoute('maintenance', fuel)).toBe('EXPENSE')
-    expect(quickKindForRoute('odometer', ev)).toBe('ODOMETER')
+  it('moves the line of the page to the top, once, and ignores one the vehicle does not take', () => {
+    expect(addKinds(ev, 0, 'DRIVE')).toEqual(['DRIVE', 'CHARGE', 'EXPENSE', 'ODOMETER', 'MAINTENANCE'])
+    expect(addKinds(fuel, 0, 'CHARGE')).toEqual(addKinds(fuel, 0, null))
   })
 
-  it('leaves the choice to the sheet anywhere else', () => {
-    expect(quickKindForRoute('dashboard', ev)).toBeNull()
-    expect(quickKindForRoute('drives', ev)).toBeNull()
-    expect(quickKindForRoute(undefined, ev)).toBeNull()
+  it('knows what a page is about', () => {
+    expect(addKindForRoute('energy', ev)).toBe('CHARGE')
+    expect(addKindForRoute('energy', fuel)).toBe('FUEL')
+    expect(addKindForRoute('energy', { charges: false, refuels: false })).toBeNull()
+    expect(addKindForRoute('drives', ev)).toBe('DRIVE')
+    expect(addKindForRoute('costs', ev)).toBe('EXPENSE')
+    expect(addKindForRoute('maintenance', fuel)).toBe('MAINTENANCE')
+    expect(addKindForRoute('odometer', ev)).toBe('ODOMETER')
+    expect(addKindForRoute('dashboard', ev)).toBeNull()
   })
 })
 

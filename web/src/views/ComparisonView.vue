@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import PageAddButton from '@/components/PageAddButton.vue'
 import { deleteRowsWithUndo } from '@/composables/useUndoableDelete'
-import { Scale as PageIcon, Plus, ArrowLeft, ArrowRight, Info, ChevronDown } from '@/icons'
+import { Scale as PageIcon, ArrowLeft, ArrowRight, Info, ChevronDown } from '@/icons'
 import NumberInput from '@/components/NumberInput.vue'
 import LoadError from '@/components/LoadError.vue'
 import ListSkeleton from '@/components/ListSkeleton.vue'
@@ -375,13 +376,7 @@ useRefreshHandler(() => loadScenarios(true))
     <PageHeader :title="$t('shell.nav.comparison')" :icon="PageIcon">
       {{ $t('comparison.comparisonView.forInformationOnlyNoneOf') }}
       <template #actions>
-      <button
-        v-if="view === 'list'"
-        class="btn btn-lg btn-primary"
-        @click="startNew()"
-      >
-        <Plus class="w-4 h-4" /> {{ $t('comparison.comparisonView.newComparison') }}
-      </button>
+      <PageAddButton v-if="view === 'list'" :label="$t('comparison.comparisonView.newComparison')" @click="startNew()" />
     
       </template>
     </PageHeader>

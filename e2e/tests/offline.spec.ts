@@ -23,6 +23,7 @@ test('the app opens offline on its last figures, keeps an entry and sends it whe
   await expect(page.getByRole('alert')).toContainText('You are offline')
 
   await page.getByTestId('mobile-quick-add-button').click()
+  await page.getByTestId('add-CHARGE').click()
   await page.fill('#qc-kwh', '11.25')
   await page.fill('#qc-cost', '3.10')
   await page.getByRole('button', { name: 'Save the charge' }).click()

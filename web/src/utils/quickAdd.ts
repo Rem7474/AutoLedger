@@ -6,15 +6,29 @@ import { readBatteryLevels } from '@/utils/hybridForms'
 
 export type QuickKind = 'PENDING' | 'CHARGE' | 'FUEL' | 'EXPENSE' | 'ODOMETER'
 
-/**
- * The tab the quick entry opens on from a page: a charge or a fill-up on Consumption (whichever the vehicle takes), an
- * expense on Expenses and Maintenance, an odometer reading on Odometer. Anywhere else the sheet picks its own first tab (null).
- */
-export function quickKindForRoute(name: unknown, vehicle: { charges: boolean; refuels: boolean }): QuickKind | null {
+/** What the "+" lists: the entries typed in its own sheet, and those whose full form is on a page. */
+export type AddKind = QuickKind | 'DRIVE' | 'MAINTENANCE'
+
+/** What a page is about when none of its own actions says so: a charge or a fill-up on Energy (whichever the vehicle takes). */
+export function addKindForRoute(name: unknown, vehicle: { charges: boolean; refuels: boolean }): AddKind | null {
   if (name === 'energy') return vehicle.charges ? 'CHARGE' : vehicle.refuels ? 'FUEL' : null
-  if (name === 'costs' || name === 'maintenance') return 'EXPENSE'
+  if (name === 'drives') return 'DRIVE'
+  if (name === 'costs') return 'EXPENSE'
+  if (name === 'maintenance') return 'MAINTENANCE'
   if (name === 'odometer') return 'ODOMETER'
   return null
+}
+
+/** The lines of the "+", the same everywhere: only the one the page is about moves to the top. */
+export function addKinds(vehicle: { charges: boolean; refuels: boolean; drives: boolean }, withoutCost: number, first: AddKind | null): AddKind[] {
+  const kinds: AddKind[] = []
+  if (vehicle.charges) kinds.push('CHARGE')
+  if (vehicle.refuels) kinds.push('FUEL')
+  kinds.push('EXPENSE')
+  if (vehicle.drives) kinds.push('DRIVE')
+  kinds.push('ODOMETER', 'MAINTENANCE')
+  if (vehicle.charges && withoutCost > 0) kinds.push('PENDING')
+  return first && kinds.includes(first) ? [first, ...kinds.filter((k) => k !== first)] : kinds
 }
 
 export type ExpenseType = 'TOLL' | 'PARKING' | 'FERRY' | 'OTHER'

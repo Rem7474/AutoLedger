@@ -2,7 +2,7 @@
 import { intlLocale, t } from '@/i18n'
 import { computed, ref, watch, onMounted } from 'vue'
 import { useRefreshHandler } from '@/composables/usePullToRefresh'
-import { Fuel, Gauge, Lock, Plus } from '@/icons'
+import { Fuel, Gauge, Lock } from '@/icons'
 import ModalShell from '@/components/ModalShell.vue'
 import OdometerReadingForm from '@/components/manual/OdometerReadingForm.vue'
 import { useIsMobile } from '@/composables/useIsMobile'
@@ -101,11 +101,6 @@ function resetForm() {
     odometer: props.vehicle?.current_odometer ? String(Math.round(props.vehicle.current_odometer)) : '',
     notes: '',
   }
-}
-
-function openNew() {
-  resetForm()
-  formOpen.value = true
 }
 
 function startEdit(r: any) {
@@ -293,10 +288,7 @@ useRefreshHandler(() => load(true))
     <div class="space-y-3">
       <div class="flex items-center justify-between">
         <h4 class="text-xs font-bold text-white">{{ $t('manual.odometerReadingsPanel.historyOfRecordedReadings') }}</h4>
-        <div v-if="isMobile" class="flex items-center gap-1">
-          <button v-if="canEdit" type="button" class="btn btn-primary" @click="openNew">
-            <Plus class="h-4 w-4" aria-hidden="true" />{{ $t('manual.odometerReadingsPanel.add') }}
-          </button>
+        <div v-if="isMobile">
           <slot name="tools" />
         </div>
         <span v-else class="text-xs text-slate-400">{{ $t('manual.odometerReadingsPanel.pointS', { length: history.length }) }}</span>

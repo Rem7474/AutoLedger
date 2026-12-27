@@ -1,12 +1,15 @@
 {
   "quickAddSheet": {
-    "entryType": "Type de saisie",
-    "quickAdd": "Saisie rapide",
-    "tabFuel": "Plein",
-    "tabPending": "Sans coût",
-    "tabCharge": "Recharge",
-    "tabExpense": "Dépense",
-    "tabOdometer": "Odomètre",
+    "quickAdd": "Ajouter",
+    "back": "Retour à la liste",
+    "fullForm": "Formulaire complet",
+    "charge": "Recharge",
+    "fuel": "Plein",
+    "expense": "Péage, parking, autre",
+    "drive": "Trajet",
+    "odometer": "Relevé kilométrique",
+    "maintenance": "Entretien, assurance…",
+    "pending": "Recharges sans coût",
     "saved": "{message} : enregistré"
   },
   "quickChargeForm": {

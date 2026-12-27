@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { authHeaders, expectNoHorizontalScroll, useVehicle, vehicles, type Vehicle } from './helpers'
+import { authHeaders, expectNoHorizontalScroll, quickAdd, useVehicle, vehicles, type Vehicle } from './helpers'
 
 test('what-if allows confirming an unusually high energy price without changing the saved scenario', async ({ page, request }) => {
   const headers = await authHeaders(request)
@@ -150,7 +150,7 @@ const toast = (page: import('@playwright/test').Page) =>
 
 test('quick-add records a charge typed with its cost', async ({ page }) => {
   await useVehicle(page, ev.id, '/energy')
-  await page.getByRole('button', { name: 'Quick add' }).first().click()
+  await quickAdd(page, 'CHARGE')
   await page.fill('#qc-kwh', '37.5')
   await page.fill('#qc-cost', '9.80')
   await page.getByRole('button', { name: 'Save the charge' }).click()
@@ -159,7 +159,7 @@ test('quick-add records a charge typed with its cost', async ({ page }) => {
 
 test('quick-add records a fill-up on a combustion vehicle', async ({ page }) => {
   await useVehicle(page, ice.id, '/energy')
-  await page.getByRole('button', { name: 'Quick add' }).first().click()
+  await quickAdd(page, 'FUEL')
   await page.fill('#qf-liters', '40')
   await page.fill('#qf-amount', '72')
   await page.getByRole('button', { name: /^save/i }).click()
@@ -496,7 +496,8 @@ test('a fill-up is deleted from its detail with Undo, without a row menu', async
     await useVehicle(page, ice.id, '/energy?tab=HISTORY&period=all')
     const open = page.getByRole('button', { name: /^Edit the fill-up of 01 Jan 2026/ })
     await expect(open).toHaveCount(1)
-    await expect(page.getByRole('button', { name: 'More actions' })).toHaveCount(0)
+    // The page's own menu, none on the row
+    await expect(page.getByRole('button', { name: 'More actions' })).toHaveCount(1)
     await open.click()
     await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
     await expect(open).toHaveCount(0)
@@ -648,7 +649,8 @@ test('the drive filters sit in a sheet on a phone and in the bar on a wide scree
 test('a modal covers the bottom bar of a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 })
   await useVehicle(page, ice.id, '/energy?tab=HISTORY')
-  await page.getByRole('button', { name: 'New fill-up' }).click()
+  await quickAdd(page, 'FUEL')
+  await page.getByTestId('full-form').click()
   await expect(page.getByRole('dialog', { name: 'New fill-up' })).toBeVisible()
   const barIsReachable = await page.evaluate(() => {
     const bar = document.querySelector('nav.fixed')!
@@ -792,7 +794,9 @@ test('a trip has no row menu: its detail carries Edit in the header and a quiet 
   const listed = async () => ((await (await request.get(`/api/vehicles/${ev.id}/trip-groups`, { headers })).json()) as { id: string }[]).filter((g) => g.id === id).length
   try {
     await useVehicle(page, ev.id, '/drives?tab=TRIPS&period=all')
-    await expect(page.getByRole('button', { name: 'More actions' })).toHaveCount(0)
+    // The page's own menu, none on the row
+    await expect(page.getByRole('button', { name: `Open ${name}` })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'More actions' })).toHaveCount(1)
     await page.getByRole('button', { name: `Open ${name}` }).click({ position: { x: 20, y: 6 } })
     const detail = page.getByRole('dialog')
     await expect(detail.getByRole('button', { name: 'Edit', exact: true })).toBeVisible()
@@ -961,7 +965,8 @@ test('a charges CSV is previewed, imported, then undone from the import history'
   await undoLeftovers()
 
   await useVehicle(page, ev.id, '/energy?tab=HISTORY')
-  await page.getByRole('button', { name: 'Import CSV' }).first().click()
+  await page.getByRole('button', { name: 'More actions' }).first().click()
+  await page.getByRole('button', { name: 'Import CSV' }).click()
   const dialog = page.getByRole('dialog', { name: 'Import data (CSV)' })
   await dialog.locator('#csv-file-input').setInputFiles({
     name: 'charges.csv',
@@ -980,7 +985,8 @@ test('a charges CSV is previewed, imported, then undone from the import history'
   expect(JSON.stringify(charges)).toContain('E2E csv import')
 
   // The import history of the dialog undoes the batch
-  await page.getByRole('button', { name: 'Import CSV' }).first().click()
+  await page.getByRole('button', { name: 'More actions' }).first().click()
+  await page.getByRole('button', { name: 'Import CSV' }).click()
   const history = page.getByRole('dialog', { name: 'Import data (CSV)' })
   await history.getByText('Import history').click()
   await history.getByRole('button', { name: 'Undo this import' }).first().click()
@@ -1375,7 +1381,7 @@ test('a plug-in hybrid asks for the odometer on a quick charge and keeps the bat
   const vehicle = await created.json()
   try {
     await useVehicle(page, vehicle.id, '/energy')
-    await page.getByRole('button', { name: 'Quick add' }).first().click()
+    await quickAdd(page, 'CHARGE')
     await page.fill('#qc-kwh', '8.5')
     await page.fill('#qc-cost', '2.10')
     await page.fill('#qc-start-battery', '30')

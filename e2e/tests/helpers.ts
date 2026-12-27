@@ -30,6 +30,12 @@ export async function vehicles(request: APIRequestContext): Promise<Vehicle[]> {
   return Array.isArray(body) ? body : body.vehicles
 }
 
+/** Opens the "+" and picks a line of its list: an entry, or an action only the page on screen has. */
+export async function quickAdd(page: Page, line: 'CHARGE' | 'FUEL' | 'EXPENSE' | 'DRIVE' | 'ODOMETER' | 'MAINTENANCE' | 'PENDING' | 'page') {
+  await page.getByRole('button', { name: 'Quick add' }).first().click()
+  await page.getByTestId(line === 'page' ? 'page-add' : `add-${line}`).click()
+}
+
 export const authFile = '.auth/state.json'
 
 export async function login(page: Page) {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageAddButton from '@/components/PageAddButton.vue'
 import { Users as PageIcon, Users, Plus } from '@/icons'
 import LoadError from '@/components/LoadError.vue'
 import PeriodBar from '@/components/period/PeriodBar.vue'
@@ -413,23 +414,13 @@ onMounted(async () => {
 <template>
   <div class="space-y-6">
     <!-- The page's own header, or inside the trips page the one action of the segment -->
-    <div v-if="embedded" class="flex justify-end">
-      <button v-if="vehicleStore.canEdit" type="button" class="btn btn-lg btn-primary" @click="openCreateModal()">
-        <Plus class="w-4 h-4" />
-        {{ $t('carpool.carpoolView.newCarpool') }}
-      </button>
+    <div v-if="embedded && vehicleStore.canEdit" class="flex justify-end max-md:hidden">
+      <PageAddButton :label="$t('carpool.carpoolView.newCarpool')" @click="openCreateModal()" />
     </div>
-    <PageHeader v-else :title="$t('carpool.carpoolView.carpooling')" :icon="PageIcon">
+    <PageHeader v-if="!embedded" :title="$t('carpool.carpoolView.carpooling')" :icon="PageIcon">
       {{ $t('carpool.carpoolView.multiLegTripsPassengersGetting') }}
       <template #actions>
-      <button
-        v-if="vehicleStore.canEdit"
-        @click="openCreateModal()"
-        class="btn btn-lg btn-primary self-start sm:self-auto"
-      >
-        <Plus class="w-4 h-4" />
-        {{ $t('carpool.carpoolView.newCarpool') }}
-      </button>
+      <PageAddButton v-if="vehicleStore.canEdit" :label="$t('carpool.carpoolView.newCarpool')" @click="openCreateModal()" />
 
       </template>
     </PageHeader>
