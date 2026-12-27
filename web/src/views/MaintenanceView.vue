@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageAddButton from '@/components/PageAddButton.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Bell, Download, Eye, Paperclip, Plus, Wrench } from '@/icons'
@@ -195,10 +196,7 @@ onMounted(() => {
       {{ $t('expenses.expensesView.maintenanceSubtitle') }}
       <template #actions>
         <div v-if="activeTab === 'REMINDERS' && vehicleStore.canEdit" class="flex items-center gap-2">
-          <button type="button" class="btn btn-lg btn-primary" @click="openAddReminderModal()">
-            <Plus class="w-4 h-4" />
-            {{ $t('expenses.expensesView.newReminder') }}
-          </button>
+          <PageAddButton :label="$t('expenses.expensesView.newReminder')" @click="openAddReminderModal()" />
         </div>
         <div v-else-if="activeTab === 'HISTORY'" class="flex items-center gap-2">
           <button
@@ -214,10 +212,7 @@ onMounted(() => {
             <span class="hidden sm:inline">{{ $t('expenses.maintenancePanel.serviceBook') }}</span>
             <span class="sm:hidden">PDF</span>
           </button>
-          <button v-if="vehicleStore.canEdit" type="button" class="btn btn-lg btn-primary" @click="openAddMaintenance">
-            <Plus class="w-4 h-4" />
-            {{ $t('expenses.expensesView.add') }}
-          </button>
+          <PageAddButton v-if="vehicleStore.canEdit" :label="$t('expenses.expensesView.add')" kind="MAINTENANCE" @click="openAddMaintenance" />
         </div>
       </template>
     </PageHeader>
@@ -253,7 +248,7 @@ onMounted(() => {
       <ListSkeleton v-if="loadingHistory" :rows="4" />
       <EmptyState v-else-if="!serviceRecords.length" :icon="Wrench" :title="$t('expenses.maintenancePanel.noMaintenanceExpense')">
         <template v-if="vehicleStore.canEdit" #actions>
-          <button type="button" class="btn btn-primary" @click="openAddMaintenance">
+          <button type="button" class="btn btn-secondary" @click="openAddMaintenance">
             <Plus class="w-4 h-4" />
             {{ $t('expenses.expensesView.add') }}
           </button>

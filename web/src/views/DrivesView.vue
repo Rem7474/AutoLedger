@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import ActionMenu from '@/components/ActionMenu.vue'
+import PageAddButton from '@/components/PageAddButton.vue'
 import { Navigation as PageIcon, Layers, List, RotateCcw, Plus, UploadCloud, Users } from '@/icons'
 import LoadError from '@/components/LoadError.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import TabBar, { type TabItem } from '@/components/TabBar.vue'
 import { t, intlLocale } from '@/i18n'
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, nextTick, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { CAPABILITY_FALLBACK } from '@/utils/capabilityRoutes'
 import { drivesTabQuery, parseDrivesTab, type DrivesTab } from '@/utils/drivesTab'
@@ -101,6 +103,19 @@ function openManualDriveModal(drive?: any) {
   driveToEdit.value = drive || null
   showManualDriveModal.value = true
 }
+
+// The "+" sends here from another page: the form opens on arrival and the parameter is dropped
+watch(
+  () => [route.query.add, vehicleStore.canEdit] as const,
+  async ([add, canEdit]) => {
+    if (add !== 'drive') return
+    const { add: _drop, ...rest } = route.query
+    // The address is clean before the form takes its history entry, so that Back does not come back to `add`
+    await router.replace({ query: rest })
+    if (canEdit) await nextTick(() => openManualDriveModal())
+  },
+  { immediate: true },
+)
 
 function openCSVImportModal() {
   showCSVImportModal.value = true
@@ -505,7 +520,7 @@ async function toggleDriveTag(drive: any, tagToToggle: string) {
 </script>
 
 <template>
-  <div class="space-y-6 max-md:pb-16">
+  <div class="space-y-4 sm:space-y-6 max-md:pb-16">
     <!-- Drives informational banner when no telemetry is linked -->
     <div v-if="vehicleStore.activeVehicle && !vehicleStore.capabilities.sync && total === 0 && !loading && loadError === null" class="rounded-2xl border border-info-500/30 bg-info-500/10 p-4 text-sm text-info-200">
       <span>{{ $t('drives.drivesView.noTelemetryBanner') }}</span>
@@ -519,20 +534,13 @@ async function toggleDriveTag(drive: any, tagToToggle: string) {
       <!-- Actions & Tag Filters container -->
       <div v-if="viewMode !== 'CARPOOLS'" class="flex flex-wrap items-center gap-3 self-start sm:self-center">
         <div v-if="vehicleStore.canEdit" class="flex items-center gap-2">
-          <button
-            @click="openCSVImportModal"
-            class="btn btn-lg btn-secondary hover:border-slate-600"
-          >
-            <UploadCloud class="w-4 h-4 text-info-400" />
-            <span>{{ $t('drives.drivesView.importCsv') }}</span>
-          </button>
-          <button
-            @click="openManualDriveModal()"
-            class="btn btn-lg btn-primary"
-          >
-            <Plus class="w-4 h-4" />
-            <span>{{ $t('drives.drivesView.newDrive') }}</span>
-          </button>
+          <PageAddButton kind="DRIVE" :label="$t('drives.drivesView.newDrive')" @click="openManualDriveModal()" />
+          <ActionMenu phone :label="$t('common.moreActions')" :heading="$t('shell.nav.drives')">
+            <button type="button" class="menu-item" @click="openCSVImportModal">
+              <UploadCloud class="h-4 w-4" aria-hidden="true" />
+              {{ $t('drives.drivesView.importCsv') }}
+            </button>
+          </ActionMenu>
         </div>
 
 

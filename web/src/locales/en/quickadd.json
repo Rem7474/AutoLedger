@@ -1,12 +1,15 @@
 {
   "quickAddSheet": {
-    "entryType": "Entry type",
-    "quickAdd": "Quick add",
-    "tabFuel": "Fill-up",
-    "tabPending": "No cost",
-    "tabCharge": "Charge",
-    "tabExpense": "Expense",
-    "tabOdometer": "Odometer",
+    "quickAdd": "Add",
+    "back": "Back to the list",
+    "fullForm": "Full form",
+    "charge": "Charge",
+    "fuel": "Fill-up",
+    "expense": "Toll, parking, other",
+    "drive": "Drive",
+    "odometer": "Odometer reading",
+    "maintenance": "Maintenance, insurance…",
+    "pending": "Charges without a cost",
     "saved": "{message}: saved"
   },
   "quickChargeForm": {

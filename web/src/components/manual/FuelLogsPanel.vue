@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageAddButton from '@/components/PageAddButton.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import BulkSelectionBar from '@/components/BulkSelectionBar.vue'
 import FuelLogRow from '@/components/manual/FuelLogRow.vue'
@@ -7,7 +8,7 @@ import { useRowSelection } from '@/composables/useRowSelection'
 import { editDeleteActions, type SelectionAction } from '@/utils/selectionActions'
 import { intlLocale, t } from '@/i18n'
 import { ref, computed, watch, onMounted } from 'vue'
-import { Fuel, Plus } from '@/icons'
+import { Fuel } from '@/icons'
 import { api } from '@/services/api'
 import { useVehicleStore } from '@/stores/vehicle'
 import { formatAmount } from '@/currency'
@@ -114,14 +115,8 @@ useRefreshHandler(() => load(true))
 
 <template>
   <div class="space-y-3">
-    <div v-if="canEdit" class="flex items-center justify-end gap-3">
-      <button
-        type="button"
-        class="btn btn-lg btn-primary"
-        @click="openAdd"
-      >
-        <Plus class="w-3.5 h-3.5" /> {{ $t('manual.fuelLogsPanel.newFillUp') }}
-      </button>
+    <div v-if="canEdit" class="flex items-center justify-end gap-3 max-md:hidden">
+      <PageAddButton kind="FUEL" :label="$t('manual.fuelLogsPanel.newFillUp')" @click="openAdd" />
     </div>
 
     <div class="md:sticky md:top-[4.25rem] md:z-30 md:bg-slate-950/90 md:py-2 md:backdrop-blur-md">

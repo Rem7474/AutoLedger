@@ -37,7 +37,7 @@ const filteredDocuments = computed(() =>
     <EmptyState v-else-if="!documents.length" :icon="Paperclip" :title="$t('expenses.documentsPanel.noReceiptOrInvoiceUploaded')">
       {{ $t('expenses.documentsPanel.receiptsInvoicesTicketsWorkshopReports') }}
       <template v-if="vehicleStore.canEdit" #actions>
-        <button type="button" @click="emit('upload')" class="btn btn-primary">
+        <button type="button" @click="emit('upload')" class="btn btn-secondary">
           <UploadCloud class="w-4 h-4" />
           {{ $t('expenses.documentsPanel.uploadAFirstDocument') }}
         </button>

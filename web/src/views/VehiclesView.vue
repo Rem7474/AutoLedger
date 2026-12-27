@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Garage as PageIcon, Plus } from '@/icons'
+import PageAddButton from '@/components/PageAddButton.vue'
+import { Garage as PageIcon } from '@/icons'
 import PageHeader from '@/components/PageHeader.vue'
 import { t } from '@/i18n'
 import { ref, onMounted, watch } from 'vue'
@@ -141,13 +142,7 @@ function openMembersModal(v: Vehicle) {
     <PageHeader :title="$t('shell.nav.vehicles')" :icon="PageIcon">
       {{ $t('vehicles.vehiclesView.setUpYourVehiclesAnd') }}
       <template #actions>
-      <button
-        @click="openCreateModal"
-        class="btn btn-lg btn-primary"
-      >
-        <Plus class="w-3.5 h-3.5" />
-        {{ $t('vehicles.vehiclesView.addAVehicle') }}
-      </button>
+      <PageAddButton :label="$t('vehicles.vehiclesView.addAVehicle')" @click="openCreateModal" />
     
       </template>
     </PageHeader>
