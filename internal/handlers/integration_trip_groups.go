@@ -3,20 +3,12 @@ package handlers
 import (
 	"context"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/teslacost/teslacost/internal/apierror"
 	"github.com/teslacost/teslacost/internal/middleware"
 	"github.com/teslacost/teslacost/internal/models"
-)
-
-// Caps of the trip groups view: a response never grows with the history.
-const (
-	integrationTripGroupsDefault = 20
-	integrationTripGroupsMax     = 50
 )
 
 // IntegrationTripGroup is a journey the owner grouped several drives into.
@@ -72,10 +64,7 @@ func (h *IntegrationReadHandler) TripGroups(ctx context.Context, userID, vehicle
 	if err != nil {
 		return nil, err
 	}
-	if limit <= 0 {
-		limit = integrationTripGroupsDefault
-	}
-	limit = min(limit, integrationTripGroupsMax)
+	limit = integrationTripGroupsLimit.of(limit)
 	groups, err := h.repo.ListTripGroups(ctx, vehicle.ID)
 	if err != nil {
 		return nil, err
@@ -86,14 +75,9 @@ func (h *IntegrationReadHandler) TripGroups(ctx context.Context, userID, vehicle
 
 // GetTripGroups serves TripGroups.
 func (h *IntegrationReadHandler) GetTripGroups(w http.ResponseWriter, r *http.Request) {
-	limit := 0
-	if raw := r.URL.Query().Get("limit"); raw != "" {
-		n, err := strconv.Atoi(raw)
-		if err != nil || n < 1 {
-			writeAPIError(w, http.StatusBadRequest, apierror.New("request.invalid_value", "Invalid value"))
-			return
-		}
-		limit = n
+	limit, ok := integrationLimitQuery(w, r)
+	if !ok {
+		return
 	}
 	out, err := h.TripGroups(r.Context(), middleware.GetUserID(r.Context()), chi.URLParam(r, "vehicleId"), limit)
 	if err != nil {

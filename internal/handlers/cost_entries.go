@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"net/http"
-	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -45,7 +44,6 @@ func (h *TCOHandler) GetCostEntries(w http.ResponseWriter, r *http.Request) {
 	}
 
 	query := r.URL.Query()
-	limit, _ := strconv.Atoi(query.Get("limit"))
 	var categories []string
 	for _, c := range query["category"] {
 		categories = append(categories, strings.Split(c, ",")...)
@@ -53,7 +51,7 @@ func (h *TCOHandler) GetCostEntries(w http.ResponseWriter, r *http.Request) {
 	loc := h.tcoService.Location()
 	f, err := expenseFilter(IntegrationExpenseQuery{
 		From: query.Get("from"), To: query.Get("to"), Categories: categories, MinAmount: query.Get("min_amount"),
-		Sort: query.Get("sort"), Ascending: query.Get("order") == "asc", Limit: limit,
+		Sort: query.Get("sort"), Ascending: query.Get("order") == "asc", Limit: atoiOrZero(query.Get("limit")),
 		Cursor: encodeExpenseCursor(max(atoiOrZero(query.Get("offset")), 0)),
 	}, loc)
 	if err != nil {
@@ -96,9 +94,4 @@ func (h *TCOHandler) GetCostEntries(w http.ResponseWriter, r *http.Request) {
 	out.CarpoolReceived = amountOf(received, vehicle.Currency)
 	out.NetTotal = amountOf(paid-received, vehicle.Currency)
 	writeJSON(w, http.StatusOK, out)
-}
-
-func atoiOrZero(s string) int {
-	n, _ := strconv.Atoi(s)
-	return n
 }

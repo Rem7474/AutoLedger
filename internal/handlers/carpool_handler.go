@@ -270,11 +270,6 @@ func allocate(t *models.CarpoolTripWithPassengers) {
 	t.DriverCostShare, t.PassengersCostShare = services.AllocateCarpoolCosts(t.Legs, t.Passengers)
 }
 
-const (
-	carpoolPageDefault = 30
-	carpoolPageMax     = 100
-)
-
 // List returns one page of the vehicle's carpools, the latest first. `page` and `limit` (30, at most 100) pick the page and
 // `trip_group_id` keeps the carpools of one journey. The totals come from Summary.
 func (h *CarpoolHandler) List(w http.ResponseWriter, r *http.Request) {
@@ -284,15 +279,7 @@ func (h *CarpoolHandler) List(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
-	if page <= 0 {
-		page = 1
-	}
-	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	if limit <= 0 {
-		limit = carpoolPageDefault
-	}
-	limit = min(limit, carpoolPageMax)
+	page, limit := carpoolPageLimit.pageQuery(r)
 	filter := database.CarpoolFilter{TripGroupID: r.URL.Query().Get("trip_group_id")}
 	filter.From, filter.To = parseTimeRange(r)
 

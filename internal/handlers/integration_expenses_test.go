@@ -128,7 +128,7 @@ func TestIntegrationExpenseQueriesAreRefusedWithAMessageThatSaysWhatToFix(t *tes
 		}
 	}
 	f, err := expenseFilter(IntegrationExpenseQuery{To: "2026-03-31", Limit: 9999}, loc)
-	if err != nil || f.Limit != integrationExpensesMax || !f.To.Equal(time.Date(2026, 4, 1, 0, 0, 0, 0, loc)) {
+	if err != nil || f.Limit != integrationExpensesLimit.max || !f.To.Equal(time.Date(2026, 4, 1, 0, 0, 0, 0, loc)) {
 		t.Errorf("the last day is included and the page is capped: %+v %v", f, err)
 	}
 }

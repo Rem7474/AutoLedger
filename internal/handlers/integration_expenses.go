@@ -16,12 +16,6 @@ import (
 	"github.com/teslacost/teslacost/internal/money"
 )
 
-// Caps of the expense list: a page never holds more than integrationExpensesMax entries.
-const (
-	integrationExpensesDefault = 50
-	integrationExpensesMax     = 200
-)
-
 // integrationExpenseCategories are the categories of the cost ledger a running cost can have, as the API names them.
 var integrationExpenseCategories = []string{
 	"energy", "toll", "parking", "travel_other", "maintenance", "repair", "insurance", "subscription", "tax", "financing", "tires", "accessory", "other",
@@ -150,13 +144,7 @@ func expenseFilter(q IntegrationExpenseQuery, loc *time.Location) (database.Ledg
 		return f, apierror.New("request.invalid_sort", "Sort must be date or amount")
 	}
 	f.Ascending = q.Ascending
-	f.Limit = q.Limit
-	if f.Limit <= 0 {
-		f.Limit = integrationExpensesDefault
-	}
-	if f.Limit > integrationExpensesMax {
-		f.Limit = integrationExpensesMax
-	}
+	f.Limit = integrationExpensesLimit.of(q.Limit)
 	if f.Offset, err = decodeExpenseCursor(q.Cursor); err != nil {
 		return f, err
 	}
@@ -216,14 +204,13 @@ func (h *IntegrationReadHandler) Expenses(ctx context.Context, userID, vehicleID
 // GetExpenses serves Expenses.
 func (h *IntegrationReadHandler) GetExpenses(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
-	limit, _ := strconv.Atoi(query.Get("limit"))
 	var categories []string
 	for _, c := range query["category"] {
 		categories = append(categories, strings.Split(c, ",")...)
 	}
 	out, err := h.Expenses(r.Context(), middleware.GetUserID(r.Context()), chi.URLParam(r, "vehicleId"), IntegrationExpenseQuery{
 		From: query.Get("from"), To: query.Get("to"), Categories: categories, MinAmount: query.Get("min_amount"),
-		Sort: query.Get("sort"), Ascending: query.Get("order") == "asc", Limit: limit, Cursor: query.Get("cursor"),
+		Sort: query.Get("sort"), Ascending: query.Get("order") == "asc", Limit: atoiOrZero(query.Get("limit")), Cursor: query.Get("cursor"),
 	})
 	if err != nil {
 		if apiErr, ok := apierror.As(err); ok {

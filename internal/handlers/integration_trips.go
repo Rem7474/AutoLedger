@@ -3,23 +3,15 @@ package handlers
 import (
 	"context"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/teslacost/teslacost/internal/apierror"
 	"github.com/teslacost/teslacost/internal/database"
 	"github.com/teslacost/teslacost/internal/middleware"
 	"github.com/teslacost/teslacost/internal/models"
 	"github.com/teslacost/teslacost/internal/money"
-)
-
-// Caps of the trips view: a response never grows with the history.
-const (
-	integrationTripsDefault = 20
-	integrationTripsMax     = 50
 )
 
 // IntegrationTripsQuery narrows the trips of a vehicle. Search matches the departure or arrival address; From and To
@@ -97,11 +89,7 @@ func (h *IntegrationReadHandler) Trips(ctx context.Context, userID, vehicleID st
 	if filter.To, err = tripBound(q.To, true); err != nil {
 		return nil, err
 	}
-	limit := q.Limit
-	if limit <= 0 {
-		limit = integrationTripsDefault
-	}
-	limit = min(limit, integrationTripsMax)
+	limit := integrationTripsLimit.of(q.Limit)
 	filter.HasToll = q.HasTolls
 	if q.CarpoolOnly {
 		filter.Carpool = database.CarpoolOnly
@@ -188,13 +176,9 @@ func (h *IntegrationReadHandler) GetTrips(w http.ResponseWriter, r *http.Request
 		Search: query.Get("search"), From: query.Get("from"), To: query.Get("to"), Cursor: query.Get("cursor"),
 		HasTolls: query.Get("has_tolls") == "true", CarpoolOnly: query.Get("carpool_only") == "true",
 	}
-	if raw := query.Get("limit"); raw != "" {
-		limit, err := strconv.Atoi(raw)
-		if err != nil || limit < 1 {
-			writeAPIError(w, http.StatusBadRequest, apierror.New("request.invalid_value", "Invalid value"))
-			return
-		}
-		q.Limit = limit
+	var ok bool
+	if q.Limit, ok = integrationLimitQuery(w, r); !ok {
+		return
 	}
 	out, err := h.Trips(r.Context(), middleware.GetUserID(r.Context()), chi.URLParam(r, "vehicleId"), q)
 	if err != nil {

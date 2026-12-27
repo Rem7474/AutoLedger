@@ -5,23 +5,15 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/teslacost/teslacost/internal/apierror"
 	"github.com/teslacost/teslacost/internal/database"
 	"github.com/teslacost/teslacost/internal/middleware"
 	"github.com/teslacost/teslacost/internal/models"
 	"github.com/teslacost/teslacost/internal/services"
-)
-
-// Caps of the carpool view: a response never grows with the history.
-const (
-	integrationCarpoolDefault = 10
-	integrationCarpoolMax     = 30
 )
 
 // WithCarpool gives the carpool view the service that brings the legs made from drives up to date.
@@ -188,10 +180,7 @@ func (h *IntegrationReadHandler) CarpoolWhere(ctx context.Context, userID, vehic
 	if err != nil {
 		return nil, err
 	}
-	if limit <= 0 {
-		limit = integrationCarpoolDefault
-	}
-	limit = min(limit, integrationCarpoolMax)
+	limit = integrationCarpoolLimit.of(limit)
 
 	start, err := parseExportDate(from, false, h.dateLocation())
 	if err != nil {
@@ -242,14 +231,9 @@ func (h *IntegrationReadHandler) CarpoolWhere(ctx context.Context, userID, vehic
 
 // GetCarpool serves Carpool.
 func (h *IntegrationReadHandler) GetCarpool(w http.ResponseWriter, r *http.Request) {
-	limit := 0
-	if raw := r.URL.Query().Get("limit"); raw != "" {
-		n, err := strconv.Atoi(raw)
-		if err != nil || n < 1 {
-			writeAPIError(w, http.StatusBadRequest, apierror.New("request.invalid_value", "Invalid value"))
-			return
-		}
-		limit = n
+	limit, ok := integrationLimitQuery(w, r)
+	if !ok {
+		return
 	}
 	out, err := h.Carpool(r.Context(), middleware.GetUserID(r.Context()), chi.URLParam(r, "vehicleId"), limit)
 	if err != nil {

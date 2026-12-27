@@ -121,8 +121,8 @@ func TestDriveListPaginationFiltersAndCosts(t *testing.T) {
 	if got := a.list(a.owner, "?limit=2&page=2"); got.Total != 3 || len(got.Drives) != 1 || got.Page != 2 || got.Limit != 2 {
 		t.Fatalf("second page: %+v", got)
 	}
-	if got := a.list(a.owner, "?limit=999&page=-3"); got.Limit != 50 || got.Page != 1 {
-		t.Fatalf("out of range paging falls back to the defaults: %+v", got)
+	if got := a.list(a.owner, "?limit=999&page=-3"); got.Limit != 200 || got.Page != 1 {
+		t.Fatalf("a page is capped and the first one is page 1: %+v", got)
 	}
 	if got := a.list(a.owner, "?from=2026-09-02&to=2026-09-02"); got.Total != 1 {
 		t.Fatalf("one-day filter: %+v", got)
