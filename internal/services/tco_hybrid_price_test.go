@@ -40,7 +40,7 @@ func TestIntegrationHybridPricesPerKwhIgnoreFuelAndUnpricedCharges(t *testing.T)
 		t.Fatal(err)
 	}
 
-	tco := NewTCOService(db.Pool, "UTC")
+	tco := NewTCOService(repo, "UTC")
 	sum, err := tco.ComputeVehicleTCO(ctx, v.ID)
 	if err != nil {
 		t.Fatal(err)

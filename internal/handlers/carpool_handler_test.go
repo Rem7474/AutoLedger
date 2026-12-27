@@ -45,7 +45,7 @@ func newCarpoolAPI(t *testing.T, tag string) *carpoolAPI {
 	if _, err := repo.AddVehicleMember(ctx, v.ID, viewer.Email, models.RoleViewer, nil); err != nil {
 		t.Fatal(err)
 	}
-	h := NewCarpoolHandler(repo, services.NewCarpoolService(repo.Pool(), repo))
+	h := NewCarpoolHandler(repo, services.NewCarpoolService(repo))
 	r := chi.NewRouter()
 	r.Get("/vehicles/{vehicleId}/carpools", h.List)
 	r.Get("/vehicles/{vehicleId}/carpools/summary", h.Summary)

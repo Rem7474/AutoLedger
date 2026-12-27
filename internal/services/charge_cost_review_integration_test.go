@@ -13,7 +13,7 @@ import (
 
 // TeslaMate reports a cost it does not know as 0, like a free charge: only the owner can tell them apart.
 func TestIntegrationChargeCostReview(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "cost-review@example.com")
 	other := mustVehicle(t, repo, "cost-review-other@example.com")
@@ -58,7 +58,7 @@ func TestIntegrationChargeCostReview(t *testing.T) {
 		t.Fatalf("the 0 and the missing cost of synchronised charges are to review, nothing else: %v", got)
 	}
 
-	tco := NewTCOService(db.Pool, "UTC")
+	tco := NewTCOService(repo, "UTC")
 	sum, err := tco.ComputeVehicleTCO(ctx, v.ID)
 	if err != nil {
 		t.Fatal(err)

@@ -142,7 +142,7 @@ func TestCreateTrackedHybridComparisonAccess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := NewComparisonHandler(repo, services.NewComparisonService(services.NewTCOService(repo.Pool(), "UTC")))
+	h := NewComparisonHandler(repo, services.NewComparisonService(services.NewTCOService(repo, "UTC")))
 	for _, powertrain := range []string{models.PowertrainPHEV, models.PowertrainREEV, models.PowertrainICE} {
 		v := &models.Vehicle{Currency: "EUR", UserID: owner.ID, Name: powertrain, Powertrain: powertrain, TeslaMateAuthType: models.AuthModeNone}
 		if err := repo.CreateVehicle(ctx, v); err != nil {
@@ -312,7 +312,7 @@ func TestIntegrationPreviewTrackedComparisonFollowsVehicleAccess(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	h := NewComparisonHandler(repo, services.NewComparisonService(services.NewTCOService(repo.Pool(), "UTC")))
+	h := NewComparisonHandler(repo, services.NewComparisonService(services.NewTCOService(repo, "UTC")))
 	preview := func(userID, vehicleID string) *httptest.ResponseRecorder {
 		payload := validComparisonRequest()
 		payload.Name = ""

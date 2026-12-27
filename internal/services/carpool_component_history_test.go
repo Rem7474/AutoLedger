@@ -28,7 +28,7 @@ func TestIntegrationCarpoolComponentsStopAtTripDate(t *testing.T) {
 	if _, err := db.Pool.Exec(ctx, `UPDATE tire_mount_sessions SET mounted_date=$2 WHERE tire_id=$1`, tire.ID, ref.AddDate(0, 0, -5)); err != nil {
 		t.Fatal(err)
 	}
-	svc := NewCarpoolService(db.Pool, repo)
+	svc := NewCarpoolService(repo)
 	before, err := svc.GetVehicleUnitRatesAt(ctx, v.ID, &ref)
 	if err != nil {
 		t.Fatal(err)
@@ -70,7 +70,7 @@ func TestIntegrationCarpoolComponentsStopAtTripDate(t *testing.T) {
 
 // A trip just after midnight still counts the entries dated that day, and none dated the next one.
 func TestIntegrationCarpoolDateBoundsUseTheTripDay(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "historical-day@example.com")
 	ref := time.Date(2026, 1, 10, 0, 30, 0, 0, time.UTC)
@@ -84,7 +84,7 @@ func TestIntegrationCarpoolDateBoundsUseTheTripDay(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	rates, err := NewCarpoolService(db.Pool, repo).GetVehicleUnitRatesAt(ctx, v.ID, &ref)
+	rates, err := NewCarpoolService(repo).GetVehicleUnitRatesAt(ctx, v.ID, &ref)
 	if err != nil {
 		t.Fatal(err)
 	}

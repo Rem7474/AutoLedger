@@ -45,7 +45,7 @@ func TestCoveredDistanceKm(t *testing.T) {
 // A vehicle fed with a few weeks of drives (Home Assistant, manual entry) over years of costs: the per-km rates must
 // be spread over the kilometres the odometer shows, not over the few recorded drives.
 func TestIntegrationUnitRatesUseOdometerWhenDrivesAreSparse(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "rates-sparse-drives@example.com")
 	now := time.Now().UTC()
@@ -72,7 +72,7 @@ func TestIntegrationUnitRatesUseOdometerWhenDrivesAreSparse(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rates, err := NewCarpoolService(db.Pool, repo).GetVehicleUnitRatesAt(ctx, v.ID, &now)
+	rates, err := NewCarpoolService(repo).GetVehicleUnitRatesAt(ctx, v.ID, &now)
 	if err != nil {
 		t.Fatal(err)
 	}

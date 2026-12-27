@@ -139,7 +139,7 @@ func TestIntegrationCarpoolShowsTheCostOfTheDrives(t *testing.T) {
 	a.expect(http.StatusCreated, "POST", "/carpools", fmt.Sprintf(`{"title":"Trip","legs":[{"drive_id":%q}]}`, d.ID))
 	a.addToll(d, 200)
 
-	h := NewIntegrationReadHandler(a.repo, nil).WithCarpool(services.NewCarpoolService(a.repo.Pool(), a.repo))
+	h := NewIntegrationReadHandler(a.repo, nil).WithCarpool(services.NewCarpoolService(a.repo))
 	out, err := h.Carpool(context.Background(), a.userID, a.vid, 0)
 	if err != nil {
 		t.Fatal(err)

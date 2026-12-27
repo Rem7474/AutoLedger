@@ -8,13 +8,13 @@ import (
 )
 
 func TestIntegrationRetrospectiveElectricityPriceOverride(t *testing.T) {
-	db, repo, v, now := setupHybridComparison(t, models.PowertrainEV, 1000)
+	_, repo, v, now := setupHybridComparison(t, models.PowertrainEV, 1000)
 	ctx := context.Background()
 	cost := eur(30)
 	if err := repo.CreateManualCharge(ctx, &models.ChargeLog{VehicleID: v.ID, Date: now.AddDate(0, 0, -3), KwhAdded: 100, Cost: &cost, Currency: "EUR"}); err != nil {
 		t.Fatal(err)
 	}
-	svc := NewComparisonService(NewTCOService(db.Pool, "UTC"))
+	svc := NewComparisonService(NewTCOService(repo, "UTC"))
 	scenario := func(override float64) *models.ComparisonScenario {
 		return &models.ComparisonScenario{
 			VehicleID: &v.ID,

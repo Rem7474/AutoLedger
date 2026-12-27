@@ -10,7 +10,7 @@ import (
 )
 
 func TestIntegrationCarpoolInsuranceConvertsAnnualPremium(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "carpool-fx@example.com")
 	ref := time.Now().UTC()
@@ -20,7 +20,7 @@ func TestIntegrationCarpoolInsuranceConvertsAnnualPremium(t *testing.T) {
 	if err := repo.CreateMaintenanceExpense(ctx, m); err != nil {
 		t.Fatal(err)
 	}
-	got, err := NewCarpoolService(db.Pool, repo).GetVehicleUnitRatesAt(ctx, v.ID, &ref)
+	got, err := NewCarpoolService(repo).GetVehicleUnitRatesAt(ctx, v.ID, &ref)
 	if err != nil {
 		t.Fatal(err)
 	}

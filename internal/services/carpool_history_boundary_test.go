@@ -10,7 +10,7 @@ import (
 )
 
 func TestIntegrationCarpoolHistoryStopsAtTripDate(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "carpool-history@example.com")
 	ref := time.Date(2026, 1, 10, 12, 0, 0, 0, time.UTC)
@@ -24,7 +24,7 @@ func TestIntegrationCarpoolHistoryStopsAtTripDate(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	got, err := NewCarpoolService(db.Pool, repo).GetVehicleUnitRatesAt(ctx, v.ID, &ref)
+	got, err := NewCarpoolService(repo).GetVehicleUnitRatesAt(ctx, v.ID, &ref)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -62,11 +62,11 @@ func TestAssembleContributionsInsuranceHasNoEstimate(t *testing.T) {
 }
 
 func TestIntegrationMonthlyContributionsReconcileAndStayScoped(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	alice := mustVehicle(t, repo, "contrib-alice@example.com")
 	bob := mustVehicle(t, repo, "contrib-bob@example.com")
-	svc := NewTCOService(db.Pool, "UTC")
+	svc := NewTCOService(repo, "UTC")
 
 	monthly := 1
 	start := time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC)

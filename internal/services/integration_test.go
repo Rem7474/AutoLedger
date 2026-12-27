@@ -313,10 +313,10 @@ func TestIntegrationTollAllocationConvertsToTheVehicleCurrency(t *testing.T) {
 }
 
 func TestIntegrationTCOCompletenessRecurringAndInsurance(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "carol@example.com")
-	tco := NewTCOService(db.Pool, "Europe/Paris")
+	tco := NewTCOService(repo, "Europe/Paris")
 
 	now := time.Now().UTC()
 	mustDrive(t, repo, v.ID, 1, now.AddDate(0, -2, 0), 10000, 400)
@@ -446,10 +446,10 @@ func TestIntegrationTiresAndManualCharges(t *testing.T) {
 }
 
 func TestIntegrationUpstreamDeletions(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "frank@example.com")
-	tco := NewTCOService(db.Pool, "UTC")
+	tco := NewTCOService(repo, "UTC")
 
 	base := time.Now().UTC().AddDate(0, -1, 0)
 	var drives []*models.Drive
@@ -503,7 +503,7 @@ func TestIntegrationLedgerAcquisitionAndDepreciation(t *testing.T) {
 	db, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "grace@example.com")
-	tco := NewTCOService(db.Pool, "Europe/Paris")
+	tco := NewTCOService(repo, "Europe/Paris")
 
 	// Bought 24 months ago: 45,000 € − 5,000 € bonus, expected resale 20,000 € after 48 months,
 	// odometer 0 at purchase, 30,000 km today (TeslaMate only saw the last 1,000 km).
@@ -577,10 +577,10 @@ func TestIntegrationLedgerAcquisitionAndDepreciation(t *testing.T) {
 }
 
 func TestIntegrationBoughtVehicleWithoutResaleHasUnknownDepreciation(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "no_resale@example.com")
-	tco := NewTCOService(db.Pool, "Europe/Paris")
+	tco := NewTCOService(repo, "Europe/Paris")
 
 	purchase := time.Now().AddDate(-1, 0, 0)
 	price, odo := money.Cents(4328000), 0.0
@@ -660,7 +660,7 @@ func TestIntegrationOdometerContinuity(t *testing.T) {
 		t.Fatalf("unexpected issue order/types: %+v", issues)
 	}
 
-	sum, err := NewTCOService(db.Pool, "UTC").ComputeVehicleTCO(ctx, v.ID)
+	sum, err := NewTCOService(repo, "UTC").ComputeVehicleTCO(ctx, v.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -684,8 +684,8 @@ func monthsBefore(t time.Time, months int) time.Time {
 func TestIntegrationOwnershipLoanLeaseAndInsuranceShare(t *testing.T) {
 	db, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
-	tco := NewTCOService(db.Pool, "UTC")
-	rates := NewCarpoolService(db.Pool, repo)
+	tco := NewTCOService(repo, "UTC")
+	rates := NewCarpoolService(repo)
 	now := time.Now().UTC()
 
 	// Loan: 30,000 € at 4.8 % over 60 months (payment 563.39 €), started 3 months ago:
@@ -817,7 +817,7 @@ func TestIntegrationOwnershipLoanLeaseAndInsuranceShare(t *testing.T) {
 }
 
 func TestIntegrationEditCapabilities(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "edit@example.com")
 	other := mustVehicle(t, repo, "intruder@example.com")
@@ -937,7 +937,7 @@ func TestIntegrationEditCapabilities(t *testing.T) {
 	if len(expenses) != 1 || expenses[0].TripGroupID != nil {
 		t.Fatalf("the expense must be kept unlinked, got %+v", expenses)
 	}
-	sumTCO, err := NewTCOService(db.Pool, "UTC").ComputeVehicleTCO(ctx, v.ID)
+	sumTCO, err := NewTCOService(repo, "UTC").ComputeVehicleTCO(ctx, v.ID)
 	if err != nil || sumTCO.TollsCost != 3000 {
 		t.Fatalf("the unlinked toll must still count in the TCO, got %v (err %v)", sumTCO.TollsCost, err)
 	}
@@ -948,7 +948,7 @@ func TestIntegrationCarpoolLegsAndStops(t *testing.T) {
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "carpool@example.com")
 	other := mustVehicle(t, repo, "other-carpool@example.com")
-	svc := NewCarpoolService(db.Pool, repo)
+	svc := NewCarpoolService(repo)
 	base := time.Now().UTC().AddDate(0, 0, -2)
 
 	// Annecy → Chambéry (50 km) → Grenoble (60 km) → Valence (90 km); a 40 € toll over the whole trip group
@@ -1048,7 +1048,7 @@ func TestCarpoolElectricityRecentCharges5Days(t *testing.T) {
 	db, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "elec_test@example.com")
-	svc := NewCarpoolService(db.Pool, repo)
+	svc := NewCarpoolService(repo)
 
 	now := time.Date(2026, 6, 15, 12, 0, 0, 0, time.UTC)
 	cost1 := money.Cents(1000) // 10 EUR
@@ -1108,10 +1108,10 @@ func TestCarpoolElectricityRecentCharges5Days(t *testing.T) {
 }
 
 func TestIntegrationFreeChargesAreAKnownElectricityRate(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "free_charges@example.com")
-	svc := NewCarpoolService(db.Pool, repo)
+	svc := NewCarpoolService(repo)
 
 	now := time.Date(2026, 6, 15, 12, 0, 0, 0, time.UTC)
 	free := money.Cents(0)
@@ -1142,10 +1142,10 @@ func TestIntegrationFreeChargesAreAKnownElectricityRate(t *testing.T) {
 }
 
 func TestIntegrationVehicleWithoutHistoryHasUnknownRatesNotDefaultAmounts(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "no_history@example.com")
-	svc := NewCarpoolService(db.Pool, repo)
+	svc := NewCarpoolService(repo)
 
 	rates, err := svc.GetVehicleUnitRates(ctx, v.ID)
 	if err != nil {
@@ -1168,10 +1168,10 @@ func TestIntegrationVehicleWithoutHistoryHasUnknownRatesNotDefaultAmounts(t *tes
 }
 
 func TestCarpoolMonthlyInsuranceAllocation(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "ins_test@example.com")
-	svc := NewCarpoolService(db.Pool, repo)
+	svc := NewCarpoolService(repo)
 
 	// 1. Annual insurance of 365.25 EUR (36525 cents) -> Monthly insurance: 30.44 EUR (3044 cents)
 	day1 := time.Date(2026, 6, 15, 8, 0, 0, 0, time.UTC)
@@ -1313,7 +1313,7 @@ func TestCarpoolMonthlyInsuranceAllocation(t *testing.T) {
 }
 
 func TestIntegrationMaintenanceAmortizationAndOdometer(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "maint_test@example.com")
 	loc := time.UTC
@@ -1395,7 +1395,7 @@ func TestIntegrationMaintenanceAmortizationAndOdometer(t *testing.T) {
 		t.Fatalf("expected 3 maintenance expenses, got %d (err %v)", len(list), err)
 	}
 
-	tcoSvc := NewTCOService(db.Pool, "UTC")
+	tcoSvc := NewTCOService(repo, "UTC")
 	monthlyDistances := map[string]float64{
 		"2024-03": 1000,
 		"2024-04": 2000,
@@ -1812,7 +1812,7 @@ func TestIntegrationComparisonScenarios(t *testing.T) {
 	db, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "compare@example.com")
-	svc := NewComparisonService(NewTCOService(db.Pool, "Europe/Paris"))
+	svc := NewComparisonService(NewTCOService(repo, "Europe/Paris"))
 
 	now := time.Now().UTC()
 	mustDrive(t, repo, v.ID, 1, now.AddDate(0, -4, 0), 10000, 3000)
@@ -1843,7 +1843,7 @@ func TestIntegrationComparisonScenarios(t *testing.T) {
 	}
 
 	// The comparison reads the real TCO and writes nothing.
-	before, err := NewTCOService(db.Pool, "Europe/Paris").ComputeVehicleTCO(ctx, v.ID)
+	before, err := NewTCOService(repo, "Europe/Paris").ComputeVehicleTCO(ctx, v.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1851,7 +1851,7 @@ func TestIntegrationComparisonScenarios(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	after, _ := NewTCOService(db.Pool, "Europe/Paris").ComputeVehicleTCO(ctx, v.ID)
+	after, _ := NewTCOService(repo, "Europe/Paris").ComputeVehicleTCO(ctx, v.ID)
 	if before.TotalCost != after.TotalCost {
 		t.Fatalf("comparison changed the TCO: %v -> %v", before.TotalCost, after.TotalCost)
 	}
@@ -1932,7 +1932,7 @@ func TestIntegrationICEVehicleFuelLogs(t *testing.T) {
 	if got, err := repo.GetVehicleByID(ctx, ev.ID, ev.UserID); err != nil || got.Powertrain != models.PowertrainEV {
 		t.Fatalf("vehicles default to EV, got %+v (%v)", got, err)
 	}
-	tco := NewTCOService(db.Pool, "Europe/Paris")
+	tco := NewTCOService(repo, "Europe/Paris")
 
 	now := time.Now().UTC()
 	l := func(v float64) *float64 { return &v }
@@ -2050,7 +2050,7 @@ func TestIntegrationManualReadingsAndFillUpsAreIndependent(t *testing.T) {
 	if err := repo.CreateVehicle(ctx, ev); err != nil {
 		t.Fatal(err)
 	}
-	tco := NewTCOService(db.Pool, "Europe/Paris")
+	tco := NewTCOService(repo, "Europe/Paris")
 
 	day := time.Now().UTC().Truncate(24 * time.Hour)
 	at := func(daysAgo int) time.Time { return day.AddDate(0, 0, -daysAgo) }
@@ -2262,9 +2262,9 @@ func TestIntegrationVehicleGrafanaURL(t *testing.T) {
 // A vehicle without any TeslaMate record has its hand-typed charges as its only energy data: the energy estimate
 // covers the distance before the first charge, not the whole odometer span on top of the charges.
 func TestIntegrationEstimatedEnergyStartsWithFirstManualCharge(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
-	tco := NewTCOService(db.Pool, "Europe/Paris")
+	tco := NewTCOService(repo, "Europe/Paris")
 
 	day := time.Now().UTC().Truncate(24 * time.Hour)
 	at := func(daysAgo int) time.Time { return day.AddDate(0, 0, -daysAgo) }
@@ -2455,10 +2455,10 @@ func TestIntegrationDismissedTripSuggestionIsNotProposedAgain(t *testing.T) {
 }
 
 func TestIntegrationTCOCountsOdometerReadingsAndAsksForTheStartOdometer(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "readings@example.com")
-	tco := NewTCOService(db.Pool, "Europe/Paris")
+	tco := NewTCOService(repo, "Europe/Paris")
 
 	day := func(daysAgo int) time.Time {
 		n := time.Now().UTC().AddDate(0, 0, -daysAgo)
@@ -2501,7 +2501,7 @@ func TestIntegrationTCOCountsOdometerReadingsAndAsksForTheStartOdometer(t *testi
 }
 
 func TestIntegrationHybridVehicleCombinesEnergies(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	u, err := repo.CreateUser(ctx, "phev@example.com", "hash")
 	if err != nil {
@@ -2514,7 +2514,7 @@ func TestIntegrationHybridVehicleCombinesEnergies(t *testing.T) {
 		}
 		return v
 	}
-	tco := NewTCOService(db.Pool, "Europe/Paris")
+	tco := NewTCOService(repo, "Europe/Paris")
 	now := time.Now().UTC()
 	l := func(v float64) *float64 { return &v }
 	addFuel := func(v *models.Vehicle) {
@@ -2658,9 +2658,9 @@ func TestIntegrationOdometerEstimateFromOwnershipOrigin(t *testing.T) {
 }
 
 func TestIntegrationUnmountedTireWithoutSessionCounts(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
-	tco := NewTCOService(db.Pool, "UTC")
+	tco := NewTCOService(repo, "UTC")
 	v := mustVehicle(t, repo, "winter@example.com")
 	v.CurrentOdometer = 20000
 	if err := repo.UpdateVehicle(ctx, v); err != nil {
@@ -2686,9 +2686,9 @@ func TestIntegrationUnmountedTireWithoutSessionCounts(t *testing.T) {
 }
 
 func TestIntegrationHistoricalSessionWithoutWheelIsAmortizedMonthly(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
-	tco := NewTCOService(db.Pool, "UTC")
+	tco := NewTCOService(repo, "UTC")
 	v := mustVehicle(t, repo, "historical@example.com")
 	v.CurrentOdometer = 20000
 	if err := repo.UpdateVehicle(ctx, v); err != nil {
@@ -2778,7 +2778,7 @@ func TestIntegrationOpenTireSessionIsReplaced(t *testing.T) {
 }
 
 func TestIntegrationCurrentMonthCountsFinancingDueLater(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	now := time.Now().UTC()
 	tomorrow := now.AddDate(0, 0, 1)
@@ -2793,7 +2793,7 @@ func TestIntegrationCurrentMonthCountsFinancingDueLater(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	sum, err := NewTCOService(db.Pool, "UTC").ComputeVehicleTCO(ctx, car.ID)
+	sum, err := NewTCOService(repo, "UTC").ComputeVehicleTCO(ctx, car.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2816,11 +2816,11 @@ func TestIntegrationCurrentMonthCountsFinancingDueLater(t *testing.T) {
 }
 
 func TestIntegrationCompletenessWithoutDataHasNoScore(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "empty-score@example.com")
 
-	sum, err := NewTCOService(db.Pool, "UTC").ComputeVehicleTCO(ctx, v.ID)
+	sum, err := NewTCOService(repo, "UTC").ComputeVehicleTCO(ctx, v.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2833,9 +2833,9 @@ func TestIntegrationCompletenessWithoutDataHasNoScore(t *testing.T) {
 }
 
 func TestIntegrationEstimatedEnergyAtAFreePrice(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
-	tco := NewTCOService(db.Pool, "Europe/Paris")
+	tco := NewTCOService(repo, "Europe/Paris")
 
 	day := time.Now().UTC().Truncate(24 * time.Hour)
 	kwh100, price := 15.0, 0.0

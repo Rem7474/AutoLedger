@@ -13,7 +13,7 @@ import (
 // The cost of a tag is the sum of the drives the list shows for that tag, computed the way the drive list computes
 // them; a drive with two tags counts in both and is reported as shared.
 func TestIntegrationTagBreakdownCostMatchesTheTaggedDriveList(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "tag_costs@example.com")
 
@@ -35,7 +35,7 @@ func TestIntegrationTagBreakdownCostMatchesTheTaggedDriveList(t *testing.T) {
 		}
 	}
 
-	sum, err := NewTCOService(db.Pool, "UTC").ComputeVehicleTCO(ctx, v.ID)
+	sum, err := NewTCOService(repo, "UTC").ComputeVehicleTCO(ctx, v.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,7 @@ func TestIntegrationTagBreakdownCostMatchesTheTaggedDriveList(t *testing.T) {
 		byTag[tb.Tag] = tb
 	}
 
-	carpool := NewCarpoolService(db.Pool, repo)
+	carpool := NewCarpoolService(repo)
 	for _, tag := range []string{"Pro", "Perso"} {
 		drives, _, err := repo.ListDrives(ctx, v.ID, database.DriveFilter{Tag: tag}, 100, 0)
 		if err != nil {
@@ -87,12 +87,12 @@ func TestIntegrationTagBreakdownCostMatchesTheTaggedDriveList(t *testing.T) {
 }
 
 func TestIntegrationTagBreakdownWithoutTagsSkipsCosts(t *testing.T) {
-	db, repo := setupIntegrationDB(t, false)
+	_, repo := setupIntegrationDB(t, false)
 	ctx := context.Background()
 	v := mustVehicle(t, repo, "tag_none@example.com")
 	mustDrive(t, repo, v.ID, 1, time.Date(2026, 8, 3, 8, 0, 0, 0, time.UTC), 20000, 40)
 
-	sum, err := NewTCOService(db.Pool, "UTC").ComputeVehicleTCO(ctx, v.ID)
+	sum, err := NewTCOService(repo, "UTC").ComputeVehicleTCO(ctx, v.ID)
 	if err != nil {
 		t.Fatal(err)
 	}

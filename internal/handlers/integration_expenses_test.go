@@ -55,7 +55,7 @@ func TestIntegrationExpensesListEntriesWithTheirPlaceAndTotalsOfEveryMatch(t *te
 		}
 	}
 
-	h := NewIntegrationReadHandler(repo, services.NewTCOService(repo.Pool(), "UTC"))
+	h := NewIntegrationReadHandler(repo, services.NewTCOService(repo, "UTC"))
 	all, err := h.Expenses(ctx, owner.ID, v.ID, IntegrationExpenseQuery{})
 	if err != nil {
 		t.Fatal(err)
