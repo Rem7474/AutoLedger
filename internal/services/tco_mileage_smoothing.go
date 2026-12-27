@@ -43,29 +43,17 @@ type driveDistanceIndex struct {
 // loadDriveDistanceIndex lists the distance of every drive that is not deleted upstream. A drive typed by hand is not
 // synced: its distance counts, its energy does not.
 func (s *TCOService) loadDriveDistanceIndex(ctx context.Context, vehicleID string) (*driveDistanceIndex, error) {
-	rows, err := s.pool.Query(ctx, `
-		SELECT start_time, COALESCE(distance_km, 0), COALESCE(is_manual = FALSE, FALSE)
-		FROM drives
-		WHERE vehicle_id = $1 AND deleted_upstream_at IS NULL
-		ORDER BY start_time;
-	`, vehicleID)
+	drives, err := s.repo.ListDriveDistances(ctx, vehicleID)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	idx := &driveDistanceIndex{}
-	for rows.Next() {
-		var start time.Time
-		var km float64
-		var synced bool
-		if err := rows.Scan(&start, &km, &synced); err != nil {
-			return nil, err
-		}
-		idx.starts = append(idx.starts, start)
-		idx.km = append(idx.km, km)
-		idx.synced = append(idx.synced, synced)
+	for _, d := range drives {
+		idx.starts = append(idx.starts, d.Start)
+		idx.km = append(idx.km, d.Km)
+		idx.synced = append(idx.synced, d.Synced)
 	}
-	return idx, rows.Err()
+	return idx, nil
 }
 
 // between sums the drives starting in [from, to): every drive for the tracked distance, only the synced ones for the
@@ -123,21 +111,8 @@ func (s *TCOService) computeMileageSmoothing(ctx context.Context, vehicleID stri
 	}
 
 	// Tracking starts with the first synchronized record: a drive typed by hand carries no energy cost.
-	var firstDriveTime *time.Time
-	var firstDriveOdo *float64
-	_ = s.pool.QueryRow(ctx, `
-		SELECT start_time, start_odometer
-		FROM drives
-		WHERE vehicle_id = $1 AND deleted_upstream_at IS NULL AND start_odometer > 0 AND is_manual = FALSE
-		ORDER BY start_time ASC LIMIT 1;
-	`, vehicleID).Scan(&firstDriveTime, &firstDriveOdo)
-
-	var firstChargeTime *time.Time
-	_ = s.pool.QueryRow(ctx, `
-		SELECT MIN(date)
-		FROM charge_logs
-		WHERE vehicle_id = $1 AND deleted_upstream_at IS NULL AND (cost_source = 'TESLAMATE' OR is_manual = FALSE);
-	`, vehicleID).Scan(&firstChargeTime)
+	firstDriveTime, firstDriveOdo, _ := s.repo.FirstSyncedDrive(ctx, vehicleID)
+	firstChargeTime, _ := s.repo.FirstSyncedChargeDate(ctx, vehicleID)
 
 	var firstTrackingTime *time.Time
 	if firstDriveTime != nil && firstChargeTime != nil {
@@ -155,9 +130,7 @@ func (s *TCOService) computeMileageSmoothing(ctx context.Context, vehicleID stri
 	if firstTrackingTime == nil {
 		// No TeslaMate record: the charges typed by hand are the only energy data, so tracking starts with the first one.
 		// Without this, the whole distance would be estimated on top of the energy already entered.
-		_ = s.pool.QueryRow(ctx, `
-			SELECT MIN(date) FROM charge_logs WHERE vehicle_id = $1 AND deleted_upstream_at IS NULL;
-		`, vehicleID).Scan(&firstTrackingTime)
+		firstTrackingTime, _ = s.repo.FirstChargeDate(ctx, vehicleID)
 	}
 
 	if firstDriveTime != nil && firstDriveOdo != nil && *firstDriveOdo > 0 {

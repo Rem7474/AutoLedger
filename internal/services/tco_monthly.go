@@ -20,15 +20,15 @@ func (s *TCOService) monthlyTimeline(ctx context.Context, vehicleID string) ([]M
 	if err != nil && !errors.Is(err, database.ErrNotFound) {
 		return nil, fmt.Errorf("ownership: %w", err)
 	}
-	basics, err := s.loadVehicleBasics(ctx, vehicleID)
+	basics, err := s.repo.GetCostVehicle(ctx, vehicleID)
 	if err != nil {
 		return nil, fmt.Errorf("vehicle: %w", err)
 	}
-	in, err := s.loadSmoothingInputs(ctx, vehicleID, basics.powertrain)
+	in, err := s.loadSmoothingInputs(ctx, vehicleID, basics.Powertrain)
 	if err != nil {
 		return nil, fmt.Errorf("odometer readings: %w", err)
 	}
-	months, _, _, err := s.monthlyCosts(ctx, vehicleID, ownership, basics.currentOdometer, basics.estKwh100km, basics.estPricePerKwh, time.Now().In(s.location()), in)
+	months, _, _, err := s.monthlyCosts(ctx, vehicleID, ownership, basics.CurrentOdometer, basics.EstimatedKwh100km, basics.EstimatedPricePerKwh, time.Now().In(s.location()), in)
 	return months, err
 }
 
@@ -43,24 +43,13 @@ func (s *TCOService) monthlyCosts(ctx context.Context, vehicleID string, ownersh
 		return monthlyMap[m]
 	}
 
-	rows, err := s.pool.Query(ctx, `
-		SELECT TO_CHAR(entry_date AT TIME ZONE $2, 'YYYY-MM') AS m, category, SUM(amount_eur)
-		FROM cost_ledger
-		WHERE vehicle_id = $1 AND category <> 'ACQUISITION'
-		GROUP BY m, category;
-	`, vehicleID, s.timezone)
+	ledger, err := s.repo.LedgerMonthSums(ctx, vehicleID, s.timezone)
 	if err != nil {
 		return nil, 0, 0, err
 	}
-	for rows.Next() {
-		var m, category string
-		var amount money.Cents
-		if err := rows.Scan(&m, &category, &amount); err != nil {
-			rows.Close()
-			return nil, 0, 0, err
-		}
-		mc := get(m)
-		switch category {
+	for _, l := range ledger {
+		mc, amount := get(l.Month), l.Amount
+		switch l.Category {
 		case LedgerEnergy:
 			mc.Energy += amount
 		case LedgerToll, LedgerParking, LedgerTravelOther:
@@ -77,53 +66,23 @@ func (s *TCOService) monthlyCosts(ctx context.Context, vehicleID string, ownersh
 			mc.Other += amount
 		}
 	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, 0, 0, err
-	}
 
-	revRows, err := s.pool.Query(ctx, `
-		SELECT TO_CHAR(date AT TIME ZONE $2, 'YYYY-MM') AS m, COALESCE(SUM(total_revenue), 0)
-		FROM carpool_trips WHERE vehicle_id = $1 GROUP BY m;
-	`, vehicleID, s.timezone)
+	revenues, err := s.repo.CarpoolRevenueMonths(ctx, vehicleID, s.timezone)
 	if err != nil {
 		return nil, 0, 0, err
 	}
-	for revRows.Next() {
-		var m string
-		var revenue money.Cents
-		if err := revRows.Scan(&m, &revenue); err != nil {
-			revRows.Close()
-			return nil, 0, 0, err
+	for _, rev := range revenues {
+		if rev.Amount != 0 {
+			get(rev.Month).CarpoolRevenue += rev.Amount
 		}
-		if revenue != 0 {
-			get(m).CarpoolRevenue += revenue
-		}
-	}
-	revRows.Close()
-	if err := revRows.Err(); err != nil {
-		return nil, 0, 0, err
 	}
 
-	distRows, err := s.pool.Query(ctx, `
-		SELECT TO_CHAR(start_time AT TIME ZONE $2, 'YYYY-MM') AS m, COALESCE(SUM(distance_km), 0)
-		FROM drives WHERE vehicle_id = $1 AND deleted_upstream_at IS NULL GROUP BY m;
-	`, vehicleID, s.timezone)
+	distances, err := s.repo.DriveDistanceMonths(ctx, vehicleID, s.timezone)
 	if err != nil {
 		return nil, 0, 0, err
 	}
-	for distRows.Next() {
-		var m string
-		var km float64
-		if err := distRows.Scan(&m, &km); err != nil {
-			distRows.Close()
-			return nil, 0, 0, err
-		}
-		get(m).DistanceKm += km
-	}
-	distRows.Close()
-	if err := distRows.Err(); err != nil {
-		return nil, 0, 0, err
+	for _, d := range distances {
+		get(d.Month).DistanceKm += d.Km
 	}
 
 	// Compute smoothed missing distance between checkpoints

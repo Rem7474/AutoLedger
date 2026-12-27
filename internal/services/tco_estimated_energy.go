@@ -23,11 +23,11 @@ type EstimatedEnergyMonth struct {
 // EstimatedEnergyByMonth lists, oldest first, the months whose distance has no recorded charge behind it and the
 // energy estimated for them. It is empty until the vehicle has both an average consumption and a price per kWh.
 func (s *TCOService) EstimatedEnergyByMonth(ctx context.Context, vehicleID string) ([]EstimatedEnergyMonth, error) {
-	basics, err := s.loadVehicleBasics(ctx, vehicleID)
+	basics, err := s.repo.GetCostVehicle(ctx, vehicleID)
 	if err != nil {
 		return nil, fmt.Errorf("vehicle: %w", err)
 	}
-	kwh100km, price := basics.estKwh100km, basics.estPricePerKwh
+	kwh100km, price := basics.EstimatedKwh100km, basics.EstimatedPricePerKwh
 	if kwh100km == nil || *kwh100km <= 0 || price == nil || *price < 0 {
 		return nil, nil
 	}
@@ -35,11 +35,11 @@ func (s *TCOService) EstimatedEnergyByMonth(ctx context.Context, vehicleID strin
 	if err != nil && !errors.Is(err, database.ErrNotFound) {
 		return nil, fmt.Errorf("ownership: %w", err)
 	}
-	in, err := s.loadSmoothingInputs(ctx, vehicleID, basics.powertrain)
+	in, err := s.loadSmoothingInputs(ctx, vehicleID, basics.Powertrain)
 	if err != nil {
 		return nil, fmt.Errorf("odometer readings: %w", err)
 	}
-	_, preTracking, err := s.computeMileageSmoothing(ctx, vehicleID, ownership, basics.currentOdometer, time.Now().In(s.location()), in)
+	_, preTracking, err := s.computeMileageSmoothing(ctx, vehicleID, ownership, basics.CurrentOdometer, time.Now().In(s.location()), in)
 	if err != nil {
 		return nil, err
 	}
