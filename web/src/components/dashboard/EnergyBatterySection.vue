@@ -101,6 +101,7 @@ onBeforeUnmount(() => chart?.destroy())
         </p>
       </KpiCard>
       <KpiCard
+        v-if="stats.summary.estimated_capacity_kwh !== undefined"
         compact
         :label="$t('dashboard.energyBatterySection.estimatedCapacity')"
         :value="fmt(stats.summary.estimated_capacity_kwh, 1)"
@@ -112,7 +113,7 @@ onBeforeUnmount(() => chart?.destroy())
       </KpiCard>
     </div>
 
-    <div v-if="showChart" class="h-44 sm:h-52">
+    <div v-if="showChart" class="h-36 sm:h-52">
       <canvas ref="canvas" :aria-label="$t('dashboard.energyBatterySection.batteryCapacityPerMonthTeslamate')"></canvas>
     </div>
     <div v-if="showChart" class="sr-only">

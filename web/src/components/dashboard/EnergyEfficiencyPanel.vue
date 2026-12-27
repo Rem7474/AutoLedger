@@ -9,9 +9,8 @@ import { Gauge } from '@/icons'
 import EnergyChargingBreakdown from './EnergyChargingBreakdown.vue'
 import { AXIS_TEXT, GRID_COLOR, fmt, fmtMoney, fmtPercent, perUnit, mergeAcDcClasses, type ChargeClass, type EnergyStats, type PeriodEnergy } from './energyStats'
 import { filterMonthsByPeriod, periodLabel } from '@/utils/period'
-import { placeCategoryRows, type PlaceStats } from '@/utils/chargingInsights'
-import { placeBreakdownRows, speedBreakdownRows } from '@/utils/chargingBreakdown'
-import { placeCategoryKey } from '@/utils/chargingPlaces'
+import { speedBreakdownRows } from '@/utils/chargingBreakdown'
+import SegmentedControl from '@/components/SegmentedControl.vue'
 import { usePeriodStore } from '@/stores/period'
 import { currencySymbol } from '@/currency'
 import { useVehicleStore } from '@/stores/vehicle'
@@ -21,14 +20,11 @@ Chart.register(...registerables)
 
 // What the vehicle uses and what its energy costs over the chosen period. The monthly series comes from the whole
 // history (`stats`), cut to the period here, so the three-month average of the first month shown is exact.
-const props = defineProps<{ stats: EnergyStats; period: PeriodEnergy; placeStats: PlaceStats }>()
+const props = defineProps<{ stats: EnergyStats; period: PeriodEnergy }>()
 
 const vehicleStore = useVehicleStore()
 const currency = computed(() => vehicleStore.currency)
 
-const placeRows = computed(() => placeCategoryRows(props.placeStats))
-const placeBreakdown = computed(() => placeBreakdownRows(placeRows.value, placeLabel))
-const placeLabel = (category: string) => (category ? t(placeCategoryKey(category)) : t('expenses.chargingInsights.unclassified'))
 const periodStore = usePeriodStore()
 const range = computed(() => periodStore.costs)
 const summary = computed(() => props.period.summary)
@@ -55,6 +51,9 @@ const costTrend = computed(() => hasTrend(visibleMonths.value.map((m) => m.cost_
 const basis = computed(() => props.period.basis)
 const showConsumption = computed(() => basis.value.consumption !== 'unavailable' && consumptionTrend.value)
 const showCost = computed(() => basis.value.cost !== 'unavailable' && costTrend.value)
+// One chart at a time: the cost, or the consumption when asked for or alone
+const chosenChart = ref<'cost' | 'consumption'>('cost')
+const shownChart = computed(() => (showCost.value && showConsumption.value ? chosenChart.value : showCost.value ? 'cost' : showConsumption.value ? 'consumption' : null))
 const hasDerived = computed(() => basis.value.consumption === 'derived' || basis.value.cost === 'derived')
 
 function baseOptions(unit: string) {
@@ -138,7 +137,7 @@ function drawCharts() {
   }
 }
 
-watch([() => props.stats, range], async () => {
+watch([() => props.stats, range, shownChart], async () => {
   await nextTick()
   drawCharts()
 }, { immediate: true, flush: 'post' })
@@ -200,14 +199,22 @@ onBeforeUnmount(() => {
       {{ $t('dashboard.energyEfficiencyPanel.derivedNote') }}
     </p>
 
-    <div v-if="showConsumption || showCost" class="grid grid-cols-1 gap-4" :class="{ 'lg:grid-cols-2': showConsumption && showCost }">
-      <div v-if="showConsumption">
-        <h4 class="mb-2 text-xs font-bold text-slate-200">{{ $t('dashboard.energyEfficiencyPanel.monthlyConsumption') }}</h4>
-        <div class="h-44 sm:h-56"><canvas ref="consumptionRef" :aria-label="$t('dashboard.energyEfficiencyPanel.monthlyConsumptionInKwhPer', { unit: distanceUnit() })"></canvas></div>
+    <div v-if="shownChart" class="space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h4 class="text-xs font-bold text-slate-200">{{ shownChart === 'cost' ? $t('dashboard.energyEfficiencyPanel.energyCostPer100Km', { unit: distanceUnit() }) : $t('dashboard.energyEfficiencyPanel.monthlyConsumption') }}</h4>
+        <SegmentedControl
+          v-if="showCost && showConsumption"
+          v-model="chosenChart"
+          :label="$t('dashboard.energyEfficiencyPanel.chartOf')"
+          :options="[
+            { value: 'cost', label: $t('dashboard.energyEfficiencyPanel.chartCost') },
+            { value: 'consumption', label: $t('dashboard.energyEfficiencyPanel.consumption') },
+          ]"
+        />
       </div>
-      <div v-if="showCost">
-        <h4 class="mb-2 text-xs font-bold text-slate-200">{{ $t('dashboard.energyEfficiencyPanel.energyCostPer100Km', { unit: distanceUnit() }) }}</h4>
-        <div class="h-44 sm:h-56"><canvas ref="costRef" :aria-label="$t('dashboard.energyEfficiencyPanel.monthlyEnergyCostPer100', { unit: distanceUnit() })"></canvas></div>
+      <div class="h-44 sm:h-56">
+        <canvas v-if="shownChart === 'cost'" key="cost" ref="costRef" :aria-label="$t('dashboard.energyEfficiencyPanel.monthlyEnergyCostPer100', { unit: distanceUnit() })"></canvas>
+        <canvas v-else key="consumption" ref="consumptionRef" :aria-label="$t('dashboard.energyEfficiencyPanel.monthlyConsumptionInKwhPer', { unit: distanceUnit() })"></canvas>
       </div>
     </div>
 
@@ -229,6 +236,6 @@ onBeforeUnmount(() => {
       </table>
     </div>
 
-    <EnergyChargingBreakdown :place="placeBreakdown" :speed="speedBreakdown" :currency="currency" :unknown-speed-sessions="acDc.unknownSessions" />
+    <EnergyChargingBreakdown :speed="speedBreakdown" :currency="currency" :unknown-speed-sessions="acDc.unknownSessions" />
   </section>
 </template>

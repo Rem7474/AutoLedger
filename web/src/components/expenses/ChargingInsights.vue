@@ -2,15 +2,16 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { Chart, registerables } from 'chart.js'
 import { MapPin, PiggyBank, ChevronDown } from '@/icons'
-import CostDonut from '@/components/costs/CostDonut.vue'
+import ShareBar from '@/components/ShareBar.vue'
 import KpiCard from '@/components/KpiCard.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
+import { useIsMobile } from '@/composables/useIsMobile'
 import { currencySymbol, formatAmount } from '@/currency'
 import { intlLocale, t } from '@/i18n'
 import { formatNumber, formatPercent } from '@/utils/numbers'
 import { formatDistance } from '@/units'
 import {
-  donutItems,
+  placeShares,
   estimatedSeries,
   groupColors,
   groupLabel,
@@ -36,6 +37,8 @@ const GRID_COLOR = '#1e293b'
 const ESTIMATED_COLOR = '#475569'
 
 const detailsOpen = ref(false)
+// The months are drawn from a tablet up: on a phone the chart at the top of the page already tells how they went
+const isMobile = useIsMobile()
 const mode = ref<BreakdownMode>('energy')
 const unclassifiedLabel = computed(() => t('expenses.chargingInsights.unclassified'))
 const outsideLabel = computed(() => t(placeCategoryKey('OUTSIDE')))
@@ -46,7 +49,7 @@ const empty = computed(() => props.stats.summary.sessions === 0 && totals.value.
 // A place named like its category would read twice ("Home · Home")
 const showCategory = (g: { name?: string; category?: string }) => !!g.category && g.category !== OUTSIDE_CATEGORY && (g.name ?? '').trim().toLowerCase() !== t(placeCategoryKey(g.category)).toLowerCase()
 const share = computed(() => unclassifiedShare(props.stats))
-const donut = computed(() => donutItems(props.stats.groups, mode.value, colors.value, unclassifiedLabel.value, outsideLabel.value))
+const shares = computed(() => placeShares(props.stats.groups, mode.value, colors.value, unclassifiedLabel.value, outsideLabel.value))
 const monthLabel = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString(intlLocale(), { month: 'short', year: '2-digit', timeZone: 'UTC' })
 
 const energyRef = ref<HTMLCanvasElement | null>(null)
@@ -118,7 +121,8 @@ function draw() {
   }
 }
 
-watch([() => props.stats, mode], async () => {
+// The charts exist from a tablet up only
+watch([() => props.stats, mode, energyRef], async () => {
   await nextTick()
   draw()
 }, { immediate: true, flush: 'post' })
@@ -202,32 +206,14 @@ onBeforeUnmount(() => {
       </KpiCard>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <figure class="space-y-1.5">
-        <figcaption class="text-xs font-bold text-white">{{ mode === 'energy' ? $t('expenses.chargingInsights.monthlyEnergy') : $t('expenses.chargingInsights.monthlyCost', { cur: currencySymbol(currency) }) }}</figcaption>
-        <div class="h-52"><canvas ref="energyRef" :aria-label="$t('expenses.chargingInsights.monthlyEnergy')"></canvas></div>
-      </figure>
-      <figure class="space-y-1.5">
-        <figcaption class="text-xs font-bold text-white">{{ $t('expenses.chargingInsights.monthlyPrice', { cur: currencySymbol(currency) }) }}</figcaption>
-        <div class="h-52"><canvas ref="priceRef" :aria-label="$t('expenses.chargingInsights.monthlyPrice', { cur: currencySymbol(currency) })"></canvas></div>
-      </figure>
-    </div>
-
     <div class="space-y-2">
       <h4 class="text-xs font-bold text-white">{{ $t('expenses.chargingInsights.breakdown') }}</h4>
       <!-- The page headline is the one total (what was paid); what the places leave out is told here -->
       <p v-if="totals.estimatedCost > 0" class="text-xs text-slate-400">{{ $t('expenses.chargingInsights.estimatedCost', { amount: formatAmount(totals.estimatedCost, currency) }) }}</p>
       <p v-if="stats.summary.unknown_sessions" class="text-xs text-warning-400">{{ $t('expenses.chargingInsights.unknownCost', { count: stats.summary.unknown_sessions, kwh: formatNumber(stats.summary.unknown_kwh, 0) }) }}</p>
-      <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-start">
-        <div class="md:col-span-2 h-56 relative">
-          <CostDonut
-            :items="donut"
-            :chart-label="$t('expenses.chargingInsights.chartLabel')"
-            :unit="mode === 'energy' ? 'kWh' : ''"
-            :currency="currency"
-          />
-        </div>
-        <div class="md:col-span-3 overflow-x-auto">
+      <ShareBar :parts="shares" :label="$t('expenses.chargingInsights.chartLabel')" />
+      <div>
+        <div class="overflow-x-auto">
           <table class="w-full text-xs">
             <thead>
               <tr class="text-slate-400 text-left">
@@ -263,6 +249,19 @@ onBeforeUnmount(() => {
         <button type="button" class="underline hover:text-warning-300" @click="emit('manage-places')">{{ $t('expenses.chargingInsights.classify') }}</button>
       </p>
       <p v-if="stats.summary.zero_kwh_sessions" class="text-xs text-slate-500">{{ $t('expenses.chargingInsights.noteZero', { count: stats.summary.zero_kwh_sessions }, stats.summary.zero_kwh_sessions) }}</p>
+    </div>
+    <div v-if="!isMobile" class="space-y-3 border-t border-slate-800 pt-4" data-testid="charging-months">
+      <h4 class="text-xs font-bold text-white">{{ $t('expenses.chargingInsights.monthByMonth') }}</h4>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <figure class="space-y-1.5">
+          <figcaption class="text-xs font-bold text-white">{{ mode === 'energy' ? $t('expenses.chargingInsights.monthlyEnergy') : $t('expenses.chargingInsights.monthlyCost', { cur: currencySymbol(currency) }) }}</figcaption>
+          <div class="h-52"><canvas ref="energyRef" :aria-label="$t('expenses.chargingInsights.monthlyEnergy')"></canvas></div>
+        </figure>
+        <figure class="space-y-1.5">
+          <figcaption class="text-xs font-bold text-white">{{ $t('expenses.chargingInsights.monthlyPrice', { cur: currencySymbol(currency) }) }}</figcaption>
+          <div class="h-52"><canvas ref="priceRef" :aria-label="$t('expenses.chargingInsights.monthlyPrice', { cur: currencySymbol(currency) })"></canvas></div>
+        </figure>
+      </div>
     </div>
     </template>
   </section>

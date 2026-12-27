@@ -11,33 +11,20 @@ const row = (key: string, label: string, kwh: number, sharePct: number, pricePer
 const render = (props: Record<string, unknown>) =>
   renderToString(createSSRApp({ render: () => h(EnergyChargingBreakdown as any, { currency: 'EUR', ...props }) }).use(i18n))
 
+const both = [row('AC', 'Lente', 75, 75, 0.2), row('DC', 'Rapide', 25, 25, null)]
+
 describe('EnergyChargingBreakdown', () => {
-  it('offers the place and speed toggle when both splits have energy, place first', async () => {
-    const html = await render({ place: [row('HOME', 'Home', 100, 100, 0.2)], speed: [row('AC', 'Wallbox', 100, 100, 0.2)] })
-    expect(html).toContain('role="radiogroup"')
-    expect(html).toContain('Lieu')
-    expect(html).toContain('Vitesse')
-    expect(html).toContain('Home')
-    expect(html).not.toContain('Wallbox')
+  it('gives the share, the energy and the price of each speed', async () => {
+    const html = await render({ speed: both })
+    for (const text of ['Lente', '75 %', '75 kWh', 'Rapide', '25 %', 'width:25%']) expect(html).toContain(text)
   })
 
-  it('draws the figures in the legend, not in separate cards', async () => {
-    const html = await render({ place: [row('HOME', 'Domicile', 75, 75, 0.2), row('', 'Autre', 25, 25, null)], speed: [] })
-    expect(html).toContain('75 %')
-    expect(html).toContain('75 kWh')
-    expect(html).toContain('25 %')
-    expect(html).not.toContain('bg-slate-800')
+  it('says nothing of a single speed', async () => {
+    expect(await render({ speed: both.slice(0, 1) })).not.toContain('charging-breakdown')
   })
 
-  it('has no toggle when only one split has energy and says nothing when none has', async () => {
-    const onlySpeed = await render({ place: [], speed: [row('DC', 'Rapide', 10, 100, 0.5)] })
-    expect(onlySpeed).not.toContain('role="radiogroup"')
-    expect(onlySpeed).toContain('Rapide')
-    expect(await render({ place: [], speed: [] })).not.toContain('charging-breakdown')
-  })
-
-  it('notes the sessions left out of the price, and those of unknown duration on the speed split', async () => {
-    expect(await render({ place: [row('HOME', 'Domicile', 10, 100, 0.2, 2)], speed: [] })).toContain('2 recharge(s) sans coût')
-    expect(await render({ place: [], speed: [row('AC', 'Lente', 10, 100, 0.2)], unknownSpeedSessions: 3 })).toContain('3')
+  it('notes the sessions of unknown duration', async () => {
+    expect(await render({ speed: both, unknownSpeedSessions: 3 })).toMatch(/<p[^>]*>[^<]*3/)
+    expect(await render({ speed: both })).not.toContain('<p')
   })
 })

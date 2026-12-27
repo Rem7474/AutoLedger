@@ -76,17 +76,15 @@ const costInTeslaMate = computed(() => (toComplete.value ? teslamateCostEditUrl(
       <div class="min-w-0 flex-1">
         <div class="flex items-start justify-between gap-3">
           <p class="min-w-0 truncate text-sm font-semibold text-white" :title="c.address ?? undefined">{{ c.address || $t('expenses.chargesPanel.unknownPlace') }}</p>
-          <div class="shrink-0 text-right">
-            <StatusLabel v-if="review" tone="attention" size="md">{{ $t(reviewLabel) }}</StatusLabel>
-            <template v-else-if="c.cost !== null">
-              <p class="text-sm font-extrabold tabular-nums text-white">{{ formatAmount(c.cost, currency) }}</p>
-              <p v-if="c.kwh_added > 0" class="text-xs tabular-nums text-slate-400">{{ $t('expenses.chargesPanel.kwh', { cost: formatAmount(c.cost / c.kwh_added, currency, 3) }) }}</p>
-            </template>
-          </div>
+          <StatusLabel v-if="review" class="shrink-0" tone="attention" size="md">{{ $t(reviewLabel) }}</StatusLabel>
+          <p v-else-if="c.cost !== null" class="shrink-0 text-sm font-extrabold tabular-nums text-white">{{ formatAmount(c.cost, currency) }}</p>
         </div>
-        <p class="mt-0.5 text-xs text-slate-400">{{ formatChargeWindow(c.date, c.end_date, false) }}</p>
-        <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span class="text-xs font-semibold tabular-nums text-slate-200">{{ $t('expenses.chargesPanel.kwh2', { kwh_added: formatNumber(c.kwh_added, 2) }) }}</span>
+        <!-- When it ended is in the detail: the start and the energy tell one charge from another -->
+        <div class="mt-0.5 flex items-baseline justify-between gap-3 text-xs tabular-nums text-slate-400">
+          <p class="min-w-0 truncate">{{ formatChargeWindow(c.date, null, false) }} · <span class="font-semibold text-slate-200">{{ $t('expenses.chargesPanel.kwh2', { kwh_added: formatNumber(c.kwh_added, 2) }) }}</span></p>
+          <p v-if="!review && c.cost !== null && c.kwh_added > 0" class="shrink-0">{{ $t('expenses.chargesPanel.kwh', { cost: formatAmount(c.cost / c.kwh_added, currency, 3) }) }}</p>
+        </div>
+        <div v-if="correctedCost || c.document_id" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
           <StatusLabel v-if="correctedCost" tone="info">{{ $t('expenses.chargesPanel.correctedCost') }}</StatusLabel>
           <button
             v-if="c.document_id"

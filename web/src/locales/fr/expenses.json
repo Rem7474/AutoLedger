@@ -98,7 +98,6 @@
     "batteryOrder": "La batterie doit finir la recharge plus haut qu'elle n'a commencé."
   },
   "chargesPanel": {
-    "chargeSShownOutOf": "{length} recharge(s) affichée(s) sur {chargesTotal}",
     "deleteThisCharge": "Supprimer cette recharge",
     "missingCost": "Coût manquant",
     "kwh": "{cost}/kWh",
@@ -491,6 +490,7 @@
   },
   "chargingInsights": {
     "title": "Recharges par lieu",
+    "monthByMonth": "Mois par mois",
     "places": "Lieux",
     "energy": "Énergie",
     "price": "Prix moyen",

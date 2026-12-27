@@ -91,6 +91,8 @@
   },
   "energyEfficiencyPanel": {
     "derivedNote": "La consommation et le coût aux 100 km sont déduits de vos relevés de compteur et de vos recharges (énergie ajoutée à la batterie sur la distance entre les relevés), pas mesurés par le véhicule. Ajoutez des relevés régulièrement pour les garder précis.",
+    "chartOf": "Graphique affiché",
+    "chartCost": "Coût",
     "howTheCarIsCharged": "Vitesse de recharge",
     "3MonthAverage100Km": "Moyenne 3 mois {cur}/100 {unit}",
     "month": "Mois",
@@ -109,7 +111,6 @@
     "energyEfficiency": "Efficacité énergétique",
     "chargeSWithoutAKnown": "{sessions_without_cost} recharge(s) sans coût connu : elles ne sont pas comptées dans le coût aux 100 {unit}.",
     "thatIsKwhOnAverage": "Soit {price_per_kwh}/kWh en moyenne à la recharge.",
-    "noCharge": "Aucune recharge",
     "unknownDurationSessions": "+ {count} recharge(s) sans durée connue (saisies manuelles), non représentée(s) ci-dessus.",
     "chargeClass": {
       "AC": {
@@ -124,11 +125,6 @@
     "consumption": "Consommation",
     "threeMonthAverage": "Moyenne sur 3 mois",
     "noData": "Pas encore de données d'efficacité",
-    "byPlace": "Où la voiture est rechargée",
-    "placeUnknown": "{count} recharge(s) sans coût, hors du prix",
-    "charging": "Recharge",
-    "breakdownPlace": "Lieu",
-    "breakdownSpeed": "Vitesse",
     "noDataHint": "Elles apparaissent dès que des relevés de compteur et des recharges couvrent une même période."
   },
   "energyTemperatureSection": {
