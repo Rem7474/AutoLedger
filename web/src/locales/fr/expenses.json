@@ -492,6 +492,7 @@
     "title": "Recharges par lieu",
     "monthByMonth": "Mois par mois",
     "places": "Lieux",
+    "totalCost": "Coût des recharges",
     "energy": "Énergie",
     "price": "Prix moyen",
     "pricePerKwh": "{price}/kWh",
@@ -534,7 +535,7 @@
     "monthlyCost": "Dépense par mois ({cur})",
     "estimated": "Estimé avant le suivi",
     "estimatedPart": "dont {kwh} kWh estimés sur {distance} roulés avant le suivi",
-    "estimatedCost": "Hors décaissé : {amount} d'énergie estimée avant le suivi",
+    "estimatedCost": "hors {amount} estimés avant le suivi",
     "emptyPeriod": "Aucune recharge sur cette période.",
     "analysisHint": "Période, graphiques et lieux"
   },

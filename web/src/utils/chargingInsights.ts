@@ -102,13 +102,15 @@ export function groupLabel(g: PlaceStatsGroup, unclassified: string, outside = '
 
 export type BreakdownMode = 'energy' | 'cost'
 
-/** Recorded sessions plus the energy estimated before tracking started: the totals the dashboard shows. */
+/** Recorded sessions plus the energy estimated before tracking started. The
+ *  cost stays what was paid, as on the Costs page, the estimate being told apart; it is null, not zero, when no session
+ *  has one. */
 export function totalsWithEstimate(summary: PlaceStats['summary']) {
   const estimatedKwh = summary.estimated_kwh ?? 0
   const estimatedCost = summary.estimated_cost ?? 0
   return {
     kwh: summary.kwh_added + estimatedKwh,
-    cost: summary.cost + estimatedCost,
+    cost: summary.price_per_kwh === null && summary.cost === 0 ? null : summary.cost,
     estimatedKwh,
     estimatedCost,
     estimatedKm: summary.estimated_km ?? 0,
@@ -121,12 +123,12 @@ export function estimatedSeries(stats: PlaceStats, mode: BreakdownMode): number[
   return values.some((v) => v > 0) ? values : null
 }
 
-/** Donut items of the groups by energy (kWh) or by recorded cost. */
-export function placeShares(groups: PlaceStatsGroup[], mode: BreakdownMode, colors: Record<string, string>, unclassified: string, outside = '') {
+/** Share of each group in the energy (kWh). */
+export function placeShares(groups: PlaceStatsGroup[], colors: Record<string, string>, unclassified: string, outside = '') {
   return groups.map((g) => ({
     label: groupLabel(g, unclassified, outside),
     color: colors[g.key],
-    amount: mode === 'energy' ? g.kwh_added : g.cost,
+    amount: g.kwh_added,
   }))
 }
 

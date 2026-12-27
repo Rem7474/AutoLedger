@@ -49,7 +49,7 @@ const empty = computed(() => props.stats.summary.sessions === 0 && totals.value.
 // A place named like its category would read twice ("Home · Home")
 const showCategory = (g: { name?: string; category?: string }) => !!g.category && g.category !== OUTSIDE_CATEGORY && (g.name ?? '').trim().toLowerCase() !== t(placeCategoryKey(g.category)).toLowerCase()
 const share = computed(() => unclassifiedShare(props.stats))
-const shares = computed(() => placeShares(props.stats.groups, mode.value, colors.value, unclassifiedLabel.value, outsideLabel.value))
+const shares = computed(() => placeShares(props.stats.groups, colors.value, unclassifiedLabel.value, outsideLabel.value))
 const monthLabel = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString(intlLocale(), { month: 'short', year: '2-digit', timeZone: 'UTC' })
 
 const energyRef = ref<HTMLCanvasElement | null>(null)
@@ -134,30 +134,20 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="card p-4 space-y-4" aria-labelledby="charging-insights-title">
-    <header class="space-y-2">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="charging-insights-title" class="text-sm font-bold text-white">{{ $t('expenses.chargingInsights.title') }}</h3>
-        <button type="button" class="btn btn-secondary" @click="emit('manage-places')">
-          <MapPin class="w-3.5 h-3.5 text-sky-400" />
-          <span>{{ $t('expenses.chargingInsights.places') }}</span>
-        </button>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <SegmentedControl
-          v-model="mode"
-          class="sm:ml-auto"
-          :label="$t('expenses.chargingInsights.breakdownBy')"
-          :options="[
-            { value: 'energy', label: $t('expenses.chargingInsights.byEnergy') },
-            { value: 'cost', label: $t('expenses.chargingInsights.byCost') },
-          ]"
-        />
-      </div>
+    <header class="flex flex-wrap items-center justify-between gap-2">
+      <h3 id="charging-insights-title" class="text-sm font-bold text-white">{{ $t('expenses.chargingInsights.title') }}</h3>
+      <button type="button" class="btn btn-secondary" @click="emit('manage-places')">
+        <MapPin class="w-3.5 h-3.5 text-sky-400" />
+        <span>{{ $t('expenses.chargingInsights.places') }}</span>
+      </button>
     </header>
 
     <p v-if="empty" class="text-xs text-slate-400 py-6 text-center">{{ $t('expenses.chargingInsights.emptyPeriod') }}</p>
     <template v-else>
-    <div class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 items-start">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 items-start">
+      <KpiCard compact :label="$t('expenses.chargingInsights.totalCost')" :value="totals.cost === null ? null : formatAmount(totals.cost, currency)" data-testid="charging-total-cost">
+        <p v-if="totals.estimatedCost > 0" class="mt-1 text-xs text-slate-400">{{ $t('expenses.chargingInsights.estimatedCost', { amount: formatAmount(totals.estimatedCost, currency) }) }}</p>
+      </KpiCard>
       <KpiCard compact :label="$t('expenses.chargingInsights.energy')" :value="formatNumber(totals.kwh, 0)" unit=" kWh">
         <p class="mt-1 text-xs text-slate-400">{{ $t('expenses.chargingInsights.sessionsCount', { count: stats.summary.sessions }, stats.summary.sessions) }}</p>
         <p v-if="totals.estimatedKwh > 0" class="text-xs text-slate-400">{{ $t('expenses.chargingInsights.estimatedPart', { kwh: formatNumber(totals.estimatedKwh, 0), distance: formatDistance(totals.estimatedKm) }) }}</p>
@@ -208,8 +198,6 @@ onBeforeUnmount(() => {
 
     <div class="space-y-2">
       <h4 class="text-xs font-bold text-white">{{ $t('expenses.chargingInsights.breakdown') }}</h4>
-      <!-- The page headline is the one total (what was paid); what the places leave out is told here -->
-      <p v-if="totals.estimatedCost > 0" class="text-xs text-slate-400">{{ $t('expenses.chargingInsights.estimatedCost', { amount: formatAmount(totals.estimatedCost, currency) }) }}</p>
       <p v-if="stats.summary.unknown_sessions" class="text-xs text-warning-400">{{ $t('expenses.chargingInsights.unknownCost', { count: stats.summary.unknown_sessions, kwh: formatNumber(stats.summary.unknown_kwh, 0) }) }}</p>
       <ShareBar :parts="shares" :label="$t('expenses.chargingInsights.chartLabel')" />
       <div>
@@ -251,11 +239,21 @@ onBeforeUnmount(() => {
       <p v-if="stats.summary.zero_kwh_sessions" class="text-xs text-slate-500">{{ $t('expenses.chargingInsights.noteZero', { count: stats.summary.zero_kwh_sessions }, stats.summary.zero_kwh_sessions) }}</p>
     </div>
     <div v-if="!isMobile" class="space-y-3 border-t border-slate-800 pt-4" data-testid="charging-months">
-      <h4 class="text-xs font-bold text-white">{{ $t('expenses.chargingInsights.monthByMonth') }}</h4>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h4 class="text-xs font-bold text-white">{{ $t('expenses.chargingInsights.monthByMonth') }}</h4>
+        <SegmentedControl
+          v-model="mode"
+          :label="$t('expenses.chargingInsights.breakdownBy')"
+          :options="[
+            { value: 'energy', label: $t('expenses.chargingInsights.byEnergy') },
+            { value: 'cost', label: $t('expenses.chargingInsights.byCost') },
+          ]"
+        />
+      </div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <figure class="space-y-1.5">
           <figcaption class="text-xs font-bold text-white">{{ mode === 'energy' ? $t('expenses.chargingInsights.monthlyEnergy') : $t('expenses.chargingInsights.monthlyCost', { cur: currencySymbol(currency) }) }}</figcaption>
-          <div class="h-52"><canvas ref="energyRef" :aria-label="$t('expenses.chargingInsights.monthlyEnergy')"></canvas></div>
+          <div class="h-52"><canvas ref="energyRef" :aria-label="mode === 'energy' ? $t('expenses.chargingInsights.monthlyEnergy') : $t('expenses.chargingInsights.monthlyCost', { cur: currencySymbol(currency) })"></canvas></div>
         </figure>
         <figure class="space-y-1.5">
           <figcaption class="text-xs font-bold text-white">{{ $t('expenses.chargingInsights.monthlyPrice', { cur: currencySymbol(currency) }) }}</figcaption>
