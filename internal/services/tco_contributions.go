@@ -103,34 +103,16 @@ func (s *TCOService) MonthlyCostContributions(ctx context.Context, vehicleID, mo
 		}
 	}
 
-	rows, err := s.pool.Query(ctx, `
-		SELECT l.entry_date, l.source_table, l.source_id::text, l.amount_eur,
-		       COALESCE(m.description, c.address, ''),
-		       COALESCE(m.is_recurring, FALSE),
-		       COALESCE(m.recurrence_interval_months, 0)
-		FROM cost_ledger l
-		LEFT JOIN maintenance_expenses m ON l.source_table = 'maintenance_expenses' AND m.id = l.source_id
-		LEFT JOIN charge_logs c ON l.source_table = 'charge_logs' AND c.id = l.source_id
-		WHERE l.vehicle_id = $1
-		  AND l.category = $2
-		  AND TO_CHAR(l.entry_date AT TIME ZONE $3, 'YYYY-MM') = $4
-		ORDER BY l.entry_date, l.source_id;
-	`, vehicleID, category, s.timezone, month)
+	lines, err := s.repo.ListLedgerContributions(ctx, vehicleID, category, s.timezone, month)
 	if err != nil {
 		return nil, fmt.Errorf("list contributions: %w", err)
 	}
-	defer rows.Close()
-
-	var items []MonthlyContributionItem
-	for rows.Next() {
-		var it MonthlyContributionItem
-		if err := rows.Scan(&it.Date, &it.SourceTable, &it.SourceID, &it.Amount, &it.Label, &it.Recurring, &it.IntervalMonths); err != nil {
-			return nil, err
-		}
-		items = append(items, it)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+	items := make([]MonthlyContributionItem, 0, len(lines))
+	for _, l := range lines {
+		items = append(items, MonthlyContributionItem{
+			Date: l.Date, SourceTable: l.SourceTable, SourceID: l.SourceID, Label: l.Label, Amount: l.Amount,
+			Recurring: l.Recurring, IntervalMonths: l.IntervalMonths,
+		})
 	}
 
 	out := assembleContributions(month, category, items, mc)

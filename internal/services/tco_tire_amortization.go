@@ -27,30 +27,12 @@ func (s *TCOService) computeMonthlyTireAmortization(ctx context.Context, vehicle
 	}
 	tires := make(map[string]*tireInfo)
 
-	rows, err := s.pool.Query(ctx, `
-		SELECT id::text, purchase_price, GREATEST(estimated_lifespan_km - initial_distance_km, 1),
-		       (current_position = 'DISPOSED' OR is_archived),
-		       TO_CHAR(purchase_date AT TIME ZONE $2, 'YYYY-MM'),
-		       (current_position NOT IN ('FL', 'FR', 'RL', 'RR') AND accumulated_distance_km - initial_distance_km <= 0
-		        AND NOT EXISTS (SELECT 1 FROM tire_mount_sessions s WHERE s.tire_id = tires.id))
-		FROM tires
-		WHERE vehicle_id = $1 AND purchase_price > 0;
-	`, vehicleID, s.timezone)
+	wear, err := s.repo.ListTireWear(ctx, vehicleID, s.timezone)
 	if err != nil {
 		return nil, err
 	}
-	for rows.Next() {
-		var id string
-		info := &tireInfo{}
-		if err := rows.Scan(&id, &info.purchasePrice, &info.lifespanKm, &info.disposed, &info.purchaseMonth, &info.neverUsed); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		tires[id] = info
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
+	for _, w := range wear {
+		tires[w.ID] = &tireInfo{purchasePrice: w.PurchasePrice, lifespanKm: w.LifespanKm, disposed: w.Disposed, purchaseMonth: w.PurchaseMonth, neverUsed: w.NeverUsed}
 	}
 	if len(tires) == 0 {
 		return nil, nil
@@ -60,65 +42,22 @@ func (s *TCOService) computeMonthlyTireAmortization(ctx context.Context, vehicle
 	months := map[string]bool{}
 
 	// 1. Km driven by the vehicle in TeslaMate drives while each tire was mounted
-	kmRows, err := s.pool.Query(ctx, `
-		SELECT s.tire_id::text, TO_CHAR(d.start_time AT TIME ZONE $3, 'YYYY-MM') AS m, SUM(d.distance_km)
-		FROM tire_mount_sessions s
-		JOIN drives d ON d.vehicle_id = s.vehicle_id
-		    AND d.deleted_upstream_at IS NULL
-		    AND d.start_time >= s.mounted_date
-		    AND d.start_time < COALESCE(s.dismounted_date, $2)
-		WHERE s.vehicle_id = $1
-		GROUP BY s.tire_id, m;
-	`, vehicleID, now, s.timezone)
+	driven, err := s.repo.TireMonthDistances(ctx, vehicleID, now, s.timezone)
 	if err != nil {
 		return nil, err
 	}
-	for kmRows.Next() {
-		var tireID, month string
-		var km float64
-		if err := kmRows.Scan(&tireID, &month, &km); err != nil {
-			kmRows.Close()
-			return nil, err
+	for _, d := range driven {
+		if kmByTireMonth[d.TireID] == nil {
+			kmByTireMonth[d.TireID] = map[string]float64{}
 		}
-		if kmByTireMonth[tireID] == nil {
-			kmByTireMonth[tireID] = map[string]float64{}
-		}
-		kmByTireMonth[tireID][month] += km
-		months[month] = true
-	}
-	kmRows.Close()
-	if err := kmRows.Err(); err != nil {
-		return nil, err
+		kmByTireMonth[d.TireID][d.Month] += d.Km
+		months[d.Month] = true
 	}
 
 	// 2. Fetch all mount sessions to incorporate smoothed mileage and manual session distances.
 	// A finished session recorded without a wheel (position STORAGE) was still driven on.
-	sessionRows, err := s.pool.Query(ctx, `
-		SELECT s.tire_id::text, s.mounted_date, COALESCE(s.dismounted_date, $2), s.distance_km
-		FROM tire_mount_sessions s
-		WHERE s.vehicle_id = $1 AND (s.position IN ('FL', 'FR', 'RL', 'RR') OR s.dismounted_date IS NOT NULL);
-	`, vehicleID, now)
+	sessions, err := s.repo.ListTireSessionSpans(ctx, vehicleID, now)
 	if err != nil {
-		return nil, err
-	}
-
-	type sessionData struct {
-		tireID         string
-		mountedDate    time.Time
-		dismountedDate time.Time
-		distanceKm     float64
-	}
-	var sessions []sessionData
-	for sessionRows.Next() {
-		var sd sessionData
-		if err := sessionRows.Scan(&sd.tireID, &sd.mountedDate, &sd.dismountedDate, &sd.distanceKm); err != nil {
-			sessionRows.Close()
-			return nil, err
-		}
-		sessions = append(sessions, sd)
-	}
-	sessionRows.Close()
-	if err := sessionRows.Err(); err != nil {
 		return nil, err
 	}
 
@@ -142,12 +81,12 @@ func (s *TCOService) computeMonthlyTireAmortization(ctx context.Context, vehicle
 		}
 
 		for _, sess := range sessions {
-			if sess.mountedDate.Before(endMonth) && sess.dismountedDate.After(startMonth) {
-				overlapStart := sess.mountedDate
+			if sess.MountedAt.Before(endMonth) && sess.DismountedAt.After(startMonth) {
+				overlapStart := sess.MountedAt
 				if overlapStart.Before(startMonth) {
 					overlapStart = startMonth
 				}
-				overlapEnd := sess.dismountedDate
+				overlapEnd := sess.DismountedAt
 				if overlapEnd.After(endMonth) {
 					overlapEnd = endMonth
 				}
@@ -157,10 +96,10 @@ func (s *TCOService) computeMonthlyTireAmortization(ctx context.Context, vehicle
 					if ratio > 1.0 {
 						ratio = 1.0
 					}
-					if kmByTireMonth[sess.tireID] == nil {
-						kmByTireMonth[sess.tireID] = map[string]float64{}
+					if kmByTireMonth[sess.TireID] == nil {
+						kmByTireMonth[sess.TireID] = map[string]float64{}
 					}
-					kmByTireMonth[sess.tireID][m] += smoothedKm * ratio
+					kmByTireMonth[sess.TireID][m] += smoothedKm * ratio
 					months[m] = true
 				}
 			}
@@ -169,51 +108,37 @@ func (s *TCOService) computeMonthlyTireAmortization(ctx context.Context, vehicle
 
 	// Ensure manual session distance_km is not lost if drives/smoothing did not cover it
 	for _, sess := range sessions {
-		if sess.distanceKm <= 0 || !sess.dismountedDate.After(sess.mountedDate) {
+		if sess.DistanceKm <= 0 || !sess.DismountedAt.After(sess.MountedAt) {
 			continue
 		}
 		// Count current km in kmByTireMonth during this session
 		var curSessionKm float64
-		sessMonths := allocateMissingKmByMonth(sess.mountedDate, sess.dismountedDate, sess.distanceKm)
+		sessMonths := allocateMissingKmByMonth(sess.MountedAt, sess.DismountedAt, sess.DistanceKm)
 		for sm := range sessMonths {
-			curSessionKm += kmByTireMonth[sess.tireID][sm]
+			curSessionKm += kmByTireMonth[sess.TireID][sm]
 		}
-		if sess.distanceKm > curSessionKm+1.0 {
-			missing := sess.distanceKm - curSessionKm
-			missingByMonth := allocateMissingKmByMonth(sess.mountedDate, sess.dismountedDate, missing)
+		if sess.DistanceKm > curSessionKm+1.0 {
+			missing := sess.DistanceKm - curSessionKm
+			missingByMonth := allocateMissingKmByMonth(sess.MountedAt, sess.DismountedAt, missing)
 			for sm, km := range missingByMonth {
-				if kmByTireMonth[sess.tireID] == nil {
-					kmByTireMonth[sess.tireID] = map[string]float64{}
+				if kmByTireMonth[sess.TireID] == nil {
+					kmByTireMonth[sess.TireID] = map[string]float64{}
 				}
-				kmByTireMonth[sess.tireID][sm] += km
+				kmByTireMonth[sess.TireID][sm] += km
 				months[sm] = true
 			}
 		}
 	}
 
 	// Last dismount month per tire, to book an unmounted disposed tire's balance if it drove 0 km
-	dismountRows, err := s.pool.Query(ctx, `
-		SELECT tire_id::text, TO_CHAR(MAX(dismounted_date) AT TIME ZONE $2, 'YYYY-MM')
-		FROM tire_mount_sessions
-		WHERE vehicle_id = $1 AND dismounted_date IS NOT NULL
-		GROUP BY tire_id;
-	`, vehicleID, s.timezone)
+	dismounts, err := s.repo.LastTireDismountMonths(ctx, vehicleID, s.timezone)
 	if err != nil {
 		return nil, err
 	}
-	for dismountRows.Next() {
-		var tireID, month string
-		if err := dismountRows.Scan(&tireID, &month); err != nil {
-			dismountRows.Close()
-			return nil, err
+	for _, d := range dismounts {
+		if info, ok := tires[d.TireID]; ok {
+			info.lastDismountMonth = d.Month
 		}
-		if info, ok := tires[tireID]; ok {
-			info.lastDismountMonth = month
-		}
-	}
-	dismountRows.Close()
-	if err := dismountRows.Err(); err != nil {
-		return nil, err
 	}
 
 	sortedMonths := make([]string, 0, len(months))

@@ -19,31 +19,16 @@ import (
 //
 // For expenses with amortization_mode == 'NONE', the full amount is recognized in the expense month.
 func (s *TCOService) computeMonthlyMaintenanceAmortization(ctx context.Context, vehicleID string, monthlyDistances map[string]float64, now time.Time) (map[string]money.Cents, error) {
-	rows, err := s.pool.Query(ctx, `
-		SELECT id::text, date, TO_CHAR(date AT TIME ZONE $2, 'YYYY-MM') AS m,
-		       ROUND((CASE WHEN currency = (SELECT currency FROM vehicles WHERE id = $1) THEN amount ELSE amount * COALESCE(fx_rate, 1.0) END) * 100, 0)::bigint,
-		       COALESCE(amortization_mode, 'NONE'),
-		       COALESCE(coverage_km, 50000),
-		       COALESCE(coverage_months, 24),
-		       closes_maintenance_id::text
-		FROM maintenance_expenses
-		WHERE vehicle_id = $1 AND amount > 0
-		  AND category IN ('MAINTENANCE', 'REPAIR')
-		ORDER BY date ASC, created_at ASC;
-	`, vehicleID, s.timezone)
+	coverages, err := s.repo.ListMaintenanceCoverages(ctx, vehicleID, s.timezone)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	var items []*MaintenanceAmortItem
-	for rows.Next() {
-		var item MaintenanceAmortItem
-		var closesID *string
-		if err := rows.Scan(&item.ID, &item.Date, &item.Month, &item.AmountEur, &item.Mode, &item.CoverageKm, &item.CoverageMonths, &closesID); err != nil {
-			return nil, err
+	items := make([]*MaintenanceAmortItem, 0, len(coverages))
+	for _, c := range coverages {
+		item := MaintenanceAmortItem{
+			ID: c.ID, Date: c.Date, Month: c.Month, AmountEur: c.Amount, Mode: c.Mode,
+			CoverageKm: c.CoverageKm, CoverageMonths: c.CoverageMonths, ClosesMaintenanceID: c.ClosesMaintenanceID,
 		}
-		item.ClosesMaintenanceID = closesID
 		if item.CoverageKm <= 0 {
 			item.CoverageKm = 50000
 		}
@@ -51,9 +36,6 @@ func (s *TCOService) computeMonthlyMaintenanceAmortization(ctx context.Context, 
 			item.CoverageMonths = 24
 		}
 		items = append(items, &item)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
 	}
 
 	return calculateMaintenanceAmortization(items, monthlyDistances, now.Format("2006-01")), nil

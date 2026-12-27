@@ -139,32 +139,13 @@ func (s *TCOService) DataAlerts(ctx context.Context, vehicleID string) ([]DataAl
 	since := now.AddDate(0, 0, -alertHistoryDays)
 	alerts := []DataAlert{}
 
-	// A trip-group expense is a whole trip's cost, not comparable with a single one.
-	rows, err := s.pool.Query(ctx, `
-		SELECT l.category, l.source_id::text, l.entry_date, l.amount_eur
-		FROM cost_ledger l
-		LEFT JOIN drive_expenses e ON l.source_table = 'drive_expenses' AND e.id = l.source_id
-		WHERE l.vehicle_id = $1 AND l.category IN ('TOLL', 'PARKING', 'TRAVEL_OTHER')
-		  AND l.entry_date >= $2 AND l.amount_eur > 0 AND e.trip_group_id IS NULL;
-	`, vehicleID, since)
+	expenses, err := s.repo.ListRecentTravelExpenses(ctx, vehicleID, since)
 	if err != nil {
 		return nil, fmt.Errorf("expenses: %w", err)
 	}
 	byCategory := map[string][]alertEntry{}
-	for rows.Next() {
-		var category string
-		var e alertEntry
-		var amount money.Cents
-		if err := rows.Scan(&category, &e.id, &e.at, &amount); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		e.value = amount.Float()
-		byCategory[category] = append(byCategory[category], e)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
+	for _, e := range expenses {
+		byCategory[e.Category] = append(byCategory[e.Category], alertEntry{id: e.SourceID, at: e.Date, value: e.Amount.Float()})
 	}
 	var worst *DataAlert
 	var worstRank float64
@@ -182,31 +163,12 @@ func (s *TCOService) DataAlerts(ctx context.Context, vehicleID string) ([]DataAl
 	// Unit prices, in the vehicle's currency only: a charge in another currency has no comparable price. A fuel price
 	// is compared within one fuel type.
 	prices := map[string][]alertEntry{}
-	rows, err = s.pool.Query(ctx, `
-		SELECT 'CHARGE', c.id::text, c.date, c.cost / c.kwh_added
-		FROM charge_logs c JOIN vehicles v ON v.id = c.vehicle_id
-		WHERE c.vehicle_id = $1 AND c.date >= $2 AND c.deleted_upstream_at IS NULL
-		  AND c.currency = v.currency AND c.cost > 0 AND c.kwh_added > 0
-		UNION ALL
-		SELECT 'FUEL' || COALESCE(f.fuel_type, ''), f.id::text, f.date, f.amount / f.liters
-		FROM fuel_logs f
-		WHERE f.vehicle_id = $1 AND f.date >= $2 AND f.liters > 0;
-	`, vehicleID, since)
+	unitPrices, err := s.repo.ListRecentUnitPrices(ctx, vehicleID, since)
 	if err != nil {
 		return nil, fmt.Errorf("unit prices: %w", err)
 	}
-	for rows.Next() {
-		var group string
-		var e alertEntry
-		if err := rows.Scan(&group, &e.id, &e.at, &e.value); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		prices[group] = append(prices[group], e)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
+	for _, p := range unitPrices {
+		prices[p.Group] = append(prices[p.Group], alertEntry{id: p.SourceID, at: p.Date, value: p.Price})
 	}
 	var priciest *DataAlert
 	worstRank = 0

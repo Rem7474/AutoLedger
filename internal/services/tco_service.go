@@ -16,7 +16,6 @@ import (
 
 // TCOService computes TCO metrics from the cost ledger.
 type TCOService struct {
-	pool     *pgxpool.Pool
 	repo     *database.Repository
 	carpool  *CarpoolService
 	timezone string
@@ -28,7 +27,7 @@ func NewTCOService(pool *pgxpool.Pool, timezone string) *TCOService {
 		timezone = "UTC"
 	}
 	repo := database.NewRepository(pool)
-	return &TCOService{pool: pool, repo: repo, carpool: NewCarpoolService(pool, repo), timezone: timezone}
+	return &TCOService{repo: repo, carpool: NewCarpoolService(pool, repo), timezone: timezone}
 }
 
 func round3(v float64) float64 { return math.Round(v*1000) / 1000 }
@@ -57,20 +56,6 @@ func (s *TCOService) location() *time.Location {
 // Location is the reporting timezone, the one the days and months of every figure are cut in.
 func (s *TCOService) Location() *time.Location { return s.location() }
 
-// vehicleBasics are the columns of the vehicle row the TCO and its monthly timeline start from.
-type vehicleBasics struct {
-	currentOdometer             float64
-	estKwh100km, estPricePerKwh *float64
-	powertrain, telemetryMode   string
-}
-
-func (s *TCOService) loadVehicleBasics(ctx context.Context, vehicleID string) (vehicleBasics, error) {
-	var b vehicleBasics
-	err := s.pool.QueryRow(ctx, `SELECT current_odometer, estimated_kwh_100km, estimated_price_per_kwh, powertrain, telemetry_mode FROM vehicles WHERE id = $1;`, vehicleID).
-		Scan(&b.currentOdometer, &b.estKwh100km, &b.estPricePerKwh, &b.powertrain, &b.telemetryMode)
-	return b, err
-}
-
 // ComputeVehicleTCO calculates complete TCO for a given vehicle.
 func (s *TCOService) ComputeVehicleTCO(ctx context.Context, vehicleID string) (*TCOSummary, error) {
 	sum := &TCOSummary{}
@@ -83,12 +68,12 @@ func (s *TCOService) ComputeVehicleTCO(ctx context.Context, vehicleID string) (*
 	if err != nil && !errors.Is(err, database.ErrNotFound) {
 		return nil, fmt.Errorf("ownership: %w", err)
 	}
-	basics, err := s.loadVehicleBasics(ctx, vehicleID)
+	basics, err := s.repo.GetCostVehicle(ctx, vehicleID)
 	if err != nil {
 		return nil, fmt.Errorf("vehicle: %w", err)
 	}
-	currentOdometer, estKwh100km, estPricePerKwh := basics.currentOdometer, basics.estKwh100km, basics.estPricePerKwh
-	powertrain, telemetryMode := basics.powertrain, basics.telemetryMode
+	currentOdometer, estKwh100km, estPricePerKwh := basics.CurrentOdometer, basics.EstimatedKwh100km, basics.EstimatedPricePerKwh
+	powertrain, telemetryMode := basics.Powertrain, basics.TelemetryMode
 	refuels := models.PowertrainCanRefuel(powertrain)
 	fuelOnly := models.PowertrainIsFuelOnly(powertrain)
 	isManual := telemetryMode == models.TelemetryManual || telemetryMode == models.TelemetrySemiAuto
@@ -97,20 +82,15 @@ func (s *TCOService) ComputeVehicleTCO(ctx context.Context, vehicleID string) (*
 	sum.EstimatedPricePerKwh = estPricePerKwh
 
 	// 2. Distance: tracked drives, odometer span, distance since the start of the contract
-	var trackedKm, odometerSpan, trackedSinceStart float64
 	var contractStart *time.Time
 	if ownership != nil {
 		contractStart = &ownership.StartDate
 	}
-	if err := s.pool.QueryRow(ctx, `
-		SELECT COALESCE(SUM(distance_km), 0),
-		       COALESCE(MAX(end_odometer) FILTER (WHERE end_odometer > 0) - MIN(start_odometer) FILTER (WHERE start_odometer > 0), 0),
-		       COALESCE(SUM(distance_km) FILTER (WHERE $2::timestamptz IS NULL OR start_time >= $2), 0)
-		FROM drives
-		WHERE vehicle_id = $1 AND deleted_upstream_at IS NULL;
-	`, vehicleID, contractStart).Scan(&trackedKm, &odometerSpan, &trackedSinceStart); err != nil {
+	distances, err := s.repo.GetCostDistances(ctx, vehicleID, contractStart)
+	if err != nil {
 		return nil, fmt.Errorf("distance: %w", err)
 	}
+	trackedKm, odometerSpan, trackedSinceStart := distances.TrackedKm, distances.OdometerSpan, distances.SinceStartKm
 	basisKm := math.Max(trackedKm, odometerSpan)
 	var fuelStats FuelStats
 	var fuelSpanKm float64
@@ -167,46 +147,25 @@ func (s *TCOService) ComputeVehicleTCO(ctx context.Context, vehicleID string) (*
 
 	// 3. Ledger totals per category
 	byCategory := map[string]money.Cents{}
-	rows, err := s.pool.Query(ctx, `
-		SELECT category, COALESCE(SUM(amount_eur), 0),
-		       COALESCE(SUM(amount_eur) FILTER (WHERE source_table = 'fuel_logs'), 0)
-		FROM cost_ledger WHERE vehicle_id = $1 GROUP BY category;
-	`, vehicleID)
+	ledger, err := s.repo.LedgerCategorySums(ctx, vehicleID)
 	if err != nil {
 		return nil, fmt.Errorf("ledger: %w", err)
 	}
-	for rows.Next() {
-		var category string
-		var amount money.Cents
-		var fuelAmount money.Cents
-		if err := rows.Scan(&category, &amount, &fuelAmount); err != nil {
-			rows.Close()
-			return nil, err
+	for _, l := range ledger {
+		byCategory[l.Category] = l.Amount
+		if l.Category == LedgerEnergy {
+			sum.FuelEnergyCost = l.Fuel
 		}
-		byCategory[category] = amount
-		if category == LedgerEnergy {
-			sum.FuelEnergyCost = fuelAmount
-		}
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
 	}
 
 	// 4. Energy volume and gaps
-	var kwhAdded, kwhPriced float64
-	var unconvertedCharges int
-	if err := s.pool.QueryRow(ctx, `
-		SELECT COUNT(*), COALESCE(SUM(kwh_added), 0),
-		       COALESCE(SUM(kwh_added) FILTER (WHERE NOT `+database.ChargeCostToReviewSQL("")+` AND (currency = (SELECT currency FROM vehicles WHERE id = $1) OR fx_rate IS NOT NULL)), 0),
-		       COUNT(*) FILTER (WHERE `+database.ChargeCostToReviewSQL("")+`),
-		       COALESCE(SUM(kwh_added) FILTER (WHERE `+database.ChargeCostToReviewSQL("")+`), 0),
-		       COUNT(*) FILTER (WHERE cost IS NOT NULL AND currency <> (SELECT currency FROM vehicles WHERE id = $1) AND fx_rate IS NULL)
-		FROM charge_logs
-		WHERE vehicle_id = $1 AND deleted_upstream_at IS NULL;
-	`, vehicleID).Scan(&sum.RecordedChargeCount, &kwhAdded, &kwhPriced, &comp.ChargesWithoutCost, &comp.KwhWithoutCost, &unconvertedCharges); err != nil {
+	charges, err := s.repo.GetChargeTotals(ctx, vehicleID)
+	if err != nil {
 		return nil, fmt.Errorf("energy: %w", err)
 	}
+	kwhAdded, kwhPriced, unconvertedCharges := charges.KwhAdded, charges.KwhPriced, charges.Unconverted
+	sum.RecordedChargeCount = charges.Count
+	comp.ChargesWithoutCost, comp.KwhWithoutCost = charges.WithoutCost, charges.KwhWithoutCost
 	if comp.ChargesWithoutCost > 0 {
 		comp.addWarning(CompletenessWarning{
 			Code:    "charges_without_cost",
@@ -226,15 +185,12 @@ func (s *TCOService) ComputeVehicleTCO(ctx context.Context, vehicleID string) (*
 	}
 
 	// 5. Unconverted foreign amounts, insurance expenses, carpool revenue
-	var unconvertedOther, insuranceEntries int
-	if err := s.pool.QueryRow(ctx, `
-		SELECT (SELECT COUNT(*) FROM drive_expenses WHERE vehicle_id = $1 AND currency <> (SELECT currency FROM vehicles WHERE id = $1) AND fx_rate IS NULL)
-		     + (SELECT COUNT(*) FROM maintenance_expenses WHERE vehicle_id = $1 AND currency <> (SELECT currency FROM vehicles WHERE id = $1) AND fx_rate IS NULL),
-		       (SELECT COUNT(*) FROM maintenance_expenses WHERE vehicle_id = $1 AND category = 'INSURANCE'),
-		       (SELECT COALESCE(SUM(total_revenue), 0) FROM carpool_trips WHERE vehicle_id = $1);
-	`, vehicleID).Scan(&unconvertedOther, &insuranceEntries, &sum.CarpoolRevenue); err != nil {
+	expenses, err := s.repo.GetExpenseCounts(ctx, vehicleID)
+	if err != nil {
 		return nil, fmt.Errorf("completeness: %w", err)
 	}
+	unconvertedOther, insuranceEntries := expenses.Unconverted, expenses.Insurance
+	sum.CarpoolRevenue = expenses.CarpoolRevenue
 	comp.UnconvertedExpenses = unconvertedCharges + unconvertedOther
 	comp.UnconvertedTarget = "charges"
 	if unconvertedOther > 0 {
@@ -259,23 +215,7 @@ func (s *TCOService) ComputeVehicleTCO(ctx context.Context, vehicleID string) (*
 	}
 
 	// 6. Tires amortized by kilometers actually driven on each tire
-	if err := s.pool.QueryRow(ctx, `
-		SELECT COALESCE(SUM(
-		           CASE
-		               WHEN t.current_position = 'DISPOSED' OR t.is_archived THEN t.purchase_price
-		               WHEN t.current_position NOT IN ('FL', 'FR', 'RL', 'RR') AND t.accumulated_distance_km - t.initial_distance_km <= 0
-		                    AND NOT EXISTS (SELECT 1 FROM tire_mount_sessions s WHERE s.tire_id = t.id) THEN t.purchase_price
-		               ELSE t.purchase_price * LEAST(1.0, GREATEST(0,
-		                   (t.accumulated_distance_km - t.initial_distance_km
-		                    + CASE WHEN t.current_position IN ('FL', 'FR', 'RL', 'RR') AND t.mounted_odometer IS NOT NULL
-		                           THEN GREATEST(v.current_odometer - t.mounted_odometer, 0) ELSE 0 END)
-		                   / GREATEST(t.estimated_lifespan_km - t.initial_distance_km, 1)))
-		           END
-		       ), 0)
-		FROM tires t
-		JOIN vehicles v ON v.id = t.vehicle_id
-		WHERE t.vehicle_id = $1;
-	`, vehicleID).Scan(&sum.TiresAmortizedCost); err != nil {
+	if sum.TiresAmortizedCost, err = s.repo.TiresWornCost(ctx, vehicleID); err != nil {
 		return nil, fmt.Errorf("tires: %w", err)
 	}
 
@@ -325,17 +265,12 @@ func (s *TCOService) ComputeVehicleTCO(ctx context.Context, vehicleID string) (*
 	}
 
 	// 8. Toll qualification backlog
-	var highwayDrives, drivesWithOdometer, ledgerEntries int
-	if err := s.pool.QueryRow(ctx, `
-		SELECT COUNT(*) FILTER (WHERE `+database.UnqualifiedDrivePredicate+`),
-		       COUNT(*) FILTER (WHERE `+database.HighwayDrivePredicate+`),
-		       COUNT(*) FILTER (WHERE start_odometer > 0 AND end_odometer > 0),
-		       (SELECT COUNT(*) FROM cost_ledger WHERE vehicle_id = $1)
-		FROM drives
-		WHERE vehicle_id = $1 AND deleted_upstream_at IS NULL;
-	`, vehicleID).Scan(&comp.UnqualifiedDrives, &highwayDrives, &drivesWithOdometer, &ledgerEntries); err != nil {
+	quality, err := s.repo.GetDriveQualityCounts(ctx, vehicleID)
+	if err != nil {
 		return nil, fmt.Errorf("unqualified drives: %w", err)
 	}
+	comp.UnqualifiedDrives = quality.Unqualified
+	highwayDrives, drivesWithOdometer, ledgerEntries := quality.Highway, quality.WithOdometer, quality.LedgerEntries
 	// Without toll detection the motorway drives are not qualified, so they neither weigh on the score nor warn.
 	if tollActive, err := s.repo.TollDetectionActive(ctx, vehicleID); err != nil {
 		return nil, fmt.Errorf("toll detection: %w", err)
@@ -354,18 +289,13 @@ func (s *TCOService) ComputeVehicleTCO(ctx context.Context, vehicleID string) (*
 	}
 
 	// 9. Odometer continuity
-	var gapKm float64
-	if err := s.pool.QueryRow(ctx, database.OdometerContinuitySummarySQL, vehicleID).Scan(&comp.OdometerGaps, &gapKm, &comp.OdometerAnomalies); err != nil {
+	gaps, gapKm, anomalies, err := s.repo.DataQualitySummary(ctx, vehicleID)
+	if err != nil {
 		return nil, fmt.Errorf("odometer continuity: %w", err)
 	}
+	comp.OdometerGaps, comp.OdometerAnomalies = gaps, anomalies
 
-	var checkpointCount int
-	var daysSinceCheckpoint int
-	_ = s.pool.QueryRow(ctx, `
-		SELECT COUNT(*), COALESCE(EXTRACT(DAY FROM (NOW() - MAX(date)))::int, 999)
-		FROM odometer_checkpoints
-		WHERE vehicle_id = $1;
-	`, vehicleID).Scan(&checkpointCount, &daysSinceCheckpoint)
+	checkpointCount, daysSinceCheckpoint, _ := s.repo.OdometerCheckpointAge(ctx, vehicleID)
 
 	if isManual {
 		// Manual tracking does not expect continuous drives; gaps between manual entries are normal.
