@@ -38,6 +38,7 @@ import { usePeriod } from '@/composables/usePeriod'
 import { useVehicleResource } from '@/composables/useVehicleResource'
 import { useInfiniteList } from '@/composables/useInfiniteList'
 import { useRefreshHandler } from '@/composables/usePullToRefresh'
+import type { AddKind } from '@/utils/quickAdd'
 import { useCostEntryActions } from '@/composables/useCostEntryActions'
 import { useDocumentPreview } from '@/composables/useDocumentPreview'
 import { useConfirm } from '@/composables/useConfirm'
@@ -156,12 +157,11 @@ async function loadRecurring() {
 const recurringItems = computed(() => recurringForFilter(allMaintenance.value, filter.value))
 const defaultMaintCategory = computed(() => defaultCategoryForFilter(filter.value))
 
-// The same choice in words, for the "+" of a phone; every expense together is the sheet's own Expense tab
-const plusLabel = computed(() => {
-  if (filter.value === 'all') return null
-  if (filter.value === 'tolls') return t('expenses.tollModal.add')
-  if (filter.value === 'energy') return vehicleStore.capabilities.charges ? t('expenses.expensesView.addCharge') : t('manual.fuelLogsPanel.newFillUp')
-  return t('expenses.maintenanceModal.add')
+// The line of the "+" the same choice stands for
+const plusKind = computed<AddKind>(() => {
+  if (filter.value === 'all' || filter.value === 'tolls') return 'EXPENSE'
+  if (filter.value === 'energy') return vehicleStore.capabilities.charges ? 'CHARGE' : 'FUEL'
+  return 'MAINTENANCE'
 })
 
 function addForActiveFilter() {
@@ -339,7 +339,7 @@ const chipClass = (key: CostFilterKey) => {
       {{ $t('costs.subtitle') }}
       <template v-if="vehicleStore.canEdit" #actions>
         <PageAddButton v-if="tab === 'DOCUMENTS'" :label="$t('expenses.expensesView.addAReceipt')" @click="showUploadDocModal = true" />
-        <PageAddButton v-else data-testid="costs-add-btn" :label="$t('costs.addExpense')" :plus-label="plusLabel" @click="addForActiveFilter" />
+        <PageAddButton v-else data-testid="costs-add-btn" :label="$t('costs.addExpense')" :plus-label="filter === 'all' ? null : undefined" :kind="plusKind" @click="addForActiveFilter" />
       </template>
     </PageHeader>
 

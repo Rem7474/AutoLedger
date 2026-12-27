@@ -2,23 +2,23 @@
 import { t } from '@/i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { CheckCircle2, ChevronRight, Plus, X } from '@/icons'
+import { BatteryCharging, CheckCircle2, ChevronLeft, ChevronRight, Coins, Fuel, Gauge, Plus, Receipt, Route, Wrench, X } from '@/icons'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { useOfflineStore } from '@/stores/offline'
 import { useQuickAddStore } from '@/stores/quickAdd'
 import { useVehicleStore } from '@/stores/vehicle'
-import type { PendingCharge, QuickKind } from '@/utils/quickAdd'
+import { addKindForRoute, addKinds, type AddKind, type PendingCharge, type QuickKind } from '@/utils/quickAdd'
 import QuickChargeForm from './QuickChargeForm.vue'
 import QuickExpenseForm from './QuickExpenseForm.vue'
 import QuickFuelForm from './QuickFuelForm.vue'
 import QuickOdometerForm from './QuickOdometerForm.vue'
 import QuickPendingCosts from './QuickPendingCosts.vue'
 import { useEscapeToClose } from '@/composables/useEscapeToClose'
-import TabBar, { type TabItem } from '@/components/TabBar.vue'
 import SheetGrabber from '@/components/SheetGrabber.vue'
 import { currentPageAdd } from '@/utils/pageAdd'
 import { currentRefresh } from '@/utils/refreshRegistry'
+import { useQuickAddLeave } from '@/composables/useQuickAddLeave'
 import { useSheetSwipe } from '@/composables/useSheetSwipe'
 
 const route = useRoute()
@@ -27,6 +27,7 @@ const authStore = useAuthStore()
 const vehicleStore = useVehicleStore()
 const offlineStore = useOfflineStore()
 const quickAdd = useQuickAddStore()
+const leaveFor = useQuickAddLeave()
 
 const PENDING_LIMIT = 5
 
@@ -35,19 +36,29 @@ const pendingTotal = ref(0)
 
 const vehicle = computed(() => vehicleStore.activeVehicle)
 
-const tabs = computed<TabItem[]>(() => {
-  const list: TabItem[] = []
-  if (vehicleStore.capabilities.charges) {
-    if (pendingTotal.value > 0) list.push({ key: 'PENDING', label: t('quickadd.quickAddSheet.tabPending') })
-    list.push({ key: 'CHARGE', label: t('quickadd.quickAddSheet.tabCharge') })
-  }
-  if (vehicleStore.capabilities.refuels) list.push({ key: 'FUEL', label: t('quickadd.quickAddSheet.tabFuel') })
-  list.push({ key: 'EXPENSE', label: t('quickadd.quickAddSheet.tabExpense') })
-  list.push({ key: 'ODOMETER', label: t('quickadd.quickAddSheet.tabOdometer') })
-  return list
-})
+const LINES: Record<AddKind, { label: string; icon: typeof Plus }> = {
+  CHARGE: { label: 'quickadd.quickAddSheet.charge', icon: BatteryCharging },
+  FUEL: { label: 'quickadd.quickAddSheet.fuel', icon: Fuel },
+  EXPENSE: { label: 'quickadd.quickAddSheet.expense', icon: Receipt },
+  DRIVE: { label: 'quickadd.quickAddSheet.drive', icon: Route },
+  ODOMETER: { label: 'quickadd.quickAddSheet.odometer', icon: Gauge },
+  MAINTENANCE: { label: 'quickadd.quickAddSheet.maintenance', icon: Wrench },
+  PENDING: { label: 'quickadd.quickAddSheet.pending', icon: Coins },
+}
+// The entries with a form in this sheet; the others open the form of their page
+const QUICK_KINDS: AddKind[] = ['CHARGE', 'FUEL', 'EXPENSE', 'ODOMETER', 'PENDING']
 
-const activeKind = ref<QuickKind>('CHARGE')
+const kinds = computed(() =>
+  addKinds(vehicleStore.capabilities, pendingTotal.value, currentPageAdd.value?.kind ?? addKindForRoute(route.name, vehicleStore.capabilities)),
+)
+// An action of the page that is no line of the list (a tire set, a reminder) comes above it
+const ownAction = computed(() => (currentPageAdd.value && !currentPageAdd.value.kind ? currentPageAdd.value : null))
+
+// The form on screen, null for the list. A form opened on its own has no list to go back to.
+const activeKind = ref<QuickKind | null>(null)
+const fromList = ref(false)
+// The page's own form for the same entry, with every field
+const fullForm = computed(() => (activeKind.value && currentPageAdd.value?.kind === activeKind.value ? currentPageAdd.value : null))
 
 // Recharges TeslaMate waiting for a cost: loaded ahead of time so the sheet opens on the right tab.
 async function loadPending() {
@@ -81,11 +92,11 @@ watch(() => quickAdd.isOpen, async (open) => {
   if (open) {
     previouslyFocused = document.activeElement as HTMLElement | null
     const wanted = quickAdd.requestedKind
-    const available = tabs.value.map((t) => t.key as QuickKind)
-    const fallback: QuickKind = available.includes('PENDING') ? 'PENDING' : available[0]
-    activeKind.value = wanted && available.includes(wanted) ? wanted : fallback
+    activeKind.value = wanted && kinds.value.includes(wanted) ? wanted : null
+    fromList.value = activeKind.value === null
     void loadPending()
     await nextTick()
+    if (activeKind.value === null) focusList()
     trackViewport()
   } else {
     untrackViewport()
@@ -158,6 +169,25 @@ function onCompleted(result: { id: string; queued: boolean; message: string }) {
   }
   // Nothing left to complete: the task is done
   if (pendingTotal.value === 0) quickAdd.close()
+}
+
+function focusList() {
+  panel.value?.querySelector<HTMLElement>('[data-add-line]')?.focus({ preventScroll: true })
+}
+
+async function backToList() {
+  activeKind.value = null
+  await nextTick()
+  focusList()
+}
+
+async function choose(kind: AddKind) {
+  if (QUICK_KINDS.includes(kind)) {
+    activeKind.value = kind as QuickKind
+    return
+  }
+  if (currentPageAdd.value?.kind === kind) return runPageAdd()
+  await leaveFor(kind === 'DRIVE' ? { path: '/drives', query: { add: 'drive' } } : { path: '/costs', query: { theme: 'maintenance', add: 'maintenance' } })
 }
 
 // The page's own form replaces the sheet once this one is closed
@@ -242,28 +272,41 @@ onBeforeUnmount(() => {
       :style="panelStyle"
     >
       <SheetGrabber class="pt-2 md:hidden" />
-      <div class="flex shrink-0 items-start justify-between gap-3 px-4 pt-2">
-        <div class="min-w-0">
-          <h2 id="quick-add-title" class="text-lg font-bold text-white">{{ $t('quickadd.quickAddSheet.quickAdd') }}</h2>
+      <div class="flex shrink-0 items-center justify-between gap-2 px-4 pt-2">
+        <button v-if="activeKind && fromList" type="button" class="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white" :aria-label="$t('quickadd.quickAddSheet.back')" @click="backToList">
+          <ChevronLeft class="h-5 w-5" aria-hidden="true" />
+        </button>
+        <div class="min-w-0 flex-1">
+          <h2 id="quick-add-title" class="text-lg font-bold text-white">{{ $t(activeKind ? LINES[activeKind].label : 'quickadd.quickAddSheet.quickAdd') }}</h2>
           <p class="truncate text-xs text-slate-400">{{ vehicle.name }}</p>
         </div>
+        <button v-if="fullForm" type="button" class="min-h-11 shrink-0 rounded-xl px-2 text-sm font-semibold text-slate-300 hover:text-white" data-testid="full-form" @click="runPageAdd">
+          {{ $t('quickadd.quickAddSheet.fullForm') }}
+        </button>
         <button type="button" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white max-md:sr-only" :aria-label="$t('common.close')" @click="quickAdd.close()">
           <X class="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
 
-      <!-- A phone has no add button on its pages: what the page adds comes first here -->
-      <div v-if="currentPageAdd" class="shrink-0 px-4 pt-3 md:hidden">
-        <button type="button" class="flex min-h-12 w-full items-center gap-3 rounded-xl bg-slate-800 px-4 text-left text-sm font-semibold text-white active:bg-slate-700" data-testid="page-add" @click="runPageAdd">
-          <Plus class="h-5 w-5 shrink-0 text-rose-400" aria-hidden="true" />
-          <span class="min-w-0 flex-1">{{ currentPageAdd.label }}</span>
-          <ChevronRight class="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
-        </button>
-      </div>
+      <ul v-if="activeKind === null" class="min-h-0 flex-1 overflow-y-auto px-2 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))]" data-testid="add-list">
+        <li v-if="ownAction">
+          <button type="button" class="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-base font-medium text-white hover:bg-slate-800 active:bg-slate-800" data-add-line data-testid="page-add" @click="runPageAdd">
+            <Plus class="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
+            <span class="min-w-0 flex-1">{{ ownAction.label }}</span>
+            <ChevronRight class="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
+          </button>
+        </li>
+        <li v-for="kind in kinds" :key="kind">
+          <button type="button" class="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-base font-medium text-white hover:bg-slate-800 active:bg-slate-800" data-add-line :data-testid="`add-${kind}`" @click="choose(kind)">
+            <component :is="LINES[kind].icon" class="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
+            <span class="min-w-0 flex-1">{{ $t(LINES[kind].label) }}</span>
+            <span v-if="kind === 'PENDING'" class="shrink-0 text-sm font-semibold tabular-nums text-warning-300">{{ pendingTotal }}</span>
+            <ChevronRight class="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
+          </button>
+        </li>
+      </ul>
 
-      <TabBar class="mx-4 mt-3 shrink-0" :model-value="activeKind" :tabs="tabs" :label="$t('quickadd.quickAddSheet.entryType')" id-prefix="quick-tab" @update:model-value="activeKind = $event as QuickKind" />
-
-      <div role="tabpanel" :aria-labelledby="`quick-tab-${activeKind}`" class="flex min-h-0 flex-1 flex-col">
+      <div v-else class="flex min-h-0 flex-1 flex-col">
         <QuickPendingCosts
           v-if="activeKind === 'PENDING'"
           :vehicle-id="vehicle.id"
@@ -274,7 +317,7 @@ onBeforeUnmount(() => {
         <QuickChargeForm v-else-if="activeKind === 'CHARGE'" :vehicle="vehicle" @saved="onSaved" />
         <QuickFuelForm v-else-if="activeKind === 'FUEL'" :vehicle="vehicle" @saved="onSaved" />
         <QuickOdometerForm v-else-if="activeKind === 'ODOMETER'" :vehicle="vehicle" @saved="onSaved" />
-        <QuickExpenseForm v-else :vehicle="vehicle" @saved="onSaved" />
+        <QuickExpenseForm v-else-if="activeKind === 'EXPENSE'" :vehicle="vehicle" @saved="onSaved" />
       </div>
     </div>
   </div>

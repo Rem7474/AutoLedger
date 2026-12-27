@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { authHeaders, openPageAdd, useVehicle, vehicles, type Vehicle } from './helpers'
+import { authHeaders, quickAdd, useVehicle, vehicles, type Vehicle } from './helpers'
 
 // A phone: touch pointer, so the 44px hit areas and the 16px fields of main.css apply.
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
@@ -48,7 +48,7 @@ test('a carpool is built in three steps on a phone: legs, passengers, then the r
   // The title is unique to the run, so a carpool left by an interrupted run does not get in the way
   const title = `E2E phone carpool ${Date.now()}`
   await useVehicle(page, ev.id, '/drives?tab=CARPOOLS')
-  await openPageAdd(page)
+  await quickAdd(page, 'page')
   const dialog = page.getByRole('dialog', { name: 'New carpool' })
 
   // Step 1: the legs; the title and the passengers are not on screen yet
@@ -315,12 +315,35 @@ test('the vehicle sheet lists the screens of the vehicle, each opens and Back re
   await expect(bar.getByRole('link', { name: 'Drives' })).toHaveAttribute('aria-current', 'page')
 })
 
+test('the "+" lists the same entries everywhere, the one of the page first', async ({ page }) => {
+  await useVehicle(page, ev.id, '/')
+  const lines = page.getByTestId('add-list').getByRole('button')
+  await page.getByTestId('mobile-quick-add-button').click()
+  await expect(page.getByRole('dialog', { name: 'Add' })).toBeVisible()
+  await expect(lines.first()).toHaveText('Charge')
+  const home = (await lines.allInnerTexts()).sort((a, b) => a.localeCompare(b))
+  // A form has a way back to the list
+  await lines.first().click()
+  await expect(page.locator('#qc-kwh')).toBeVisible()
+  await page.getByRole('button', { name: 'Back to the list' }).click()
+  await expect(lines).toHaveCount(home.length)
+  // From another page, a drive opens its own form
+  await page.getByTestId('add-DRIVE').click()
+  await expect(page.getByRole('dialog', { name: 'New drive' })).toBeVisible()
+  await expect(page).not.toHaveURL(/add=/)
+
+  await useVehicle(page, ev.id, '/drives')
+  await page.getByTestId('mobile-quick-add-button').click()
+  await expect(lines.first()).toHaveText('Drive')
+  expect((await lines.allInnerTexts()).sort((a, b) => a.localeCompare(b))).toEqual(home)
+})
+
 test('an odometer field asks for the numeric keyboard, a price for the decimal one', async ({ page }) => {
   await useVehicle(page, ev.id, '/odometer')
-  await page.getByTestId('mobile-quick-add-button').click()
+  await quickAdd(page, 'ODOMETER')
   await expect(page.locator('#qo-odometer')).toHaveAttribute('inputmode', 'numeric')
   await useVehicle(page, ev.id, '/tires')
-  await openPageAdd(page)
+  await quickAdd(page, 'page')
   const price = page.locator('#tire-add-tire-price')
   await expect(price).toHaveAttribute('inputmode', 'decimal')
   await expect(price).toHaveAttribute('type', 'text')
@@ -330,7 +353,7 @@ test('an odometer reading is added with the "+" on a phone and joins the history
   await useVehicle(page, ev.id, '/odometer')
   const main = page.getByRole('main')
   await expect(main.locator('form')).toHaveCount(0)
-  await page.getByTestId('mobile-quick-add-button').click()
+  await quickAdd(page, 'ODOMETER')
   const sheet = page.getByRole('dialog')
   // A reading is unique per vehicle, day and mileage: a fresh value keeps the test repeatable on a reused database
   const reading = 30000 + (Date.now() % 9000)

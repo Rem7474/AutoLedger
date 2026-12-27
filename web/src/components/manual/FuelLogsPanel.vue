@@ -116,7 +116,7 @@ useRefreshHandler(() => load(true))
 <template>
   <div class="space-y-3">
     <div v-if="canEdit" class="flex items-center justify-end gap-3 max-md:hidden">
-      <PageAddButton :label="$t('manual.fuelLogsPanel.newFillUp')" @click="openAdd" />
+      <PageAddButton kind="FUEL" :label="$t('manual.fuelLogsPanel.newFillUp')" @click="openAdd" />
     </div>
 
     <div class="md:sticky md:top-[4.25rem] md:z-30 md:bg-slate-950/90 md:py-2 md:backdrop-blur-md">

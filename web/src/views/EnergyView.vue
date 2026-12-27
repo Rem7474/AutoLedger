@@ -243,7 +243,7 @@ const showFuelImport = computed(() => activeTab.value === 'HISTORY' && hasRefuel
       {{ $t('expenses.expensesView.consumptionSubtitle') }}
       <template v-if="vehicleStore.canEdit" #actions>
         <div class="flex items-center gap-2">
-          <PageAddButton v-if="showChargeActions" :label="$t('expenses.expensesView.addCharge')" @click="openAddChargeModal" />
+          <PageAddButton v-if="showChargeActions" kind="CHARGE" :label="$t('expenses.expensesView.addCharge')" @click="openAddChargeModal" />
           <ActionMenu v-if="showChargeActions || showFuelImport" phone :label="$t('common.moreActions')" :heading="$t('shell.nav.energy')">
             <button type="button" class="menu-item" @click="showCSVImportModal = true">
               <UploadCloud class="h-4 w-4" aria-hidden="true" />

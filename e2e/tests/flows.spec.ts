@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { authHeaders, expectNoHorizontalScroll, openPageAdd, useVehicle, vehicles, type Vehicle } from './helpers'
+import { authHeaders, expectNoHorizontalScroll, quickAdd, useVehicle, vehicles, type Vehicle } from './helpers'
 
 test('what-if allows confirming an unusually high energy price without changing the saved scenario', async ({ page, request }) => {
   const headers = await authHeaders(request)
@@ -150,7 +150,7 @@ const toast = (page: import('@playwright/test').Page) =>
 
 test('quick-add records a charge typed with its cost', async ({ page }) => {
   await useVehicle(page, ev.id, '/energy')
-  await page.getByRole('button', { name: 'Quick add' }).first().click()
+  await quickAdd(page, 'CHARGE')
   await page.fill('#qc-kwh', '37.5')
   await page.fill('#qc-cost', '9.80')
   await page.getByRole('button', { name: 'Save the charge' }).click()
@@ -159,7 +159,7 @@ test('quick-add records a charge typed with its cost', async ({ page }) => {
 
 test('quick-add records a fill-up on a combustion vehicle', async ({ page }) => {
   await useVehicle(page, ice.id, '/energy')
-  await page.getByRole('button', { name: 'Quick add' }).first().click()
+  await quickAdd(page, 'FUEL')
   await page.fill('#qf-liters', '40')
   await page.fill('#qf-amount', '72')
   await page.getByRole('button', { name: /^save/i }).click()
@@ -652,7 +652,8 @@ test('the drive filters sit in a sheet on a phone and in the bar on a wide scree
 test('a modal covers the bottom bar of a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 })
   await useVehicle(page, ice.id, '/energy?tab=HISTORY')
-  await openPageAdd(page)
+  await quickAdd(page, 'FUEL')
+  await page.getByTestId('full-form').click()
   await expect(page.getByRole('dialog', { name: 'New fill-up' })).toBeVisible()
   const barIsReachable = await page.evaluate(() => {
     const bar = document.querySelector('nav.fixed')!
@@ -1383,7 +1384,7 @@ test('a plug-in hybrid asks for the odometer on a quick charge and keeps the bat
   const vehicle = await created.json()
   try {
     await useVehicle(page, vehicle.id, '/energy')
-    await page.getByRole('button', { name: 'Quick add' }).first().click()
+    await quickAdd(page, 'CHARGE')
     await page.fill('#qc-kwh', '8.5')
     await page.fill('#qc-cost', '2.10')
     await page.fill('#qc-start-battery', '30')

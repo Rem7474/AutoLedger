@@ -212,7 +212,7 @@ onMounted(() => {
             <span class="hidden sm:inline">{{ $t('expenses.maintenancePanel.serviceBook') }}</span>
             <span class="sm:hidden">PDF</span>
           </button>
-          <PageAddButton v-if="vehicleStore.canEdit" :label="$t('expenses.expensesView.add')" :plus-label="$t('expenses.maintenanceModal.add')" @click="openAddMaintenance" />
+          <PageAddButton v-if="vehicleStore.canEdit" :label="$t('expenses.expensesView.add')" kind="MAINTENANCE" @click="openAddMaintenance" />
         </div>
       </template>
     </PageHeader>

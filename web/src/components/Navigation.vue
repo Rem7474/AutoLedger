@@ -8,7 +8,6 @@ import { useVehicleStore } from '@/stores/vehicle'
 import { LogOut, Zap, Plus } from '@/icons'
 import { APP_NAME } from '@/brand'
 import { activeDestination, activeSidebarEntry, GARAGE_DESTINATION, navDestinations, vehicleSidebarShortcuts } from '@/utils/navigation'
-import { quickKindForRoute } from '@/utils/quickAdd'
 import NavBarItem from '@/components/NavBarItem.vue'
 
 const route = useRoute()
@@ -28,7 +27,7 @@ const vehicleShortcuts = computed(() =>
   }),
 )
 const currentRouteName = computed(() => route.name)
-const openQuickAdd = () => quickAdd.open(quickKindForRoute(route.name, vehicleStore.capabilities))
+const openQuickAdd = () => quickAdd.open()
 
 const sidebarActive = computed(() => activeSidebarEntry(destinations.value, currentRouteName.value))
 const activeTab = computed(() => activeDestination(destinations.value, currentRouteName.value))

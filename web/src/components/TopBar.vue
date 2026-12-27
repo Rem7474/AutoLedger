@@ -6,7 +6,6 @@ import { intlLocale } from '@/i18n'
 import { useVehicleStore } from '@/stores/vehicle'
 import { useOfflineStore } from '@/stores/offline'
 import { useQuickAddStore } from '@/stores/quickAdd'
-import { quickKindForRoute } from '@/utils/quickAdd'
 import { useRoute, useRouter } from 'vue-router'
 import { t } from '@/i18n'
 import { apiMessageText } from '@/services/apiError'
@@ -20,7 +19,7 @@ const quickAdd = useQuickAddStore()
 const router = useRouter()
 const route = useRoute()
 const canQuickAdd = computed(() => !!vehicleStore.activeVehicle && vehicleStore.canEdit)
-const openQuickAdd = () => quickAdd.open(quickKindForRoute(route.name, vehicleStore.capabilities))
+const openQuickAdd = () => quickAdd.open()
 // The household view is the home page with every vehicle; the selector shows it only there
 const scope = computed(() => (route.name === 'dashboard' ? scopeFromQuery(route.query.scope, vehicleStore.vehicles.length) : 'vehicle'))
 const activeLabel = computed(() => (scope.value === 'all' ? t('fleet.today.allVehicles') : (vehicleStore.activeVehicle?.name ?? '')))
