@@ -3,7 +3,6 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
-	"strconv"
 
 	"github.com/go-chi/chi/v5"
 
@@ -20,14 +19,7 @@ func (h *ExpenseHandler) ListCharges(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
-	if page <= 0 {
-		page = 1
-	}
-	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	if limit <= 0 || limit > 200 {
-		limit = 50
-	}
+	page, limit := webPageLimit.pageQuery(r)
 	offset := (page - 1) * limit
 	missingCostOnly := r.URL.Query().Get("missing_cost") == "true"
 	from, to := parseTimeRange(r)

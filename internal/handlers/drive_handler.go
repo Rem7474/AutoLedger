@@ -3,7 +3,6 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
@@ -47,14 +46,7 @@ func (h *DriveHandler) List(w http.ResponseWriter, r *http.Request) {
 	}
 
 	filter := parseDriveFilter(r)
-	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
-	if page <= 0 {
-		page = 1
-	}
-	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	if limit <= 0 || limit > 200 {
-		limit = 50
-	}
+	page, limit := webPageLimit.pageQuery(r)
 
 	result, err := h.driveListService.List(r.Context(), vehicle, filter, page, limit)
 	if err != nil {

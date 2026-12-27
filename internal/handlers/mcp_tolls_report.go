@@ -11,11 +11,6 @@ import (
 	"github.com/teslacost/teslacost/internal/money"
 )
 
-const (
-	integrationTollsDefault = 100
-	integrationTollsMax     = 500
-)
-
 type mcpTollsReportInput struct {
 	VehicleID string `json:"vehicle_id" jsonschema:"the id of a vehicle, as returned by list_vehicles; its name is accepted when no other vehicle has the same"`
 	From      string `json:"from,omitempty" jsonschema:"first day to include, YYYY-MM-DD (account timezone); the whole history when omitted"`
@@ -84,10 +79,7 @@ func (h *IntegrationReadHandler) TollsReport(ctx context.Context, userID, vehicl
 	if err != nil {
 		return nil, err
 	}
-	if limit <= 0 {
-		limit = integrationTollsDefault
-	}
-	limit = min(limit, integrationTollsMax)
+	limit = integrationTollsLimit.of(limit)
 
 	all, err := h.repo.ListDriveExpenses(ctx, vehicle.ID, "")
 	if err != nil {
