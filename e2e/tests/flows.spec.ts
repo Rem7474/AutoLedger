@@ -192,8 +192,15 @@ test('the efficiency tab folds no chart, and leaves the monthly charging ones ou
   await expect(speed.getByRole('listitem').first()).toContainText(/\d+ % · .*kWh/)
   await expect(page.locator('main details')).toHaveCount(0)
   await expect(page.getByTestId('charging-months').locator('canvas')).toHaveCount(2)
+  await page.getByTestId('charging-months').getByRole('radio', { name: 'Cost' }).click()
+  await expect(page.getByTestId('charging-months').getByText(/Spend per month/)).toBeVisible()
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.getByTestId('charging-months')).toHaveCount(0)
+  await expect(page.getByRole('radio', { name: 'Cost' })).toHaveCount(0)
+  // What the charges of the period cost is the figure of the Costs page
+  const total = (await page.getByTestId('charging-total-cost').getByText(/^€[\d,.]+$/).innerText()).trim()
+  await useVehicle(page, ev.id, '/costs?theme=energy')
+  await expect(page.getByText(total, { exact: true }).first()).toBeVisible()
   await expect(page.getByText('Needs the energy drawn from the grid')).toHaveCount(0)
 })
 

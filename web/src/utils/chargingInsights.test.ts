@@ -59,11 +59,9 @@ describe('groupLabel', () => {
 })
 
 describe('placeShares', () => {
-  it('switches between energy and cost', () => {
-    const groups = [group({})]
-    const colors = groupColors(groups)
-    expect(placeShares(groups, 'energy', colors, 'U')[0].amount).toBe(100)
-    expect(placeShares(groups, 'cost', colors, 'U')[0].amount).toBe(20)
+  it('shares the energy between the places', () => {
+    const groups = [group({}), group({ key: '', name: undefined, category: undefined, kwh_added: 50, cost: 90 })]
+    expect(placeShares(groups, groupColors(groups), 'U').map((p) => [p.label, p.amount])).toEqual([['Home', 100], ['U', 50]])
   })
 })
 
@@ -124,12 +122,19 @@ describe('estimated energy before tracking', () => {
 
   it('adds the estimate to the recorded totals without altering them', () => {
     const s = withEstimate()
-    expect(totalsWithEstimate(s.summary)).toEqual({ kwh: 214, cost: 46, estimatedKwh: 64, estimatedCost: 16, estimatedKm: 400 })
+    expect(totalsWithEstimate(s.summary)).toEqual({ kwh: 214, cost: 30, estimatedKwh: 64, estimatedCost: 16, estimatedKm: 400 })
     expect(s.summary.kwh_added).toBe(150)
   })
 
   it('keeps the totals recorded when the backend reports no estimate', () => {
     expect(totalsWithEstimate(stats([]).summary)).toEqual({ kwh: 150, cost: 30, estimatedKwh: 0, estimatedCost: 0, estimatedKm: 0 })
+  })
+
+  it('leaves the cost unknown when no session has one, but a free charge costs zero', () => {
+    const unknown = { ...stats([]).summary, cost: 0, priced_kwh: 0, price_per_kwh: null }
+    expect(totalsWithEstimate(unknown).cost).toBeNull()
+    expect(totalsWithEstimate({ ...unknown, estimated_cost: 16 })).toMatchObject({ cost: null, estimatedCost: 16 })
+    expect(totalsWithEstimate({ ...unknown, priced_kwh: 40, price_per_kwh: 0, free_sessions: 2 }).cost).toBe(0)
   })
 
   it('gives one value per month, in kWh or cost, and nothing without an estimate', () => {

@@ -492,6 +492,7 @@
     "title": "Charging by place",
     "monthByMonth": "Month by month",
     "places": "Places",
+    "totalCost": "Charging cost",
     "energy": "Energy",
     "price": "Average price",
     "pricePerKwh": "{price}/kWh",
@@ -534,7 +535,7 @@
     "monthlyCost": "Spend per month ({cur})",
     "estimated": "Estimated before tracking",
     "estimatedPart": "of which {kwh} kWh estimated over {distance} driven before tracking",
-    "estimatedCost": "Not in the cash out above: {amount} of energy estimated before tracking",
+    "estimatedCost": "plus {amount} estimated before tracking",
     "emptyPeriod": "No charge in this period.",
     "analysisHint": "Period, charts and places"
   },
