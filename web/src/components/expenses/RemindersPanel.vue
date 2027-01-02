@@ -34,7 +34,7 @@ const groups = computed(() => groupRemindersByDue(props.reminders))
 
 <template>
   <div class="space-y-4">
-    <div class="flex items-start justify-between gap-2">
+    <div class="flex items-center justify-between gap-2">
       <ListSummary
         v-if="reminders.length"
         class="min-w-0 flex-1"
