@@ -254,8 +254,12 @@ func buildEV(today time.Time) Dataset {
 			odo += km
 			soc -= km * consumption / 100 / battery * 100
 		}
-		// One fast charge on the road a few days before the end: the energy page compares it with the home price.
-		onTheRoad := i == Days-10 && soc < 70
+		// One fast charge on the road a few days before the end, whatever the calendar: the energy page compares it
+		// with the home price, and splits the energy by charging speed only when there are two.
+		onTheRoad := i == Days-10
+		if onTheRoad {
+			soc = math.Min(soc, 40)
+		}
 		if soc < 28 || onTheRoad {
 			target := 80.0
 			added := (target - soc) / 100 * battery
