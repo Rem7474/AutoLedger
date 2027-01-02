@@ -390,7 +390,7 @@ const chipClass = (key: CostFilterKey) => {
       <div class="card px-4 py-2.5 md:py-4" data-testid="costs-headline">
         <div class="space-y-0.5 md:space-y-1">
           <p class="text-xs font-semibold text-slate-400">{{ headlineLabel }}</p>
-          <div class="flex flex-wrap items-baseline-last justify-between gap-x-3 gap-y-1 md:items-baseline">
+          <div class="flex flex-wrap items-baseline-last justify-between gap-x-3 gap-y-1 md:items-baseline max-md:not-last:mb-1.5">
             <p v-if="headlineReady" class="text-[min(1.875rem,12.5vw)] leading-none font-extrabold tabular-nums text-hero md:leading-[1.2]" data-testid="costs-total">{{ summary ? formatAmount(headline, currency) : UNKNOWN_AMOUNT }}</p>
             <p v-else class="h-9 w-36 animate-pulse rounded-lg bg-slate-800" aria-hidden="true"></p>
             <p v-if="headlineReady && perKm !== null" class="shrink-0 text-right text-sm font-semibold tabular-nums text-white" data-testid="costs-per-km">
