@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { t } from '@/i18n'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { api } from '@/services/api'
 import { useConfirm } from '@/composables/useConfirm'
 import { useStaleWrite } from '@/composables/useStaleWrite'
@@ -20,7 +20,7 @@ import CarpoolRecap from '@/components/carpool/CarpoolRecap.vue'
 
 // Creates a carpool trip, or edits `editing`. A new trip can start from drives or a trip group (createOptions).
 // The editor goes by phases: the drives (or the typed legs), then the passengers, then the costs and the recap. A phone shows
-// one phase at a time; a wide screen shows the drives first, then everything else side by side with the recap.
+// one phase at a time and can save from the passengers or from the recap; a wide screen shows the drives first, then everything else side by side with the recap.
 // openToken changes every time the page asks to open the modal, so the form is initialised again even if it is already open.
 const props = defineProps<{
   vehicleId: string
@@ -56,6 +56,11 @@ const isMobile = useIsMobile()
 type Phase = 'drives' | 'passengers' | 'recap'
 const PHASES: Phase[] = ['drives', 'passengers', 'recap']
 const phase = ref<Phase>('drives')
+// On a phone "Save" takes the place of "Continue": for this long after a phase change, a tap on it is the end of a double
+// tap on "Continue", not a request to save
+const SAVE_GUARD_MS = 400
+let phaseChangedAt = 0
+watch(phase, () => (phaseChangedAt = performance.now()), { flush: 'sync' })
 const main = computed(() => phase.value !== 'drives')
 const showPassengers = computed(() => (isMobile.value ? phase.value === 'passengers' : main.value))
 const showSummary = computed(() => (isMobile.value ? phase.value === 'recap' : main.value))
@@ -304,8 +309,14 @@ const legError = computed(() => (!form.value.legs.length ? t('carpool.carpoolTri
 
 async function handleSave() {
   if (!props.vehicleId) return
+  if (isMobile.value && performance.now() - phaseChangedAt < SAVE_GUARD_MS) return
   submitted.value = true
   if (titleError.value) {
+    // On a phone the title and its message are on the recap
+    if (isMobile.value) {
+      phase.value = 'recap'
+      await nextTick()
+    }
     document.getElementById('carpool-title')?.focus()
     return
   }
@@ -572,7 +583,16 @@ async function handleModalRecalculate() {
       />
       <div class="flex justify-end gap-2">
         <button
-          v-if="isMobile && phase !== 'drives'"
+          v-if="isMobile && phase === 'passengers'"
+          type="button"
+          @click="step(1)"
+          :disabled="!canContinue"
+          class="btn btn-lg btn-secondary"
+        >
+          {{ $t('carpool.editor.step.recap') }} <ChevronRight class="h-4 w-4" aria-hidden="true" />
+        </button>
+        <button
+          v-else-if="isMobile && phase === 'recap'"
           type="button"
           @click="step(-1)"
           class="btn btn-lg btn-secondary"
@@ -588,7 +608,7 @@ async function handleModalRecalculate() {
           {{ $t('common.cancel') }}
         </button>
         <button
-          v-if="phase === 'drives' || (isMobile && phase === 'passengers')"
+          v-if="phase === 'drives'"
           type="button"
           @click="step(1)"
           :disabled="!canContinue"

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { t } from '@/i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { BatteryCharging, CheckCircle2, ChevronLeft, ChevronRight, Coins, Fuel, Gauge, Plus, Receipt, Route, Wrench, X } from '@/icons'
+import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
+import { BatteryCharging, CheckCircle2, ChevronLeft, ChevronRight, Coins, Fuel, Gauge, Plus, Receipt, Route, Users, Wrench, X } from '@/icons'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { useOfflineStore } from '@/stores/offline'
@@ -18,6 +18,7 @@ import { useEscapeToClose } from '@/composables/useEscapeToClose'
 import SheetGrabber from '@/components/SheetGrabber.vue'
 import { currentPageAdd } from '@/utils/pageAdd'
 import { currentRefresh } from '@/utils/refreshRegistry'
+import { isModuleEnabled } from '@/utils/vehicleModules'
 import { useQuickAddLeave } from '@/composables/useQuickAddLeave'
 import { useSheetSwipe } from '@/composables/useSheetSwipe'
 import { useKeyboardInset } from '@/composables/useKeyboardInset'
@@ -42,6 +43,7 @@ const LINES: Record<AddKind, { label: string; icon: typeof Plus }> = {
   FUEL: { label: 'quickadd.quickAddSheet.fuel', icon: Fuel },
   EXPENSE: { label: 'quickadd.quickAddSheet.expense', icon: Receipt },
   DRIVE: { label: 'quickadd.quickAddSheet.drive', icon: Route },
+  CARPOOL: { label: 'quickadd.quickAddSheet.carpool', icon: Users },
   ODOMETER: { label: 'quickadd.quickAddSheet.odometer', icon: Gauge },
   MAINTENANCE: { label: 'quickadd.quickAddSheet.maintenance', icon: Wrench },
   PENDING: { label: 'quickadd.quickAddSheet.pending', icon: Coins },
@@ -50,10 +52,22 @@ const LINES: Record<AddKind, { label: string; icon: typeof Plus }> = {
 const QUICK_KINDS: AddKind[] = ['CHARGE', 'FUEL', 'EXPENSE', 'ODOMETER', 'PENDING']
 
 const kinds = computed(() =>
-  addKinds(vehicleStore.capabilities, pendingTotal.value, currentPageAdd.value?.kind ?? addKindForRoute(route.name, vehicleStore.capabilities)),
+  addKinds(
+    { ...vehicleStore.capabilities, carpools: isModuleEnabled(vehicle.value, 'carpools') },
+    pendingTotal.value,
+    currentPageAdd.value?.kind ?? addKindForRoute(route.name, vehicleStore.capabilities),
+  ),
 )
 // An action of the page that is no line of the list (a tire set, a reminder) comes above it
 const ownAction = computed(() => (currentPageAdd.value && !currentPageAdd.value.kind ? currentPageAdd.value : null))
+
+// Where the others have their form: the page reads `add`, then drops it
+type PageKind = Exclude<AddKind, QuickKind>
+const PAGE_FORMS: Record<PageKind, RouteLocationRaw> = {
+  DRIVE: { path: '/drives', query: { add: 'drive' } },
+  CARPOOL: { path: '/drives', query: { tab: 'CARPOOLS', add: 'carpool' } },
+  MAINTENANCE: { path: '/costs', query: { theme: 'maintenance', add: 'maintenance' } },
+}
 
 // The form on screen, null for the list. A form opened on its own has no list to go back to.
 const activeKind = ref<QuickKind | null>(null)
@@ -186,7 +200,7 @@ async function choose(kind: AddKind) {
     return
   }
   if (currentPageAdd.value?.kind === kind) return runPageAdd()
-  await leaveFor(kind === 'DRIVE' ? { path: '/drives', query: { add: 'drive' } } : { path: '/costs', query: { theme: 'maintenance', add: 'maintenance' } })
+  await leaveFor(PAGE_FORMS[kind as PageKind])
 }
 
 // The page's own form replaces the sheet once this one is closed
