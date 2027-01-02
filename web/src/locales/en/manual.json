@@ -73,6 +73,7 @@
   },
   "odometerReadingsPanel": {
     "noManualReadingYet": "No reading yet",
+    "noReadingHint": "The mileage read on the dashboard is listed here, month by month.",
     "fromHomeAssistant": "Home Assistant",
     "fromHomeAssistantHint": "Reported by the Home Assistant integration, one point per day. It cannot be edited, only deleted.",
     "loadingTheReadings": "Loading the readings...",
@@ -88,7 +89,6 @@
     "add": "Add the reading",
     "editReading": "Edit the {km} {unit} reading",
     "deleteReading": "Delete the {km} {unit} reading",
-    "loadError": "Could not load the readings: {message}",
     "validOdometer": "Please enter a valid odometer mileage",
     "readingsDeleted": "{count} readings deleted",
     "readingDeleted": "Reading deleted",
