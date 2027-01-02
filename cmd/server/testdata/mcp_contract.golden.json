@@ -1432,7 +1432,7 @@
     "reminders": [
       {
         "category": "string",
-        "due_date": null,
+        "due_date": "string",
         "due_odometer": null,
         "id": "string",
         "interval_km": null,
@@ -1442,10 +1442,10 @@
         "last_service_odometer": null,
         "observed_interval_km": null,
         "observed_interval_months": null,
-        "remaining_days": null,
+        "remaining_days": "number",
         "remaining_km": null,
         "repeat_yearly": "boolean",
-        "scheduled_date": null,
+        "scheduled_date": "string",
         "status": "string",
         "title": "string"
       }
@@ -1464,7 +1464,7 @@
     "reminders": [
       {
         "category": "string",
-        "due_date": null,
+        "due_date": "string",
         "due_odometer": null,
         "id": "string",
         "interval_km": null,
@@ -1474,10 +1474,10 @@
         "last_service_odometer": null,
         "observed_interval_km": null,
         "observed_interval_months": null,
-        "remaining_days": null,
+        "remaining_days": "number",
         "remaining_km": null,
         "repeat_yearly": "boolean",
-        "scheduled_date": null,
+        "scheduled_date": "string",
         "status": "string",
         "title": "string"
       }
@@ -1496,7 +1496,7 @@
     "reminders": [
       {
         "category": "string",
-        "due_date": null,
+        "due_date": "string",
         "due_odometer": null,
         "id": "string",
         "interval_km": null,
@@ -1506,10 +1506,10 @@
         "last_service_odometer": null,
         "observed_interval_km": null,
         "observed_interval_months": null,
-        "remaining_days": null,
+        "remaining_days": "number",
         "remaining_km": null,
         "repeat_yearly": "boolean",
-        "scheduled_date": null,
+        "scheduled_date": "string",
         "status": "string",
         "title": "string"
       }
