@@ -431,7 +431,7 @@ export function buildMonthBreakdown(m: any, mode: MonthDetailMode, currency = ''
   const activeTotal = mode === 'economic' ? economicTotal : cashTotal
 
   // What passengers paid for the carpools of the month: a credit, never a cost, so it stays out of the items (the
-  // donut and the shares are of what was spent) and only the net figures subtract it.
+  // share bar and the shares are of what was spent) and only the net figures subtract it.
   const carpoolRevenue = Number(m.carpool_revenue) || 0
   const netTotal = activeTotal - carpoolRevenue
 

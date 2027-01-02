@@ -189,7 +189,6 @@
     "netOfCarpooling": "Net of carpooling",
     "figuresByExpenseCategory": "Figures by expense category",
     "costBreakdownOfTheSelected": "Cost breakdown of the selected month",
-    "breakdownOfTheMonth": "Breakdown of the month",
     "cashExpenses": "Cash expenses ({cur})",
     "breakdownCalculationMode": "Breakdown calculation mode:",
     "paymentsThisMonth": "Payments this month",
@@ -292,7 +291,7 @@
     "depreciation": "Depreciation",
     "other": "Subscriptions, taxes and other",
     "tiresCash": "Tires (purchases)",
-    "viewMode": "Donut view",
+    "viewMode": "Breakdown view",
     "modeFull": "Full cost",
     "modeCash": "Cash out",
     "cashTitle": "Breakdown of cash spent"
