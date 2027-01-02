@@ -56,6 +56,11 @@ const isMobile = useIsMobile()
 type Phase = 'drives' | 'passengers' | 'recap'
 const PHASES: Phase[] = ['drives', 'passengers', 'recap']
 const phase = ref<Phase>('drives')
+// On a phone "Save" takes the place of "Continue": for this long after a phase change, a tap on it is the end of a double
+// tap on "Continue", not a request to save
+const SAVE_GUARD_MS = 400
+let phaseChangedAt = 0
+watch(phase, () => (phaseChangedAt = performance.now()), { flush: 'sync' })
 const main = computed(() => phase.value !== 'drives')
 const showPassengers = computed(() => (isMobile.value ? phase.value === 'passengers' : main.value))
 const showSummary = computed(() => (isMobile.value ? phase.value === 'recap' : main.value))
@@ -304,6 +309,7 @@ const legError = computed(() => (!form.value.legs.length ? t('carpool.carpoolTri
 
 async function handleSave() {
   if (!props.vehicleId) return
+  if (isMobile.value && performance.now() - phaseChangedAt < SAVE_GUARD_MS) return
   submitted.value = true
   if (titleError.value) {
     // On a phone the title and its message are on the recap
