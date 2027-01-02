@@ -331,18 +331,24 @@ describe('unit price helpers', () => {
 })
 
 describe('the lines of the "+"', () => {
-  const ev = { charges: true, refuels: false, drives: true }
-  const fuel = { charges: false, refuels: true, drives: true }
+  const ev = { charges: true, refuels: false, drives: true, carpools: true }
+  const fuel = { charges: false, refuels: true, drives: true, carpools: true }
 
   it('lists what the vehicle records, the charges without a cost last', () => {
-    expect(addKinds(ev, 0, null)).toEqual(['CHARGE', 'EXPENSE', 'DRIVE', 'ODOMETER', 'MAINTENANCE'])
+    expect(addKinds(ev, 0, null)).toEqual(['CHARGE', 'EXPENSE', 'DRIVE', 'CARPOOL', 'ODOMETER', 'MAINTENANCE'])
     expect(addKinds(ev, 2, null).at(-1)).toBe('PENDING')
-    expect(addKinds(fuel, 2, null)).toEqual(['FUEL', 'EXPENSE', 'DRIVE', 'ODOMETER', 'MAINTENANCE'])
-    expect(addKinds({ charges: true, refuels: true, drives: false }, 0, null)).toEqual(['CHARGE', 'FUEL', 'EXPENSE', 'ODOMETER', 'MAINTENANCE'])
+    expect(addKinds(fuel, 2, null)).toEqual(['FUEL', 'EXPENSE', 'DRIVE', 'CARPOOL', 'ODOMETER', 'MAINTENANCE'])
+    expect(addKinds({ charges: true, refuels: true, drives: false, carpools: true }, 0, null)).toEqual(['CHARGE', 'FUEL', 'EXPENSE', 'ODOMETER', 'MAINTENANCE'])
+  })
+
+  it('lists the carpool only for a vehicle with drives and the carpools module on', () => {
+    expect(addKinds({ ...ev, carpools: false }, 0, null)).not.toContain('CARPOOL')
+    expect(addKinds({ ...ev, drives: false }, 0, null)).not.toContain('CARPOOL')
+    expect(addKinds(ev, 0, 'CARPOOL')[0]).toBe('CARPOOL')
   })
 
   it('moves the line of the page to the top, once, and ignores one the vehicle does not take', () => {
-    expect(addKinds(ev, 0, 'DRIVE')).toEqual(['DRIVE', 'CHARGE', 'EXPENSE', 'ODOMETER', 'MAINTENANCE'])
+    expect(addKinds(ev, 0, 'DRIVE')).toEqual(['DRIVE', 'CHARGE', 'EXPENSE', 'CARPOOL', 'ODOMETER', 'MAINTENANCE'])
     expect(addKinds(fuel, 0, 'CHARGE')).toEqual(addKinds(fuel, 0, null))
   })
 

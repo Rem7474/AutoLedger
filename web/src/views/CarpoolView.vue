@@ -7,7 +7,7 @@ import { usePeriod } from '@/composables/usePeriod'
 import PageHeader from '@/components/PageHeader.vue'
 import { t } from '@/i18n'
 import { APP_NAME } from '@/brand'
-import { ref, onMounted, watch, computed } from 'vue'
+import { ref, onMounted, watch, computed, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useVehicleStore } from '@/stores/vehicle'
 import { useConfirm } from '@/composables/useConfirm'
@@ -210,6 +210,19 @@ function openEditModal(trip: any) {
   openToken.value++
   showModal.value = true
 }
+
+// The "+" sends here from another page: the editor opens on arrival and the parameter is dropped
+watch(
+  () => [route.query.add, vehicleStore.canEdit] as const,
+  async ([add, canEdit]) => {
+    if (add !== 'carpool') return
+    const { add: _drop, ...rest } = route.query
+    // The address is clean before the editor takes its history entry, so that Back does not come back to `add`
+    await router.replace({ query: rest })
+    if (canEdit) await nextTick(() => openCreateModal())
+  },
+  { immediate: true },
+)
 
 // A single carpool goes at once and comes back with Undo, the server is asked when that time is over
 function handleDelete(trip: any) {
@@ -415,12 +428,12 @@ onMounted(async () => {
   <div class="space-y-6">
     <!-- The page's own header, or inside the trips page the one action of the segment -->
     <div v-if="embedded && vehicleStore.canEdit" class="flex justify-end max-md:hidden">
-      <PageAddButton :label="$t('carpool.carpoolView.newCarpool')" @click="openCreateModal()" />
+      <PageAddButton kind="CARPOOL" :label="$t('carpool.carpoolView.newCarpool')" @click="openCreateModal()" />
     </div>
     <PageHeader v-if="!embedded" :title="$t('carpool.carpoolView.carpooling')" :icon="PageIcon">
       {{ $t('carpool.carpoolView.multiLegTripsPassengersGetting') }}
       <template #actions>
-      <PageAddButton v-if="vehicleStore.canEdit" :label="$t('carpool.carpoolView.newCarpool')" @click="openCreateModal()" />
+      <PageAddButton v-if="vehicleStore.canEdit" kind="CARPOOL" :label="$t('carpool.carpoolView.newCarpool')" @click="openCreateModal()" />
 
       </template>
     </PageHeader>

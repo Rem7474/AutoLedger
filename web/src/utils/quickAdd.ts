@@ -7,7 +7,7 @@ import { readBatteryLevels } from '@/utils/hybridForms'
 export type QuickKind = 'PENDING' | 'CHARGE' | 'FUEL' | 'EXPENSE' | 'ODOMETER'
 
 /** What the "+" lists: the entries typed in its own sheet, and those whose full form is on a page. */
-export type AddKind = QuickKind | 'DRIVE' | 'MAINTENANCE'
+export type AddKind = QuickKind | 'DRIVE' | 'CARPOOL' | 'MAINTENANCE'
 
 /** What a page is about when none of its own actions says so: a charge or a fill-up on Energy (whichever the vehicle takes). */
 export function addKindForRoute(name: unknown, vehicle: { charges: boolean; refuels: boolean }): AddKind | null {
@@ -20,12 +20,14 @@ export function addKindForRoute(name: unknown, vehicle: { charges: boolean; refu
 }
 
 /** The lines of the "+", the same everywhere: only the one the page is about moves to the top. */
-export function addKinds(vehicle: { charges: boolean; refuels: boolean; drives: boolean }, withoutCost: number, first: AddKind | null): AddKind[] {
+export function addKinds(vehicle: { charges: boolean; refuels: boolean; drives: boolean; carpools: boolean }, withoutCost: number, first: AddKind | null): AddKind[] {
   const kinds: AddKind[] = []
   if (vehicle.charges) kinds.push('CHARGE')
   if (vehicle.refuels) kinds.push('FUEL')
   kinds.push('EXPENSE')
   if (vehicle.drives) kinds.push('DRIVE')
+  // A carpool is made of drives, and its module can be turned off
+  if (vehicle.drives && vehicle.carpools) kinds.push('CARPOOL')
   kinds.push('ODOMETER', 'MAINTENANCE')
   if (vehicle.charges && withoutCost > 0) kinds.push('PENDING')
   return first && kinds.includes(first) ? [first, ...kinds.filter((k) => k !== first)] : kinds

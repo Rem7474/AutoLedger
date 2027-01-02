@@ -48,8 +48,10 @@ test('a carpool is built in three steps on a phone: legs, passengers, then the r
   // The title is unique to the run, so a carpool left by an interrupted run does not get in the way
   const title = `E2E phone carpool ${Date.now()}`
   await useVehicle(page, ev.id, '/drives?tab=CARPOOLS')
-  await quickAdd(page, 'page')
+  await quickAdd(page, 'CARPOOL')
   const dialog = page.getByRole('dialog', { name: 'New carpool' })
+  // The page's action is the carpool line of the list, not a second one above it
+  await expect(page.getByTestId('page-add')).toHaveCount(0)
 
   // Step 1: the legs; the title and the passengers are not on screen yet
   await expect(dialog.locator('#carpool-title')).toHaveCount(0)
@@ -67,12 +69,13 @@ test('a carpool is built in three steps on a phone: legs, passengers, then the r
   await dialog.getByRole('button', { name: 'Exact amount' }).click()
   await expect(dialog.locator('#passenger-paid-0')).toHaveValue('15')
   await expect(dialog.getByText('Left to the driver')).toBeVisible()
-  await dialog.getByRole('button', { name: 'Continue' }).click()
+  await dialog.getByRole('button', { name: 'Recap', exact: true }).click()
 
   // Step 3: the recap, the title, then save
   await dialog.locator('#carpool-title').fill(title)
   await expect(dialog.getByText('€30.00').first()).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  await pastSaveGuard(page)
   await dialog.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText(title).first()).toBeVisible()
@@ -1306,4 +1309,113 @@ test('a vehicle card has its menu as a bottom sheet with the vehicle name, large
   expect(labels).not.toContain('Edit')
   for (const h of await entries.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(Math.round(h)).toBeGreaterThanOrEqual(44)
   await expect(sheet.getByRole('menuitem', { name: 'Delete' })).toHaveClass(/menu-item-danger/)
+})
+
+// On a phone the carpool editor ignores "Save" right after a phase change (the end of a double tap on "Continue"). A test
+// is faster than a person, so it waits that time out before saving.
+const pastSaveGuard = (page: Page) => page.waitForTimeout(500)
+
+// The "+" by its test id, then the carpool line of its list
+async function addCarpool(page: Page) {
+  await page.getByTestId('mobile-quick-add-button').click()
+  await page.getByTestId('add-CARPOOL').click()
+}
+
+test('a carpool added from the "+" is saved from the passengers, like one saved through the recap', async ({ page, request }) => {
+  test.slow()
+  // The picker of drives is for a connected vehicle (the address answers nothing), here with one drive typed by hand
+  const headers = await authHeaders(request)
+  const created = await request.post('/api/vehicles', { headers, data: { name: 'E2E connected carpool', powertrain: 'EV', currency: 'EUR', teslamate_api_url: 'http://127.0.0.1:9' } })
+  expect(created.ok()).toBeTruthy()
+  const { id: vehicleId } = await created.json()
+  const url = `/api/vehicles/${vehicleId}/carpools`
+  const dialog = page.getByRole('dialog', { name: 'New carpool' })
+  const save = dialog.getByRole('button', { name: 'Save', exact: true })
+  const toRecap = dialog.getByRole('button', { name: 'Recap', exact: true })
+  const listed = async (): Promise<{ id: string; title: string }[]> => (await (await request.get(url, { headers })).json()).trips ?? []
+  // What was saved, without what the server gives each record of its own
+  const saved = (trip: unknown) =>
+    JSON.parse(JSON.stringify(trip, (key, value) => (['id', 'trip_id', 'carpool_id', 'carpool_trip_id', 'created_at', 'updated_at'].includes(key) ? undefined : value)))
+
+  async function startFromHome() {
+    await useVehicle(page, vehicleId, '/')
+    await addCarpool(page)
+    await dialog.locator('input.select-box').first().check()
+    await dialog.getByRole('button', { name: 'Continue' }).click()
+    await dialog.getByRole('button', { name: 'Exact amount' }).click()
+  }
+
+  try {
+    const drive = await request.post(`/api/vehicles/${vehicleId}/drives`, { headers, data: { start_time: new Date().toISOString(), distance_km: 80, start_address: 'Lyon', end_address: 'Annecy', tags: [] } })
+    expect(drive.ok()).toBeTruthy()
+    // A toll on it, so that there are amounts to share
+    const { id: driveId } = await drive.json()
+    const toll = await request.post(`/api/vehicles/${vehicleId}/expenses`, { headers, data: { drive_id: driveId, type: 'TOLL', amount: 12, currency: 'EUR', date: new Date().toISOString() } })
+    expect(toll.ok()).toBeTruthy()
+
+    // Two quick taps on "Continue": the second one falls on "Save", and saves nothing
+    await useVehicle(page, vehicleId, '/')
+    await addCarpool(page)
+    await dialog.locator('input.select-box').first().check()
+    const next = dialog.getByRole('button', { name: 'Continue' })
+    await expect(next).toBeEnabled()
+    const box = (await next.boundingBox())!
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    await page.touchscreen.tap(point.x, point.y)
+    await page.touchscreen.tap(point.x, point.y)
+    // Long enough for a save to have reached the server, had the second tap started one
+    await pastSaveGuard(page)
+    expect(await listed()).toEqual([])
+    await expect(dialog.getByRole('button', { name: '2 Passengers' })).toHaveAttribute('aria-current', 'step')
+    // The point tapped twice is indeed on "Save" at this step
+    const under = (await save.boundingBox())!
+    expect(point.x > under.x && point.x < under.x + under.width && point.y > under.y && point.y < under.y + under.height).toBe(true)
+    await save.tap()
+    await expect(dialog).toHaveCount(0)
+    expect(await listed()).toHaveLength(1)
+    await request.delete(`${url}/${(await listed())[0].id}`, { headers })
+
+    await startFromHome()
+    expect(new URL(page.url()).searchParams.has('add')).toBe(false)
+    await pastSaveGuard(page)
+    await save.click()
+    await expect(dialog).toHaveCount(0)
+    const [fromPassengers] = await listed()
+    expect(JSON.stringify(fromPassengers)).toContain('"tolls_cost":12')
+    await expect(page.getByRole('button', { name: `Open ${fromPassengers.title}` })).toHaveCount(1)
+
+    await startFromHome()
+    await toRecap.click()
+    await pastSaveGuard(page)
+    await save.click()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByRole('button', { name: `Open ${fromPassengers.title}` })).toHaveCount(2)
+    const trips = await listed()
+    const fromRecap = trips.find((trip) => trip.id !== fromPassengers.id)!
+    expect(saved(trips.find((trip) => trip.id === fromPassengers.id))).toEqual(saved(fromRecap))
+
+    // Back closes the editor, then leaves for the page the "+" was used on
+    await useVehicle(page, vehicleId, '/')
+    await addCarpool(page)
+    await expect(dialog).toBeVisible()
+    await page.goBack()
+    await expect(dialog).toHaveCount(0)
+    await page.goBack()
+    await expect(page).toHaveURL(/\/$/)
+  } finally {
+    await request.delete(`/api/vehicles/${vehicleId}`, { headers })
+  }
+})
+
+test('saving a carpool without a title from the passengers shows the recap and its message', async ({ page }) => {
+  // Typed legs give no title: it is asked for on the recap
+  await useVehicle(page, ev.id, '/')
+  await addCarpool(page)
+  const dialog = page.getByRole('dialog', { name: 'New carpool' })
+  await dialog.locator('#leg-distance-0').fill('100')
+  await dialog.getByRole('button', { name: 'Continue' }).click()
+  await pastSaveGuard(page)
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(dialog.locator('#carpool-title-error')).toBeVisible()
+  await expect(dialog.locator('#carpool-title')).toBeFocused()
 })
