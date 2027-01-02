@@ -464,10 +464,10 @@ onMounted(async () => {
     <!-- Empty State -->
     <LoadError v-else-if="loadError !== null" :message="loadError" @retry="loadData()" />
 
-    <EmptyState v-else-if="trips.length === 0" :icon="Users" :title="period.kind === 'all' ? $t('carpool.carpoolView.noCarpooledTripYet') : $t('carpool.carpoolView.noCarpoolInPeriod')">
+    <EmptyState v-else-if="trips.length === 0" add-only :icon="Users" :title="period.kind === 'all' ? $t('carpool.carpoolView.noCarpooledTripYet') : $t('carpool.carpoolView.noCarpoolInPeriod')">
       {{ period.kind === 'all' ? $t('carpool.carpoolView.selectTheLegsOfYour', { APP_NAME }) : $t('carpool.carpoolView.pickAnotherPeriod') }}
       <template v-if="vehicleStore.canEdit" #actions>
-        <button @click="openCreateModal()" class="btn btn-primary">
+        <button type="button" @click="openCreateModal()" class="btn btn-secondary">
           <Plus class="w-4 h-4" />
           {{ period.kind === 'all' ? $t('carpool.carpoolView.createMyFirstCarpool') : $t('carpool.carpoolView.newCarpool') }}
         </button>

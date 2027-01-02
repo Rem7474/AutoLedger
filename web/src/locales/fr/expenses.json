@@ -236,6 +236,7 @@
     "count": "{n} dépense | {n} dépenses",
     "noMatch": "Aucune dépense ne correspond à ces filtres.",
     "noMaintenanceExpense": "Aucune dépense d'entretien enregistrée",
+    "noMaintenanceExpenseHint": "Saisissez un entretien, une réparation ou un contrôle pour le retrouver ici.",
     "noFixedExpense": "Aucun frais fixe enregistré",
     "serviceBook": "Carnet d'entretien (PDF)",
     "serviceBookWithProofs": "Joindre les justificatifs (images)",
