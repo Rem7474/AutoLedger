@@ -17,7 +17,7 @@ import MaintenanceModal from '@/components/expenses/MaintenanceModal.vue'
 import ChargeModal from '@/components/expenses/ChargeModal.vue'
 import FuelFillUpModal from '@/components/manual/FuelFillUpModal.vue'
 import MonthlyCostChart from '@/components/dashboard/MonthlyCostChart.vue'
-import CostBreakdownDonut from '@/components/dashboard/CostBreakdownDonut.vue'
+import CostBreakdownShares from '@/components/dashboard/CostBreakdownShares.vue'
 import TagBreakdown from '@/components/dashboard/TagBreakdown.vue'
 import TcoDetailsList from '@/components/dashboard/TcoDetailsList.vue'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -409,7 +409,7 @@ const chipClass = (key: CostFilterKey) => {
       <template v-else>
         <PeriodCostPerDistance :months="periodMonths" :currency="currency" />
         <MonthlyCostChart :monthly-costs="monthlyCosts" card @open-month="selectedMonth = $event" />
-        <CostBreakdownDonut :tco="tco" />
+        <CostBreakdownShares :tco="tco" />
         <MileageCostChart :monthly-costs="monthlyCosts" @open-month="selectedMonth = $event" />
         <!-- Shows itself only once a drive carries a tag -->
         <TagBreakdown v-if="prefs.proPersoEnabled" :tco="tco" />

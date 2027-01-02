@@ -4,7 +4,7 @@ import type { Component } from 'vue'
 import { distanceUnit, perDistance } from '@/units'
 import { formatAmount } from '@/currency'
 
-// One cost of a breakdown: an icon tinted with the color of its category (the one of the donut), its label (with
+// One cost of a breakdown: an icon tinted with the color of its category (the one of the share bar), its label (with
 // badges and a formula line if any), its amount, its share of the total and its cost per km. Shared by the month,
 // drive, trip and carpool details.
 // - `costPerKm` is left out where the amounts are what was paid: a cost per km is a real cost.

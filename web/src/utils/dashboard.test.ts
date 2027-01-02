@@ -161,7 +161,7 @@ describe('buildMonthBreakdown', () => {
     const eco = buildMonthBreakdown({ ...month, carpool_revenue: 100 }, 'economic')
     expect(eco.carpoolRevenue).toBe(100)
     expect(eco.netTotal).toBe(eco.economicTotal - 100)
-    // The donut and the shares are of what was spent: the credit is not an item
+    // The share bar and the shares are of what was spent: the credit is not an item
     expect(eco.items.some((i) => i.displayAmount < 0)).toBe(false)
     expect(eco.items.reduce((s, i) => s + i.sharePct, 0)).toBeCloseTo(100)
     expect(buildMonthBreakdown({ ...month, carpool_revenue: 100 }, 'cash').netTotal).toBe(725)
