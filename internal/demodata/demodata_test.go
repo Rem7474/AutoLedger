@@ -204,6 +204,27 @@ func TestEVDatasetClassifiesItsPlacesAndHasARecentFastCharge(t *testing.T) {
 	}
 }
 
+// The weekdays, and so the drives and the battery level, move with the date the dataset is built on.
+func TestEVDatasetAlwaysHasARecentRapidCharge(t *testing.T) {
+	for day := ref; day.Before(ref.AddDate(1, 0, 0)); day = day.AddDate(0, 0, 1) {
+		ds, _ := Build("ev", day)
+		found := false
+		for _, e := range ds.Events {
+			if e.Type != "charging_session_end" || e.Data["location"] == "Home" || day.Sub(e.At) >= 30*24*time.Hour {
+				continue
+			}
+			start, _ := time.Parse(time.RFC3339, e.Data["start_time"].(string))
+			end, _ := time.Parse(time.RFC3339, e.Data["end_time"].(string))
+			if e.Data["energy_kwh"].(float64)/end.Sub(start).Hours() >= 25 {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatalf("%s: no rapid charge away from home in the last 30 days", day.Format("2006-01-02 Mon"))
+		}
+	}
+}
+
 func TestEVDatasetHasASecondDriverSharingTheDrives(t *testing.T) {
 	ds, _ := Build("ev", ref)
 	if len(ds.Drivers) != 1 || ds.Drivers[0].Name == "" || ds.Drivers[0].EveryNth < 2 {
