@@ -3,12 +3,11 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Users } from '@/icons'
 import { Chart, registerables } from 'chart.js'
 import ChartTable from '@/components/charts/ChartTable.vue'
+import DriverShareList from '@/components/DriverShareList.vue'
 import type { FleetSummaryResponse } from '@/services/api'
 import { formatAmount } from '@/currency'
 import { THEME_HEX } from '@/utils/themes'
 import { scaleCut, type ScaleCut } from '@/utils/fleetChart'
-import { formatPercent } from '@/utils/numbers'
-import { formatDistance } from '@/units'
 import { formatMonthLabel } from '@/utils/dates'
 import { t } from '@/i18n'
 
@@ -149,26 +148,7 @@ onBeforeUnmount(() => {
         <p class="text-xs text-slate-400 mt-1">{{ t('fleet.drivers.subtitle') }}</p>
       </div>
 
-      <div class="space-y-3">
-        <div
-          v-for="member in summary.member_km_shares"
-          :key="member.person_id"
-          class="space-y-1.5"
-        >
-          <div class="flex items-center justify-between text-xs">
-            <span class="font-medium text-slate-200 truncate">{{ member.display_name }}</span>
-            <span class="text-slate-400 shrink-0 tabular-nums">
-              {{ formatDistance(member.distance_km) }} ({{ formatPercent(member.percentage) }})
-            </span>
-          </div>
-          <div class="h-2 w-full bg-slate-800 rounded-full overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(Math.min(100, Math.max(0, member.percentage)))" :aria-label="member.display_name">
-            <div
-              class="h-full bg-slate-300 rounded-full transition-all duration-500"
-              :style="{ width: `${Math.min(100, Math.max(0, member.percentage))}%` }"
-            ></div>
-          </div>
-        </div>
-      </div>
+      <DriverShareList :shares="summary.member_km_shares" />
     </div>
   </div>
 </template>

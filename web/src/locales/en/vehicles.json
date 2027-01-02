@@ -128,7 +128,9 @@
     "removePersonMessage": "{name}'s drives become unassigned.",
     "takeOverDriver": "Attach to an existing driver",
     "noExistingDriver": "New driver",
-    "takeOverDriverOption": "Take over the history of {name}"
+    "takeOverDriverOption": "Take over the history of {name}",
+    "rename": "Rename",
+    "renameDriver": "Rename {name}"
   },
   "vehiclesView": {
     "deleteTitle": "Delete the vehicle",

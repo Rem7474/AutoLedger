@@ -15,6 +15,7 @@ import { driveGlyph } from '@/utils/driveGlyph'
 import { needsTollQualification, summarizeDriveCarpools } from '@/utils/drives'
 import { formatDayTime, formatTimeOfDay } from '@/utils/dates'
 import { formatAmount } from '@/currency'
+import { otherDriverName } from '@/utils/vehicles'
 
 // One drive of the list in three pieces: where it went, when it started, what it cost. A click anywhere on the row opens
 // its detail (distance, duration, consumption, cost per km, edit, delete, carpool, tolls, the TeslaMate link); the carpool
@@ -64,10 +65,13 @@ function openCarpool() {
 // The drive waits for its toll: two taps, enter it or confirm there is none
 const qualifying = computed(() => vehicleStore.canEdit && needsTollQualification(props.d))
 
-// The quiet line under the route: the start time, then what is particular to the drive (work, personal, entered by hand).
+// The quiet line under the route: the start time, then what is particular to the drive (another driver than usual, work,
+// personal, entered by hand).
 const subtitleParts = computed(() => {
   const d = props.d
   const parts: string[] = [formatTimeOfDay(d.start_time)]
+  const driver = otherDriverName(d, vehicleStore.activeVehicle?.default_driver_id)
+  if (driver) parts.push(driver)
   if (prefs.proPersoEnabled && d.tags?.includes('Pro')) parts.push(t('drives.driveCard.work'))
   if (prefs.proPersoEnabled && d.tags?.includes('Perso')) parts.push(t('drives.driveCard.personal'))
   if (d.is_manual && showManualBadge.value) parts.push(t('drives.drivesView.manual'))

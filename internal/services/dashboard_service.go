@@ -18,6 +18,8 @@ type VehicleDashboard struct {
 	ResaleValue      *money.Cents                 `json:"resale_value"`
 	CarpoolSummary   *models.CarpoolSummary       `json:"carpool_summary,omitempty"`
 	DataAlerts       []DataAlert                  `json:"data_alerts"`
+	// DriverShares splits the distance of the last twelve months between the people who drove the vehicle.
+	DriverShares []models.MemberKmShare `json:"driver_shares"`
 	// Unavailable names the sections that could not be read, so an empty one is not taken for "nothing recorded".
 	Unavailable []string `json:"unavailable,omitempty"`
 }
@@ -27,6 +29,7 @@ type dashboardStore interface {
 	ListMaintenanceReminders(ctx context.Context, vehicleID string, currentOdometer float64) ([]models.MaintenanceReminder, error)
 	GetCarpoolSummary(ctx context.Context, vehicleID string, filter database.CarpoolFilter) (*models.CarpoolSummary, error)
 	ListTires(ctx context.Context, vehicleID string) ([]models.Tire, error)
+	ListDriverShares(ctx context.Context, vehicleID, timezone string) ([]models.MemberKmShare, error)
 }
 
 // dashboardTCO is the narrow slice of *TCOService used by DashboardService.
@@ -41,6 +44,14 @@ type DashboardService struct {
 	tco      dashboardTCO
 	residual sheetResidualReader
 	tireWear sheetTireWearReader
+	// timezone is the reporting timezone, UTC when empty: its calendar months bound the driver shares.
+	timezone string
+}
+
+// WithTimezone sets the reporting timezone.
+func (s *DashboardService) WithTimezone(timezone string) *DashboardService {
+	s.timezone = timezone
+	return s
 }
 
 // NewDashboardService wires the Home dashboard aggregator to its backing services.
@@ -56,8 +67,9 @@ func NewDashboardService(repo dashboardStore, tco dashboardTCO, residual sheetRe
 // GetDashboard gathers the Home screen sections concurrently. Optional sections degrade gracefully on error.
 func (s *DashboardService) GetDashboard(ctx context.Context, v *models.Vehicle, includeTires, includeCarpools bool) (*VehicleDashboard, error) {
 	out := &VehicleDashboard{
-		Reminders:  []models.MaintenanceReminder{},
-		DataAlerts: []DataAlert{},
+		Reminders:    []models.MaintenanceReminder{},
+		DataAlerts:   []DataAlert{},
+		DriverShares: []models.MemberKmShare{},
 	}
 	if v == nil {
 		return out, nil
@@ -82,6 +94,14 @@ func (s *DashboardService) GetDashboard(ctx context.Context, v *models.Vehicle, 
 		alerts, err := s.tco.DataAlerts(ctx, v.ID)
 		if alerts != nil && err == nil {
 			out.DataAlerts = alerts
+		}
+		return err
+	})
+
+	g.Optional("dashboard.driver_shares", func() error {
+		shares, err := s.repo.ListDriverShares(ctx, v.ID, s.timezone)
+		if shares != nil && err == nil {
+			out.DriverShares = shares
 		}
 		return err
 	})

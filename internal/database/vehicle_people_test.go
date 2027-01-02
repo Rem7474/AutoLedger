@@ -182,4 +182,41 @@ func TestFleetSharesGroupAccountAndGuestDrivers(t *testing.T) {
 	if len(got) != 2 || got["Léa"] != 10 || got["owner-fleet-people@example.com"] != 30 {
 		t.Errorf("shares = %+v", sum.MemberKmShares)
 	}
+	// The same split for one vehicle, without the drives of the other ones or older than twelve months
+	other := &models.Vehicle{Currency: "EUR", UserID: owner.ID, Name: "Other", Powertrain: models.PowertrainEV}
+	if err := repo.CreateVehicle(ctx, other); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range []struct {
+		vehicle, since string
+		km             float64
+	}{{other.ID, "0 months", 500}, {v.ID, "12 months", 500}} {
+		if _, err := pool.Exec(ctx, `INSERT INTO drives (vehicle_id, start_time, end_time, distance_km, duration_min)
+			VALUES ($1, date_trunc('month', NOW()) - $3::interval, date_trunc('month', NOW()) - $3::interval + INTERVAL '1 hour', $2, 60)`, d.vehicle, d.km, d.since); err != nil {
+			t.Fatal(err)
+		}
+	}
+	shares, err := repo.ListDriverShares(ctx, v.ID, "UTC")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(shares) != 2 || shares[0].DistanceKm != 30 || shares[0].Percentage != 75 || shares[1].DisplayName != "Léa" || shares[1].Percentage != 25 {
+		t.Errorf("vehicle shares = %+v", shares)
+	}
+
+	// The owner renamed on one vehicle is still one line across vehicles, under the new name
+	people, err := repo.ListVehiclePeople(ctx, v.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.RenameVehiclePerson(ctx, v.ID, people[0].ID, "Zoé"); err != nil {
+		t.Fatal(err)
+	}
+	sum, err = repo.GetFleetSummary(ctx, owner.ID, "UTC")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sum.MemberKmShares) != 2 || sum.MemberKmShares[0].DisplayName != "Zoé" || sum.MemberKmShares[0].DistanceKm != 530 {
+		t.Errorf("shares after the rename = %+v", sum.MemberKmShares)
+	}
 }

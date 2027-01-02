@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { roleLabel } from '@/utils/vehicles'
 import { t } from '@/i18n'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useVehicleStore } from '@/stores/vehicle'
 import { useAuthStore } from '@/stores/auth'
 import { api, type VehiclePerson, type Vehicle } from '@/services/api'
 import { useConfirm } from '@/composables/useConfirm'
-import { RefreshCw, UserPlus, ShieldCheck, Star } from '@/icons'
+import { RefreshCw, UserPlus, ShieldCheck, Star, Pencil } from '@/icons'
 import ModalShell from '@/components/ModalShell.vue'
 
 // Who can access a vehicle: the owner adds members and changes their role, a member can leave.
@@ -27,6 +27,8 @@ const people = ref<VehiclePerson[]>([])
 const newPersonName = ref('')
 const newMemberPersonId = ref('')
 const addingPerson = ref(false)
+const renamingPersonId = ref<string | null>(null)
+const renameValue = ref('')
 const isOwner = computed(() => membersVehicle.value?.role === 'OWNER')
 // People who are not tied to an account yet: a new member can take one over, keeping its history.
 const accountlessPeople = computed(() => people.value.filter((p) => !p.user_id))
@@ -38,6 +40,7 @@ watch(open, async (isOpen) => {
   newMemberRole.value = 'EDITOR'
   newMemberPersonId.value = ''
   newPersonName.value = ''
+  renamingPersonId.value = null
   await loadMembers(props.vehicle.id)
 })
 
@@ -92,6 +95,21 @@ async function handleAddPerson() {
   await runPersonAction(() => api.createVehiclePerson(membersVehicle.value!.id, name))
   newPersonName.value = ''
   addingPerson.value = false
+}
+
+async function startRename(p: VehiclePerson) {
+  renamingPersonId.value = p.id
+  renameValue.value = p.name
+  await nextTick()
+  document.getElementById(`rename-person-${p.id}`)?.focus()
+}
+
+async function handleRenamePerson(p: VehiclePerson) {
+  const name = renameValue.value.trim()
+  if (!name) return
+  renamingPersonId.value = null
+  if (name === p.name) return
+  await runPersonAction(() => api.renameVehiclePerson(membersVehicle.value!.id, p.id, name))
 }
 
 function handleSetDefaultPerson(p: VehiclePerson) {
@@ -338,9 +356,19 @@ async function handleRemoveMember(m: any) {
           :key="p.id"
           class="bg-slate-800 rounded-xl p-3 flex items-center justify-between gap-3 flex-wrap"
         >
-          <div class="min-w-0">
+          <form v-if="renamingPersonId === p.id" class="flex w-full flex-wrap items-center gap-2" @submit.prevent="handleRenamePerson(p)">
+            <label :for="'rename-person-' + p.id" class="sr-only">{{ $t('vehicles.vehicleMembersModal.driverName') }}</label>
+            <input :id="'rename-person-' + p.id" v-model="renameValue" type="text" maxlength="80" required autocomplete="off" enterkeyhint="done" class="field min-w-0 flex-1 focus:border-sky-500" />
+            <button type="submit" class="btn btn-secondary tap" :disabled="!renameValue.trim()">{{ $t('common.save') }}</button>
+            <button type="button" class="tap-text rounded-lg px-2 text-xs font-semibold text-slate-400 hover:text-white" @click="renamingPersonId = null">{{ $t('common.cancel') }}</button>
+          </form>
+
+          <div v-if="renamingPersonId !== p.id" class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="text-xs font-semibold text-white truncate">{{ p.name }}</span>
+              <button v-if="isOwner" type="button" class="tap row-action -my-3" :title="$t('vehicles.vehicleMembersModal.rename')" :aria-label="$t('vehicles.vehicleMembersModal.renameDriver', { name: p.name })" @click="void startRename(p)">
+                <Pencil class="h-4 w-4" aria-hidden="true" />
+              </button>
               <span v-if="p.is_default" class="text-xs px-2 py-0.5 rounded-full font-semibold bg-sky-500/10 text-sky-300 border border-sky-500/20 flex items-center gap-1">
                 <Star class="w-3 h-3" />
                 {{ $t('vehicles.vehicleMembersModal.defaultDriver') }}
@@ -351,7 +379,7 @@ async function handleRemoveMember(m: any) {
             </p>
           </div>
 
-          <div v-if="isOwner" class="flex items-center gap-2 shrink-0 flex-wrap">
+          <div v-if="isOwner && renamingPersonId !== p.id" class="flex items-center gap-2 shrink-0 flex-wrap">
             <button
               v-if="!p.is_default"
               type="button"
