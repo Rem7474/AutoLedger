@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { createScrollMemory, installScrollMemory, restoreScroll, scrollAction, scrollKey, RESTORE_MS, type RestoreEnv, type Store } from './scrollMemory'
 
 const memStore = (): Store & { data: Map<string, string> } => {
@@ -158,7 +159,7 @@ describe('installScrollMemory', () => {
     return { router, go }
   }
 
-  it('saves the page left, starts a new page at the top and restores the page returned to', () => {
+  it('saves the page left, starts a new page at the top and restores the page returned to', async () => {
     const { router, go } = fakeRouter()
     const el = { scrollTop: 0, scrollHeight: 4000, clientHeight: 800 } as unknown as HTMLElement
     let position = 1
@@ -166,14 +167,84 @@ describe('installScrollMemory', () => {
     installScrollMemory(router as never, { scroller: () => el, memory: createScrollMemory(null), env: f.env, position: () => position })
 
     go('/drives', '/', 'push', undefined, true)
+    await nextTick()
     el.scrollTop = 800
     position = 2
     go('/carpools', '/drives', 'push')
+    // The page left is still on screen: it does not move
+    expect(el.scrollTop).toBe(800)
+    await nextTick()
     expect(el.scrollTop).toBe(0)
 
     position = 1
     go('/drives', '/carpools', 'pop')
+    await nextTick()
     expect(el.scrollTop).toBe(800)
+  })
+
+  /** /drives left at 800, then /account on screen, `height` tall. */
+  async function leftDrives(height: number) {
+    const { router, go } = fakeRouter()
+    const el = { scrollTop: 0, scrollHeight: 4000, clientHeight: 800 }
+    let position = 1
+    const f = fakeEnv()
+    const memory = createScrollMemory(null)
+    installScrollMemory(router as never, { scroller: () => el as HTMLElement, memory, env: f.env, position: () => position })
+    go('/drives', '/', 'push', undefined, true)
+    await nextTick()
+    el.scrollTop = 800
+    position = 2
+    go('/account', '/drives', 'push')
+    await nextTick()
+    el.scrollHeight = height
+    const back = () => {
+      position = 1
+      go('/drives', '/account', 'pop')
+    }
+    const leave = () => {
+      position = 2
+      go('/account', '/drives', 'push')
+    }
+    return { el, f, memory, back, leave }
+  }
+
+  it('restores on the page coming in, not on the taller page left', async () => {
+    const { el, f, back } = await leftDrives(3000)
+    back()
+    expect(el.scrollTop).toBe(0)
+    // The page coming in replaces the one left, short while it loads, then grows
+    el.scrollHeight = 800
+    await nextTick()
+    f.tick()
+    expect(el.scrollTop).toBe(0)
+    el.scrollHeight = 2500
+    f.tick()
+    expect(el.scrollTop).toBe(800)
+  })
+
+  it('drops the restore of a page left before it was on screen, and keeps its saved position', async () => {
+    const { el, f, memory, back, leave } = await leftDrives(3000)
+    back()
+    leave()
+    // Short while the page coming in loads: a restore that started anyway would wait for it to grow
+    el.scrollHeight = 800
+    await nextTick()
+    el.scrollHeight = 2500
+    f.tick()
+    expect(el.scrollTop).toBe(0)
+    expect(memory.get('1|/drives')).toBe(800)
+  })
+
+  it('cancels a restore that waits for the page to grow when another navigation starts', async () => {
+    const { el, f, back, leave } = await leftDrives(3000)
+    back()
+    el.scrollHeight = 800
+    await nextTick()
+    leave()
+    await nextTick()
+    el.scrollHeight = 2500
+    f.tick()
+    expect(el.scrollTop).toBe(0)
   })
 
   it('leaves the scroll alone on a navigation that stays on the page, and on a failed one', () => {
@@ -186,7 +257,7 @@ describe('installScrollMemory', () => {
     expect(el.scrollTop).toBe(300)
   })
 
-  it('restores what was saved on the first navigation of a page load, and does nothing without the container', () => {
+  it('restores what was saved on the first navigation of a page load, and does nothing without the container', async () => {
     const { router, go } = fakeRouter()
     const memory = createScrollMemory(null)
     memory.set('1|/drives', 450)
@@ -194,8 +265,10 @@ describe('installScrollMemory', () => {
     let container: HTMLElement | null = el
     installScrollMemory(router as never, { scroller: () => container, memory, env: fakeEnv().env, position: () => 1 })
     go('/drives', '/', 'push', undefined, true)
+    await nextTick()
     expect(el.scrollTop).toBe(450)
     container = null
     expect(() => go('/carpools', '/drives', 'push')).not.toThrow()
+    await nextTick()
   })
 })

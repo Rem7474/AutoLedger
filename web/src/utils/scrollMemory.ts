@@ -1,3 +1,4 @@
+import { nextTick } from 'vue'
 import type { Router } from 'vue-router'
 
 // The shell scrolls inside `.app-scroll`, which is never replaced, so a page opened after another starts where the
@@ -132,6 +133,24 @@ export function installScrollMemory(
   let type: Direction = 'push'
   let current: string | null = null
   let cancel: (() => void) | null = null
+  // From the end of a navigation until its page is in the DOM, the container still shows the page before it
+  let swapping = false
+
+  // At the end of a navigation the page left is still on screen: a position applied then moves it, and a restore stops
+  // on its height. `apply` runs once the pending render has put the new page in its place.
+  const onceSwapped = (apply: () => (() => void) | void) => {
+    let cancelled = false
+    let stop: (() => void) | void
+    swapping = true
+    void nextTick().then(() => {
+      swapping = false
+      if (!cancelled) stop = apply()
+    })
+    return () => {
+      cancelled = true
+      stop?.()
+    }
+  }
 
   // Before the guards: on Back, `history.state` already names the entry being reached, so the page left is tracked here
   router.options.history.listen((_to, _from, info) => {
@@ -141,7 +160,7 @@ export function installScrollMemory(
     cancel?.()
     cancel = null
     const el = o.scroller()
-    if (el && current !== null) memory.set(current, el.scrollTop)
+    if (el && current !== null && !swapping) memory.set(current, el.scrollTop)
   })
   router.afterEach((to, from, failure) => {
     // The first navigation of a page load is a reload or a return to the tab's entry: it restores what it has
@@ -149,11 +168,13 @@ export function installScrollMemory(
     type = 'push'
     if (failure) return
     current = scrollKey(position(), to.path)
-    const el = o.scroller()
-    if (!el) return
     const action = scrollAction(navigation, to.path === from.path, memory.get(current))
     if (!action) return
-    if (action.to === 0) el.scrollTop = 0
-    else cancel = restoreScroll(el, action.to, env)
+    cancel = onceSwapped(() => {
+      const el = o.scroller()
+      if (!el) return
+      if (action.to === 0) el.scrollTop = 0
+      else return restoreScroll(el, action.to, env)
+    })
   })
 }
