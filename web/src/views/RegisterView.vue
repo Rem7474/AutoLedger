@@ -57,7 +57,7 @@ async function handleSubmit() {
 </script>
 
 <template>
-  <div class="min-h-screen flex items-center justify-center p-4 bg-slate-950">
+  <div class="min-h-dvh flex items-center justify-center p-4 bg-slate-950">
     <div class="w-full max-w-md card p-6 sm:p-8 shadow-2xl">
       <div class="text-center mb-8">
         <div class="inline-flex p-3 bg-gradient-to-tr from-rose-500 to-warning-500 rounded-2xl shadow-lg shadow-rose-500/20 mb-3">

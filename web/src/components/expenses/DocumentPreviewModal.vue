@@ -40,7 +40,7 @@ function openInNewTab() {
     :open="true"
     nested
     body-class="p-0! bg-slate-950/70 overflow-hidden! flex items-center justify-center min-h-0 relative"
-    class="max-w-5xl! h-[92vh] sm:h-[90vh]"
+    class="max-w-5xl! h-[92dvh] sm:h-[90dvh]"
     @update:open="emit('close')"
   >
     <template #title>
