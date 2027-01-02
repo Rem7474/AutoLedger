@@ -35,12 +35,12 @@ const tile = computed(() => reminderDueTile(r.value))
           :class="r.status === 'OVERDUE' ? 'bg-rose-500/15 border-rose-500/30 text-rose-200' : r.status === 'DUE_SOON' ? 'bg-warning-500/15 border-warning-500/30 text-warning-200' : 'bg-slate-800/60 border-slate-700 text-slate-200'"
         >
           <template v-if="tile?.kind === 'date'">
-            <span class="block text-[0.65rem] font-semibold uppercase tracking-wide opacity-80">{{ tile.month }}</span>
+            <span class="block text-xs font-semibold uppercase tracking-wide opacity-80">{{ tile.month }}</span>
             <span class="block text-lg font-extrabold">{{ tile.day }}</span>
           </template>
           <template v-else-if="tile?.kind === 'km'">
             <span class="block text-xs font-extrabold">{{ formatDistanceValue(tile.km) }}</span>
-            <span class="block text-[0.65rem] font-semibold uppercase opacity-80">{{ distanceUnit() }}</span>
+            <span class="block text-xs font-semibold uppercase opacity-80">{{ distanceUnit() }}</span>
           </template>
           <CircleDashed v-else class="w-5 h-5 mx-auto text-slate-400" />
         </span>

@@ -121,7 +121,7 @@ async function signIn(emailValue: string, passwordValue: string) {
               enterkeyhint="next"
               required
               :placeholder="$t('auth.loginView.youExampleCom')"
-              class="field pl-10 pr-4 placeholder-slate-500"
+              class="field pl-10 pr-4 placeholder-slate-400"
             />
           </div>
         </div>
@@ -137,7 +137,7 @@ async function signIn(emailValue: string, passwordValue: string) {
               enterkeyhint="go"
               required
               placeholder="••••••••"
-              class="field pl-10 pr-4 placeholder-slate-500"
+              class="field pl-10 pr-4 placeholder-slate-400"
             />
           </div>
         </div>

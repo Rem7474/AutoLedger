@@ -227,8 +227,8 @@ const breakEvenReasonText = computed(() => {
           <DistanceInput v-if="f.key === 'annual_km'" :id="f.id" v-model="explored.annual_km" :digits="0" :min="ranges.annual_km.min" :max="ranges.annual_km.max" class="field" />
           <DistanceInput v-else-if="f.key === 'fuel_price'" :id="f.id" v-model="explored.fuel_price" kind="per-volume" :digits="3" :min="ranges.fuel_price.min" :max="ranges.fuel_price.max" class="field" />
           <NumberInput v-else :id="f.id" v-model="explored.eur_per_kwh" :min="ranges.eur_per_kwh.min" :max="ranges.eur_per_kwh.max" class="field" />
-          <div class="text-[11px] text-slate-500 mt-0.5">{{ $t('comparison.whatIf.original', { value: originalHint(f.key) }) }}</div>
-          <span v-if="retro && f.key === 'eur_per_kwh'" class="inline-block mt-1 text-[11px] px-2 py-0.5 rounded-full border border-success-500/40 text-success-300" data-testid="what-if-measured-badge">
+          <div class="text-xs text-slate-400 mt-0.5">{{ $t('comparison.whatIf.original', { value: originalHint(f.key) }) }}</div>
+          <span v-if="retro && f.key === 'eur_per_kwh'" class="inline-block mt-1 text-xs px-2 py-0.5 rounded-full border border-success-500/40 text-success-300" data-testid="what-if-measured-badge">
             {{ $t('comparison.whatIf.measuredBadge', { value: measuredPrice.toLocaleString(intlLocale(), { maximumFractionDigits: 3 }) }) }}
           </span>
         </div>
@@ -257,7 +257,7 @@ const breakEvenReasonText = computed(() => {
         <div v-for="f in moreFields" :key="f.key">
           <label :for="f.id" class="text-xs font-semibold text-slate-300">{{ f.label }}</label>
           <NumberInput :id="f.id" v-model="explored[f.key]" :min="ranges[f.key].min" :max="ranges[f.key].max" :step="f.step" class="field" />
-          <div class="text-[11px] text-slate-500 mt-0.5">{{ $t('comparison.whatIf.original', { value: base[f.key].toLocaleString(intlLocale(), { maximumFractionDigits: 3 }) }) }}</div>
+          <div class="text-xs text-slate-400 mt-0.5">{{ $t('comparison.whatIf.original', { value: base[f.key].toLocaleString(intlLocale(), { maximumFractionDigits: 3 }) }) }}</div>
         </div>
       </div>
     </details>
@@ -284,7 +284,7 @@ const breakEvenReasonText = computed(() => {
       </table>
     </div>
     <p v-if="breakEvenReasonText" class="text-xs text-slate-300 mt-2" data-testid="what-if-break-even-reason">{{ breakEvenReasonText }}</p>
-    <p class="text-xs text-slate-500 mt-2">{{ $t('comparison.whatIf.distinct') }}</p>
+    <p class="text-xs text-slate-400 mt-2">{{ $t('comparison.whatIf.distinct') }}</p>
     <p v-if="!valid" class="text-xs text-red-300 mt-2" role="alert">{{ $t('comparison.whatIf.invalid') }}</p>
     <p v-else-if="failed" class="text-xs text-red-300 mt-2" role="alert">{{ $t('comparison.whatIf.failed') }}</p>
 

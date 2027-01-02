@@ -136,7 +136,7 @@ function renderCharts() {
           position: 'top',
           labels: {
             color: '#94a3b8',
-            font: { size: 11 },
+            font: { size: 12 },
             boxWidth: 10,
             boxHeight: 10,
             padding: 10,
@@ -164,7 +164,7 @@ function renderCharts() {
           beginAtZero: true,
           grid: { color: GRID },
           ticks: { color: AXIS, callback: (v: any) => Number(v).toLocaleString(intlLocale()) },
-          title: { display: true, text: t('dashboard.mileageCostChart.distanceKm', { unit: distanceUnit() }), color: AXIS, font: { size: 11 } },
+          title: { display: true, text: t('dashboard.mileageCostChart.distanceKm', { unit: distanceUnit() }), color: AXIS, font: { size: 12 } },
         },
         y1: {
           position: 'right',
@@ -172,7 +172,7 @@ function renderCharts() {
           grid: { display: false },
           ...(top !== undefined ? { max: top } : {}),
           ticks: { color: AXIS, callback: (v: any) => formatAmount(Number(v), vehicleStore.currency, 2) },
-          title: { display: true, text: t('dashboard.mileageCostChart.costKm', { unit: distanceUnit(), cur: currencySymbol(vehicleStore.currency) }), color: AXIS, font: { size: 11 } },
+          title: { display: true, text: t('dashboard.mileageCostChart.costKm', { unit: distanceUnit(), cur: currencySymbol(vehicleStore.currency) }), color: AXIS, font: { size: 12 } },
         },
       },
     },

@@ -205,7 +205,7 @@ async function handleRemoveMember(m: any) {
               type="email"
               required
               :placeholder="$t('vehicles.vehicleMembersModal.emailExampleCom')"
-              class="field placeholder-slate-500 focus:border-sky-500"
+              class="field placeholder-slate-400 focus:border-sky-500"
             />
           </div>
           <div class="sm:col-span-5">
@@ -421,7 +421,7 @@ async function handleRemoveMember(m: any) {
           type="text"
           maxlength="80"
           :placeholder="$t('vehicles.vehicleMembersModal.driverNamePlaceholder')"
-          class="field placeholder-slate-500 focus:border-sky-500"
+          class="field placeholder-slate-400 focus:border-sky-500"
         />
         <button
           type="submit"

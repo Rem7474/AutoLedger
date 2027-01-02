@@ -90,7 +90,7 @@ onMounted(load)
             <div class="min-w-0">
               <p class="text-xs text-slate-300">
                 {{ validity(p) }}
-                <span v-if="p.is_default" class="ml-1 rounded bg-primary-500/20 px-1.5 py-0.5 text-[11px] text-primary-200">{{ $t('tariffs.editor.defaultBadge') }}</span>
+                <span v-if="p.is_default" class="ml-1 rounded bg-primary-500/20 px-1.5 py-0.5 text-xs text-primary-200">{{ $t('tariffs.editor.defaultBadge') }}</span>
               </p>
               <p class="text-xs text-slate-400 truncate">{{ rateSummary(p) }}</p>
             </div>

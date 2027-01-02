@@ -146,7 +146,7 @@ const actionRowConfig = computed(() => ({
 <template>
   <div v-if="native" class="flex items-center gap-1">
     <div v-if="kind === 'month'" class="relative min-w-0 flex-1">
-      <div class="field app-native-date flex items-center" :class="{ 'text-slate-500': !monthText }" aria-hidden="true">
+      <div class="field app-native-date flex items-center" :class="{ 'text-slate-400': !monthText }" aria-hidden="true">
         <span class="min-w-0 flex-1 truncate">{{ monthText || $t('shell.datePicker.selectMonth') }}</span>
         <CalendarDays class="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
       </div>

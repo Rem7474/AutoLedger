@@ -75,7 +75,7 @@ onBeforeUnmount(() => observer?.disconnect())
 
 <template>
   <div class="relative border-b border-slate-800">
-    <div ref="scroller" class="relative flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" :aria-label="label" @scroll.passive="updateEdges">
+    <div ref="scroller" class="relative -mb-px flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" :aria-label="label" @scroll.passive="updateEdges">
       <button
         v-for="t in tabs"
         :id="`${idPrefix}-${t.key}`"
@@ -84,7 +84,7 @@ onBeforeUnmount(() => observer?.disconnect())
         role="tab"
         :aria-selected="modelValue === t.key"
         :tabindex="modelValue === t.key ? 0 : -1"
-        class="-mb-px flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:bg-slate-800/60 sm:px-4"
+        class="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3.5 text-sm font-semibold transition-colors focus-visible:-outline-offset-2 sm:px-4"
         :class="
           modelValue === t.key
             ? 'border-rose-500 text-white'

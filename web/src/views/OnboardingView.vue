@@ -194,7 +194,7 @@ async function addFirstEntry() {
               autocomplete="email"
               required
               :placeholder="$t('onboarding.onboardingView.adminYourDomainCom')"
-              class="field placeholder-slate-500"
+              class="field placeholder-slate-400"
             />
           </div>
 
@@ -209,7 +209,7 @@ async function addFirstEntry() {
                 placeholder=""
                 :aria-invalid="passwordHint ? 'true' : undefined"
                 aria-describedby="onboarding-admin-password-hint"
-                class="field pr-12 placeholder-slate-500"
+                class="field pr-12 placeholder-slate-400"
                 @blur="passwordTouched = true"
               />
               <button
@@ -236,7 +236,7 @@ async function addFirstEntry() {
               placeholder=""
               :aria-invalid="confirmHint ? 'true' : undefined"
               aria-describedby="onboarding-admin-confirm-hint"
-              class="field placeholder-slate-500"
+              class="field placeholder-slate-400"
               @blur="confirmTouched = true"
             />
             <p id="onboarding-admin-confirm-hint" class="mt-1.5 min-h-4 text-xs text-danger-400" aria-live="polite">{{ confirmHint }}</p>
@@ -273,7 +273,7 @@ async function addFirstEntry() {
                 @input="updateVehicleNameDefault"
                 type="text"
                 :placeholder="$t('onboarding.onboardingView.makePlaceholder')"
-                class="field placeholder-slate-500"
+                class="field placeholder-slate-400"
               />
             </div>
             <div>
@@ -283,7 +283,7 @@ async function addFirstEntry() {
                 @input="updateVehicleNameDefault"
                 type="text"
                 :placeholder="$t('onboarding.onboardingView.modelPlaceholder')"
-                class="field placeholder-slate-500"
+                class="field placeholder-slate-400"
               />
             </div>
           </div>
@@ -296,7 +296,7 @@ async function addFirstEntry() {
               type="text"
               required
               :placeholder="$t('onboarding.onboardingView.vehicleName')"
-              class="field placeholder-slate-500"
+              class="field placeholder-slate-400"
             />
           </div>
 
@@ -325,7 +325,7 @@ async function addFirstEntry() {
                 min="0"
                 step="1"
                 required
-                class="field placeholder-slate-500"
+                class="field placeholder-slate-400"
               />
             </div>
             <div>
@@ -334,7 +334,7 @@ async function addFirstEntry() {
                 v-model="vehicleVin"
                 type="text"
                 placeholder="VIN"
-                class="field placeholder-slate-500"
+                class="field placeholder-slate-400"
               />
             </div>
           </div>

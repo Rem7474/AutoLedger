@@ -59,7 +59,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString(intlLocale(), { da
     <div class="text-xs text-slate-400">
       {{ $t('tires.tireDisposedCard.kmDrivenWear', { unit: distanceUnit(), total_distance_km: formatDistanceValue(t.total_distance_km), life_progress_pct: formatPercent(Number(t.life_progress_pct)), purchase_price: formatAmount(Number(t.tire.purchase_price || 0), vehicleStore.currency) }) }}
     </div>
-    <div v-if="dismount" class="text-xs text-slate-500">
+    <div v-if="dismount" class="text-xs text-slate-400">
       {{ dismount.odometer
         ? $t('tires.tireDisposedCard.scrappedOnAt', { date: day(dismount.date), odometer: formatDistanceValue(dismount.odometer), unit: distanceUnit() })
         : $t('tires.tireDisposedCard.scrappedOn', { date: day(dismount.date) }) }}

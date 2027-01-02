@@ -167,8 +167,8 @@ const place = (address?: string) => (address || '').split(',')[0]
                   </span>
                 </span>
                 <span v-if="stepOf.has(d.id) || d.carpools?.length" class="mt-1 flex flex-wrap items-center gap-1.5 pl-7">
-                  <span v-if="stepOf.has(d.id)" class="rounded-full border border-slate-600 px-1.5 py-0.5 text-[0.65rem] font-semibold text-slate-200">{{ $t('carpool.carpoolTripModal.leg', { i: stepOf.get(d.id) }) }}</span>
-                  <span v-if="d.carpools?.length" class="rounded-full border border-sky-500/30 bg-sky-500/15 px-1.5 py-0.5 text-[0.65rem] font-semibold text-sky-300" :title="d.carpools.map((c: any) => c.title).join(', ')">{{ $t('drives.drivePicker.alreadyCarpooledIn', { title: d.carpools[0].title }) }}</span>
+                  <span v-if="stepOf.has(d.id)" class="rounded-full border border-slate-600 px-1.5 py-0.5 text-xs font-semibold text-slate-200">{{ $t('carpool.carpoolTripModal.leg', { i: stepOf.get(d.id) }) }}</span>
+                  <span v-if="d.carpools?.length" class="rounded-full border border-sky-500/30 bg-sky-500/15 px-1.5 py-0.5 text-xs font-semibold text-sky-300" :title="d.carpools.map((c: any) => c.title).join(', ')">{{ $t('drives.drivePicker.alreadyCarpooledIn', { title: d.carpools[0].title }) }}</span>
                 </span>
               </label>
             </template>
@@ -198,7 +198,7 @@ const place = (address?: string) => (address || '').split(',')[0]
           <span class="truncate">{{ formatDriveTime(d.start_time) }}{{ $t('drives.tripGroupsPanel.dateSeparator') }}{{ (d.start_address || $t('drives.driveCostModal.start')).split(',')[0] }} → {{ (d.end_address || $t('drives.driveCostModal.end')).split(',')[0] }}</span>
         </span>
         <span class="flex items-center gap-2 shrink-0">
-          <span v-if="d.carpools?.length" class="px-1.5 py-0.5 rounded-full text-[0.65rem] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">{{ $t('drives.drivePicker.alreadyCarpooled') }}</span>
+          <span v-if="d.carpools?.length" class="px-1.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">{{ $t('drives.drivePicker.alreadyCarpooled') }}</span>
           <span class="text-xs text-slate-400">{{ formatDistance(Number(d.distance_km)) }}</span>
         </span>
       </label>

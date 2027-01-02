@@ -30,6 +30,6 @@ function fix() {
         <button type="button" class="quick-chip min-h-11 flex-1 border-slate-700 bg-slate-800 text-slate-200" @click="confirmed = true">{{ $t('quickadd.odometerField.keep') }}</button>
       </div>
     </div>
-    <p v-else-if="below" class="mt-1.5 text-[11px] text-slate-400" role="status">{{ $t('quickadd.odometerField.kept', { last: lastLabel }) }}</p>
+    <p v-else-if="below" class="mt-1.5 text-xs text-slate-400" role="status">{{ $t('quickadd.odometerField.kept', { last: lastLabel }) }}</p>
   </div>
 </template>

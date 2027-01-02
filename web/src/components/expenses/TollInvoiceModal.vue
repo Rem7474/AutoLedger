@@ -85,7 +85,7 @@ function remove() {
       <div>
         <label for="toll-invoice-total" class="mb-1 block text-xs font-semibold text-slate-300">{{ $t('costs.tollInvoice.total', { currency: currencySymbol(currency) }) }}</label>
         <NumberInput text id="toll-invoice-total" v-model="total" min="0" required placeholder="0.00" class="field" :disabled="!canEdit" />
-        <p class="mt-1 text-xs text-slate-500">{{ $t('costs.tollInvoice.totalHelp') }}</p>
+        <p class="mt-1 text-xs text-slate-400">{{ $t('costs.tollInvoice.totalHelp') }}</p>
       </div>
       <div class="rounded-xl border border-slate-700/60 bg-slate-800/50 p-3.5 text-xs space-y-1" data-testid="toll-invoice-trips">
         <p class="flex justify-between gap-3 text-slate-300">
