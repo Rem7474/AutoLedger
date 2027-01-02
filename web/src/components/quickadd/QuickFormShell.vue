@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// Scrollable fields with a submit button pinned at the bottom of the sheet, within thumb reach. The Enter key of the
-// keyboard reads "next" while another field follows, and "done" on the last one, where it submits.
+// Scrollable fields with a submit button pinned at the bottom of the sheet, within thumb reach. The Enter key of a
+// touch keyboard reads "next" while another field follows, where it moves to that field, and "done" on the last one,
+// where it submits. With a mouse, Enter submits from any field.
 import { onMounted, onUpdated, ref } from 'vue'
 import { nextFieldIndex } from '@/utils/formFields'
 
@@ -30,6 +31,7 @@ function setKeyHints() {
 }
 
 function onEnter(event: KeyboardEvent) {
+  if (!window.matchMedia('(pointer: coarse)').matches) return
   const { elements, described } = fields()
   const current = elements.indexOf(event.target as HTMLInputElement)
   if (event.isComposing || current < 0 || !described[current].typed) return
