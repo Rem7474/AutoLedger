@@ -34,9 +34,10 @@ const groups = computed(() => groupRemindersByDue(props.reminders))
 
 <template>
   <div class="space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-start justify-between gap-2">
       <ListSummary
         v-if="reminders.length"
+        class="min-w-0 flex-1"
         role="group"
         :aria-label="$t('expenses.remindersPanel.summary')"
         :chips="[
@@ -51,12 +52,12 @@ const groups = computed(() => groupRemindersByDue(props.reminders))
       <span v-else></span>
       <button
         type="button"
-        class="btn btn-secondary tap-text"
+        class="btn btn-secondary tap shrink-0"
         :aria-expanded="showSettings"
         @click="showSettings = !showSettings"
       >
         <Settings class="w-3.5 h-3.5" />
-        {{ $t('expenses.remindersPanel.settings') }}
+        <span class="max-sm:sr-only">{{ $t('expenses.remindersPanel.settings') }}</span>
         <span v-if="vehicleWebhook?.enabled" class="w-1.5 h-1.5 rounded-full bg-emerald-400" :title="$t('expenses.remindersPanel.active', { type: vehicleWebhook.type })"></span>
       </button>
     </div>

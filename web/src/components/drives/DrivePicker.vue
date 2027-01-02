@@ -109,7 +109,7 @@ const place = (address?: string) => (address || '').split(',')[0]
 <template>
   <div class="space-y-1.5">
     <!-- Which drives are listed: the latest ones, or those around a date -->
-    <div class="flex items-center gap-1.5 text-xs text-slate-400">
+    <div class="flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
       <button type="button" @click="shiftWindow(-2 * DRIVE_WINDOW_DAYS)" class="tap p-1 rounded-lg hover:bg-slate-800 hover:text-white" :title="$t('drives.drivePicker.earlierDrives')" :aria-label="$t('drives.drivePicker.earlierDrives')">
         <ChevronLeft class="w-4 h-4" />
       </button>
