@@ -61,7 +61,7 @@ const summaryChips = computed(() =>
           v-model="searchQuery"
           @input="onSearchInput"
           :placeholder="$t('drives.drivesToolbar.searchShort')"
-          class="w-full rounded-full border border-slate-800 bg-slate-900 pl-10 pr-10 text-white placeholder-slate-500 transition-colors focus:border-rose-500 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+          class="w-full rounded-full border border-slate-800 bg-slate-900 pl-10 pr-10 text-white placeholder-slate-400 transition-colors focus:border-rose-500 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
         />
         <button
           v-if="searchQuery"
@@ -127,7 +127,7 @@ const summaryChips = computed(() =>
           v-model="searchQuery"
           @input="onSearchInput"
           :placeholder="$t('drives.drivesToolbar.searchForACityAddress')"
-          class="w-full rounded-xl border border-slate-800 bg-slate-950 py-1.5 pl-9 pr-8 text-xs text-white placeholder-slate-500 transition-colors focus:border-rose-500 focus:outline-none"
+          class="w-full rounded-xl border border-slate-800 bg-slate-950 py-1.5 pl-9 pr-8 text-xs text-white placeholder-slate-400 transition-colors focus:border-rose-500 focus:outline-none"
         />
         <button
           v-if="searchQuery"

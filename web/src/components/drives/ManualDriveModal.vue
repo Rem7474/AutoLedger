@@ -177,7 +177,7 @@ async function handleSubmit() {
               v-model="energyKwh"
               min="0"
               :placeholder="$t('drives.manualModal.energyPlaceholder')"
-              class="field placeholder-slate-500"
+              class="field placeholder-slate-400"
             />
           </div>
         </div>
@@ -193,7 +193,7 @@ async function handleSubmit() {
               v-model="startAddress"
               type="text"
               :placeholder="$t('drives.manualModal.originPlaceholder')"
-              class="field placeholder-slate-500"
+              class="field placeholder-slate-400"
             />
           </div>
           <div>
@@ -205,7 +205,7 @@ async function handleSubmit() {
               v-model="endAddress"
               type="text"
               :placeholder="$t('drives.manualModal.destinationPlaceholder')"
-              class="field placeholder-slate-500"
+              class="field placeholder-slate-400"
             />
           </div>
         </div>

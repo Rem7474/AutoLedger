@@ -42,7 +42,7 @@ function render() {
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { display: props.showLegend, position: 'bottom', labels: { color: '#94a3b8', font: { size: 11 }, boxWidth: 10, padding: 10 } },
+        legend: { display: props.showLegend, position: 'bottom', labels: { color: '#94a3b8', font: { size: 12 }, boxWidth: 10, padding: 10 } },
         tooltip: {
           callbacks: {
             label: (ctx) => {

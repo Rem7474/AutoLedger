@@ -44,7 +44,7 @@ const pillClass = computed(() => {
         </dd>
       </div>
     </dl>
-    <p class="flex items-start gap-1.5 text-[11px] leading-snug text-slate-500">
+    <p class="flex items-start gap-1.5 text-xs leading-snug text-slate-400">
       <Info class="mt-px h-3 w-3 shrink-0" aria-hidden="true" />
       <span>
         {{ $t(`tires.wearComparison.${comparison.reference}`) }}

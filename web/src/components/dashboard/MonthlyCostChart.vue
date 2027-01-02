@@ -121,7 +121,7 @@ function renderChart() {
           position: 'top',
           labels: {
             color: '#94a3b8',
-            font: { size: 11 },
+            font: { size: 12 },
             boxWidth: 10,
             boxHeight: 10,
             padding: 10,

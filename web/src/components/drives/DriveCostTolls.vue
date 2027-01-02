@@ -315,7 +315,7 @@ watch(
         <div v-if="editingExpenseId !== exp.id" class="flex items-center justify-between gap-2">
           <span>
             {{ exp.type === 'TOLL' ? $t('drives.driveCostModal.toll') : exp.type }}
-            <span v-if="exp.source === 'AUTO_TOLL'" class="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400 font-medium" :title="$t('drives.driveCostModal.calculatedAutomaticallyFromTheGps')">{{ $t('drives.driveCostModal.auto') }}</span>
+            <span v-if="exp.source === 'AUTO_TOLL'" class="text-xs px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400 font-medium" :title="$t('drives.driveCostModal.calculatedAutomaticallyFromTheGps')">{{ $t('drives.driveCostModal.auto') }}</span>
             <span v-if="exp.notes" class="text-slate-400">({{ exp.notes }})</span>
             <span v-if="exp.trip_group_id && !selectedCostDrive.is_trip_group" class="text-sky-400"> {{ $t('drives.driveCostModal.shareOfATripCosting', { amount: formatAmount(exp.amount, exp.currency || vehicleCurrency) }) }}</span>
           </span>

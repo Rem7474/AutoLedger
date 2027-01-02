@@ -438,7 +438,7 @@ async function deleteOwnershipAction() {
               <label for="own-lease-end-value" class="block text-xs font-semibold text-slate-300 mb-1">{{ $t('vehicles.ownershipWizardModal.leaseEndValue', { cur: currencySymbol(currency) }) }}</label>
               <NumberInput id="own-lease-end-value" v-model="ownershipForm.expected_resale_value" min="0" :placeholder="$t('common.example', { value: '22000' })" class="field" />
             </div>
-            <p class="sm:col-span-2 text-xs text-slate-500">{{ $t('vehicles.ownershipWizardModal.leaseValueHint') }}</p>
+            <p class="sm:col-span-2 text-xs text-slate-400">{{ $t('vehicles.ownershipWizardModal.leaseValueHint') }}</p>
           </div>
         </div>
       </div>

@@ -61,7 +61,7 @@ function draw() {
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: { position: 'top', labels: { color: AXIS_TEXT, font: { size: 11 } } },
+        legend: { position: 'top', labels: { color: AXIS_TEXT, font: { size: 12 } } },
         tooltip: { callbacks: { label: (ctx) => (ctx.raw == null ? '' : t('dashboard.energyBatterySection.tooltip', { label: ctx.dataset.label, value: fmt(Number(ctx.raw), 1) })) } },
       },
       scales: {

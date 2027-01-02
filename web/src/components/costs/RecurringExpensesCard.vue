@@ -27,7 +27,7 @@ function frequencyLabel(months: number | null | undefined): string {
         <RefreshCw class="size-3.5 text-slate-400" aria-hidden="true" />
         {{ $t('costs.recurringCard.title') }}
       </h2>
-      <span class="text-xs text-slate-500">{{ items.length }}</span>
+      <span class="text-xs text-slate-400">{{ items.length }}</span>
     </header>
     <ul class="divide-y divide-slate-800/80">
       <li v-for="item in items" :key="item.id">

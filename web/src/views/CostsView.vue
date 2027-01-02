@@ -478,7 +478,7 @@ const chipClass = (key: CostFilterKey) => {
           </div>
         </MonthSection>
         <InfiniteSentinel v-if="hasMore" :loading="loadingMore" :error="moreError" :label="$t('costs.list.loadMore')" @more="loadMore" />
-        <p v-if="filter === 'all'" class="px-1 text-xs text-slate-500">{{ $t('costs.estimateNote') }}</p>
+        <p v-if="filter === 'all'" class="px-1 text-xs text-slate-400">{{ $t('costs.estimateNote') }}</p>
       </div>
     </template>
 

@@ -84,7 +84,7 @@ function draw() {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { position: 'bottom', labels: { color: AXIS_TEXT, font: { size: 11 }, boxWidth: 10 } },
+          legend: { position: 'bottom', labels: { color: AXIS_TEXT, font: { size: 12 }, boxWidth: 10 } },
           tooltip: {
             callbacks: {
               label: (ctx) => ` ${ctx.dataset.label}: ${mode.value === 'energy' ? `${formatNumber(Number(ctx.raw), 1)} kWh` : formatAmount(Number(ctx.raw), props.currency)}`,
@@ -216,7 +216,7 @@ onBeforeUnmount(() => {
                 <td class="py-1.5 pr-2">
                   <span class="inline-block w-2.5 h-2.5 rounded-full mr-1.5" :style="{ backgroundColor: colors[g.key] }"></span>
                   <span class="font-semibold text-white">{{ groupLabel(g, unclassifiedLabel, outsideLabel) }}</span>
-                  <span v-if="showCategory(g)" class="text-slate-500"> · {{ $t(placeCategoryKey(g.category!)) }}</span>
+                  <span v-if="showCategory(g)" class="text-slate-400"> · {{ $t(placeCategoryKey(g.category!)) }}</span>
                   <p class="text-slate-400">
                     {{ $t('expenses.chargingInsights.sessionsCount', { count: g.sessions }, g.sessions) }}
                     <template v-if="g.free_sessions"> · {{ $t('expenses.chargingInsights.free', { count: g.free_sessions }) }}</template>
@@ -231,12 +231,12 @@ onBeforeUnmount(() => {
           </table>
         </div>
       </div>
-      <p class="text-xs text-slate-500">{{ $t('expenses.chargingInsights.basis') }}</p>
+      <p class="text-xs text-slate-400">{{ $t('expenses.chargingInsights.basis') }}</p>
       <p v-if="share > 0.05" class="text-xs text-warning-400">
         {{ $t('expenses.chargingInsights.noteUnclassified', { share: formatPercent(share * 100, 0) }) }}
         <button type="button" class="underline hover:text-warning-300" @click="emit('manage-places')">{{ $t('expenses.chargingInsights.classify') }}</button>
       </p>
-      <p v-if="stats.summary.zero_kwh_sessions" class="text-xs text-slate-500">{{ $t('expenses.chargingInsights.noteZero', { count: stats.summary.zero_kwh_sessions }, stats.summary.zero_kwh_sessions) }}</p>
+      <p v-if="stats.summary.zero_kwh_sessions" class="text-xs text-slate-400">{{ $t('expenses.chargingInsights.noteZero', { count: stats.summary.zero_kwh_sessions }, stats.summary.zero_kwh_sessions) }}</p>
     </div>
     <div v-if="!isMobile" class="space-y-3 border-t border-slate-800 pt-4" data-testid="charging-months">
       <div class="flex flex-wrap items-center justify-between gap-2">

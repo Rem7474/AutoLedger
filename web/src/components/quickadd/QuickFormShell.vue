@@ -1,5 +1,9 @@
 <script setup lang="ts">
-// Scrollable fields with a submit button pinned at the bottom of the sheet, within thumb reach.
+// Scrollable fields with a submit button pinned at the bottom of the sheet, within thumb reach. The Enter key of the
+// keyboard reads "next" while another field follows, and "done" on the last one, where it submits.
+import { onMounted, onUpdated, ref } from 'vue'
+import { nextFieldIndex } from '@/utils/formFields'
+
 defineProps<{
   submitLabel: string
   saving?: boolean
@@ -7,10 +11,47 @@ defineProps<{
 }>()
 
 defineEmits<{ submit: [] }>()
+
+const TYPED = ['text', 'number', 'search', 'email', 'tel', 'url', 'password']
+const form = ref<HTMLFormElement | null>(null)
+
+function fields() {
+  const elements: HTMLInputElement[] = form.value ? Array.from(form.value.querySelectorAll('input')) : []
+  const described = elements.map((el) => ({ visible: el.getClientRects().length > 0, typed: TYPED.includes(el.type), disabled: el.disabled }))
+  return { elements, described }
+}
+
+// Which field is last changes with the sections that open and close
+function setKeyHints() {
+  const { elements, described } = fields()
+  elements.forEach((el, i) => {
+    if (described[i].typed) el.setAttribute('enterkeyhint', nextFieldIndex(described, i) < 0 ? 'done' : 'next')
+  })
+}
+
+function onEnter(event: KeyboardEvent) {
+  const { elements, described } = fields()
+  const current = elements.indexOf(event.target as HTMLInputElement)
+  if (event.isComposing || current < 0 || !described[current].typed) return
+  const next = nextFieldIndex(described, current)
+  if (next < 0) return
+  event.preventDefault()
+  elements[next].focus()
+}
+
+onMounted(setKeyHints)
+onUpdated(setKeyHints)
 </script>
 
 <template>
-  <form class="flex min-h-0 flex-1 flex-col" novalidate @submit.prevent="$emit('submit')">
+  <form
+    ref="form"
+    class="flex min-h-0 flex-1 flex-col"
+    novalidate
+    @submit.prevent="$emit('submit')"
+    @focusin="setKeyHints"
+    @keydown.enter="onEnter"
+  >
     <div class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
       <slot />
     </div>

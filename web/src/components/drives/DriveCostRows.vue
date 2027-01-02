@@ -59,11 +59,11 @@ const hybridSub = computed(() => {
     :currency="currency"
   >
     <template #badge>
-      <span v-if="drive.costs?.fuel_only && drive.costs?.energy_source === 'UNKNOWN'" class="text-[9px] px-1.5 py-0.5 rounded bg-warning-500/10 text-warning-400 font-medium">{{ $t('drives.driveCostModal.fuelUnknown') }}</span>
+      <span v-if="drive.costs?.fuel_only && drive.costs?.energy_source === 'UNKNOWN'" class="text-xs px-1.5 py-0.5 rounded bg-warning-500/10 text-warning-400 font-medium">{{ $t('drives.driveCostModal.fuelUnknown') }}</span>
       <span v-else-if="drive.costs?.fuel_only" />
-      <span v-else-if="hybrid?.kind === 'unknown'" class="text-[9px] px-1.5 py-0.5 rounded bg-warning-500/10 text-warning-400 font-medium">{{ $t('drives.driveCostModal.hybridUnknown') }}</span>
-      <span v-else-if="drive.costs?.electricity_rate_source === 'UNKNOWN'" class="text-[9px] px-1.5 py-0.5 rounded bg-warning-500/10 text-warning-400 font-medium">{{ $t('drives.driveCostModal.rateUnknown') }}</span>
-      <span v-else-if="drive.costs?.energy_source === 'DEFAULT'" class="text-[9px] px-1.5 py-0.5 rounded bg-warning-500/10 text-warning-400 font-medium">{{ $t('drives.driveCostModal.estimate') }}</span>
+      <span v-else-if="hybrid?.kind === 'unknown'" class="text-xs px-1.5 py-0.5 rounded bg-warning-500/10 text-warning-400 font-medium">{{ $t('drives.driveCostModal.hybridUnknown') }}</span>
+      <span v-else-if="drive.costs?.electricity_rate_source === 'UNKNOWN'" class="text-xs px-1.5 py-0.5 rounded bg-warning-500/10 text-warning-400 font-medium">{{ $t('drives.driveCostModal.rateUnknown') }}</span>
+      <span v-else-if="drive.costs?.energy_source === 'DEFAULT'" class="text-xs px-1.5 py-0.5 rounded bg-warning-500/10 text-warning-400 font-medium">{{ $t('drives.driveCostModal.estimate') }}</span>
     </template>
   </CostItemRow>
 
@@ -79,8 +79,8 @@ const hybridSub = computed(() => {
     :currency="currency"
   >
     <template #badge>
-      <span v-if="drive.costs?.tires_rate_source === 'UNKNOWN'" class="text-[9px] px-1.5 py-0.5 rounded bg-warning-500/10 text-warning-400 font-medium">{{ $t('drives.driveCostModal.rateUnknown') }}</span>
-      <span v-else-if="drive.costs?.tires_rate_source === 'INCLUDED_IN_LEASE'" class="text-[9px] px-1.5 py-0.5 rounded bg-success-500/10 text-success-400 font-medium">{{ $t('drives.driveCostModal.includedInTheLease2') }}</span>
+      <span v-if="drive.costs?.tires_rate_source === 'UNKNOWN'" class="text-xs px-1.5 py-0.5 rounded bg-warning-500/10 text-warning-400 font-medium">{{ $t('drives.driveCostModal.rateUnknown') }}</span>
+      <span v-else-if="drive.costs?.tires_rate_source === 'INCLUDED_IN_LEASE'" class="text-xs px-1.5 py-0.5 rounded bg-success-500/10 text-success-400 font-medium">{{ $t('drives.driveCostModal.includedInTheLease2') }}</span>
     </template>
   </CostItemRow>
 
@@ -96,8 +96,8 @@ const hybridSub = computed(() => {
     :currency="currency"
   >
     <template #badge>
-      <span v-if="drive.costs?.maintenance_rate_source === 'UNKNOWN'" class="text-[9px] px-1.5 py-0.5 rounded bg-warning-500/10 text-warning-400 font-medium">{{ $t('drives.driveCostModal.rateUnknown') }}</span>
-      <span v-else-if="drive.costs?.maintenance_rate_source === 'INCLUDED_IN_LEASE'" class="text-[9px] px-1.5 py-0.5 rounded bg-success-500/10 text-success-400 font-medium">{{ $t('drives.driveCostModal.includedInTheLease2') }}</span>
+      <span v-if="drive.costs?.maintenance_rate_source === 'UNKNOWN'" class="text-xs px-1.5 py-0.5 rounded bg-warning-500/10 text-warning-400 font-medium">{{ $t('drives.driveCostModal.rateUnknown') }}</span>
+      <span v-else-if="drive.costs?.maintenance_rate_source === 'INCLUDED_IN_LEASE'" class="text-xs px-1.5 py-0.5 rounded bg-success-500/10 text-success-400 font-medium">{{ $t('drives.driveCostModal.includedInTheLease2') }}</span>
     </template>
   </CostItemRow>
 
@@ -115,22 +115,22 @@ const hybridSub = computed(() => {
     <template #badge>
       <span
         v-if="drive.costs?.insurance_source === 'RECORDED_EXPENSES'"
-        class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-medium"
+        class="text-xs px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-medium"
         :title="$t('drives.driveCostModal.premiumsPaidOverTheLast')"
       >
         {{ $t('drives.driveCostModal.actualPremiums') }}
       </span>
-      <span v-else-if="drive.costs?.insurance_source === 'INCLUDED_IN_LEASE'" class="text-[9px] px-1.5 py-0.5 rounded bg-success-500/10 text-success-400 font-medium">
+      <span v-else-if="drive.costs?.insurance_source === 'INCLUDED_IN_LEASE'" class="text-xs px-1.5 py-0.5 rounded bg-success-500/10 text-success-400 font-medium">
         {{ $t('drives.driveCostModal.includedInTheLease') }}
       </span>
       <span
         v-else-if="drive.costs?.insurance_source === 'INSUFFICIENT_DISTANCE'"
-        class="text-[9px] px-1.5 py-0.5 rounded bg-warning-500/10 text-warning-400 font-medium"
+        class="text-xs px-1.5 py-0.5 rounded bg-warning-500/10 text-warning-400 font-medium"
         :title="$t('drives.driveCostModal.lessThan500KmDriven', { min: formatDistance(500) })"
       >
         {{ $t('drives.driveCostModal.notEnoughKm') }}
       </span>
-      <span v-else class="text-[9px] px-1.5 py-0.5 rounded bg-warning-500/10 text-warning-400 font-medium" :title="$t('drives.driveCostModal.noInsurancePremiumRecordedIn')">
+      <span v-else class="text-xs px-1.5 py-0.5 rounded bg-warning-500/10 text-warning-400 font-medium" :title="$t('drives.driveCostModal.noInsurancePremiumRecordedIn')">
         {{ $t('drives.driveCostModal.notEntered') }}
       </span>
     </template>

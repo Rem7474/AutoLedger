@@ -62,7 +62,7 @@ function baseOptions(unit: string) {
     maintainAspectRatio: false,
     interaction: { mode: 'index' as const, intersect: false },
     plugins: {
-      legend: { position: 'top' as const, labels: { color: AXIS_TEXT, font: { size: 11 } } },
+      legend: { position: 'top' as const, labels: { color: AXIS_TEXT, font: { size: 12 } } },
       tooltip: {
         callbacks: {
           label: (ctx: any) => (ctx.raw === null || ctx.raw === undefined ? '' : `${ctx.dataset.label} : ${fmt(Number(ctx.raw), 2)} ${unit}`),
