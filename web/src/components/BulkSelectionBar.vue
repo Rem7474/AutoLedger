@@ -4,6 +4,7 @@ import { X, MoreVertical } from '@/icons'
 import { barActions, phoneShortcuts, sheetOrder, type SelectionAction } from '@/utils/selectionActions'
 import { hasOpenEscapeLayer, useEscapeToClose } from '@/composables/useEscapeToClose'
 import { useIsMobile } from '@/composables/useIsMobile'
+import { useSelectionHidesFab } from '@/composables/useQuickAddFab'
 import ModalShell from '@/components/ModalShell.vue'
 
 const props = withDefaults(
@@ -33,6 +34,7 @@ const emit = defineEmits<{
 // close button and the counter on the left, the first actions as icons and "More" on the right; "More" opens a sheet
 // with every action, the ones that do not apply greyed with their reason.
 const isMobile = useIsMobile()
+useSelectionHidesFab(() => props.count > 0)
 
 // The "More" popover holds the occasional actions, so the bar keeps one primary action and a few secondary ones
 const moreOpen = ref(false)

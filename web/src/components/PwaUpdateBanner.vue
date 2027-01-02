@@ -20,7 +20,7 @@ const visible = computed(() => updateAvailable.value && !dismissed.value)
       v-if="visible"
       role="status"
       aria-live="polite"
-      class="card fixed left-3 right-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:left-auto md:right-4 md:bottom-4 z-50 flex items-center gap-3 border-info-500/30 p-3 shadow-xl shadow-slate-950/60"
+      class="card fixed left-3 right-3 bottom-(--above-fab) md:left-auto md:right-4 md:bottom-4 z-50 flex items-center gap-3 border-info-500/30 p-3 shadow-xl shadow-slate-950/60"
     >
       <RefreshCw
         class="h-4 w-4 shrink-0 text-info-400"

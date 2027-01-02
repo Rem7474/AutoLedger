@@ -18,6 +18,8 @@ import { savedDataAt } from '@/services/reachability'
 import LoadError from '@/components/LoadError.vue'
 import NoVehicleState from '@/components/NoVehicleState.vue'
 import QuickAddSheet from '@/components/quickadd/QuickAddSheet.vue'
+import QuickAddFab from '@/components/quickadd/QuickAddFab.vue'
+import { useQuickAddFab } from '@/composables/useQuickAddFab'
 
 const route = useRoute()
 const router = useRouter()
@@ -55,6 +57,7 @@ watch(
 )
 const authStore = useAuthStore()
 const vehicleStore = useVehicleStore()
+const { canQuickAdd } = useQuickAddFab()
 
 const showDashboardLayout = computed(() => {
   return (
@@ -111,7 +114,12 @@ onMounted(async () => {
   <div v-if="showDashboardLayout" class="flex h-dvh overflow-hidden bg-slate-950">
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-rose-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">{{ $t('shell.a11y.skipToContent') }}</a>
     <Navigation />
-    <div ref="scroller" class="app-scroll flex-1 flex flex-col min-w-0 overflow-y-auto overflow-x-hidden pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0">
+    <!-- The bottom padding of a phone clears the tab bar, and the "+" when there is one: the last row stays readable -->
+    <div
+      ref="scroller"
+      class="app-scroll flex-1 flex flex-col min-w-0 overflow-y-auto overflow-x-hidden md:pb-0"
+      :class="canQuickAdd ? 'max-md:pb-[calc(var(--above-fab)-1rem)] max-md:scroll-pb-(--above-fab)' : 'max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))]'"
+    >
       <TopBar />
       <ConnectionBanner />
       <PullRefreshIndicator :offset="pullOffset" :armed="pullArmed" :pulling="pulling" :refreshing="refreshing" />
@@ -131,6 +139,8 @@ onMounted(async () => {
         <router-view v-else />
       </main>
     </div>
+    <!-- After the page in the DOM: the focus reaches it once the content is done -->
+    <QuickAddFab />
   </div>
 
   <div v-else class="h-full overflow-y-auto bg-slate-950">

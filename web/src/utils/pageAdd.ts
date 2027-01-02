@@ -1,8 +1,8 @@
 import { computed, shallowRef } from 'vue'
 import type { AddKind } from '@/utils/quickAdd'
 
-// What the page on screen adds. On a phone its button is not shown: the "+" of the top bar is the one add button, and
-// its list puts the page's own action first.
+// What the page on screen adds. On a phone its button is not shown: the floating "+" is the one add button, and its list
+// puts the page's own action first.
 export interface PageAdd {
   label: string
   /** The line of the list this action is; without it the action is a line of its own (a tire set, a reminder). */

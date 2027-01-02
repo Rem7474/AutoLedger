@@ -645,3 +645,11 @@ select option:disabled {
     background-color: var(--color-slate-800);
   }
 }
+
+/* The floating "+" of a phone (QuickAddFab): a 3.5rem square 0.5rem above the tab bar. What shares the bottom of the
+   screen with it is placed from these: the period bar beside it (--fab-room), toasts and banners above it. */
+:root {
+  --fab-bottom: calc(4.0625rem + max(0.25rem, env(safe-area-inset-bottom)));
+  --fab-room: 4.75rem;
+  --above-fab: calc(var(--fab-bottom) + 4rem);
+}

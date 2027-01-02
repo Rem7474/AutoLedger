@@ -5,8 +5,8 @@ import { useVehicleStore } from '@/stores/vehicle'
 import { registerPageAdd } from '@/utils/pageAdd'
 import type { AddKind } from '@/utils/quickAdd'
 
-// The add button of a page. A phone has one add button, the "+" of the top bar: there this one is not drawn and its
-// action heads the "+" list. It stays on the page when there is no "+" (a vehicle that is only viewed, or none yet).
+// The add button of a page. A phone has one add button, the floating "+": there this one is not drawn and its action
+// heads the "+" list. It stays on the page when there is no "+" (a vehicle that is only viewed, or none yet).
 // `kind` is the line of that list the action stands for. Without it the action is a line of its own, named by `plusLabel`
 // when the button's own words are too short there; null leaves it out, for an action the list already covers.
 const props = defineProps<{ label: string; plusLabel?: string | null; kind?: AddKind }>()
