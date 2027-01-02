@@ -2,11 +2,14 @@
 import { intlLocale, t } from '@/i18n'
 import { computed, ref, watch, onMounted } from 'vue'
 import { useRefreshHandler } from '@/composables/usePullToRefresh'
-import { Fuel, Gauge, Lock } from '@/icons'
+import { Fuel, Gauge, Lock, Plus } from '@/icons'
 import ModalShell from '@/components/ModalShell.vue'
 import OdometerReadingForm from '@/components/manual/OdometerReadingForm.vue'
 import { useIsMobile } from '@/composables/useIsMobile'
 import EmptyState from '@/components/EmptyState.vue'
+import ListSkeleton from '@/components/ListSkeleton.vue'
+import LoadError from '@/components/LoadError.vue'
+import { useVehicleResource } from '@/composables/useVehicleResource'
 import CardOpenButton from '@/components/CardOpenButton.vue'
 import BulkSelectionBar from '@/components/BulkSelectionBar.vue'
 import RowSelectBox from '@/components/RowSelectBox.vue'
@@ -39,8 +42,31 @@ const props = defineProps<{
 const vehicleStore = useVehicleStore()
 const { showAlert } = useConfirm()
 
-const readings = ref<any[]>([])
-const fuelLogs = ref<any[]>([])
+// `data` stays null until a load succeeds: a failed or pending load is never read as "no reading"
+type History = { readings: any[]; fuelLogs: any[]; fuelError: string | null }
+const { data, loading, error, load } = useVehicleResource<History | null>(() => null, async (vehicleId): Promise<History> => {
+  let fuelError: string | null = null
+  const [list, fuel] = await Promise.all([
+    api.getOdometerCheckpoints(vehicleId),
+    // The readings are shown without the fill-ups when only those fail, and the failure is said
+    capabilitiesOf(props.vehicle).refuels
+      ? api.getFuelLogs(vehicleId).catch((err: any) => {
+          fuelError = err?.message ?? ''
+          return null
+        })
+      : Promise.resolve(null),
+  ])
+  const keptFuelLogs: any[] = fuelError === null ? [] : (data.value?.fuelLogs ?? [])
+  return { readings: list, fuelLogs: fuel?.logs ?? keptFuelLogs, fuelError }
+})
+const loadError = computed(() => error.value ?? data.value?.fuelError ?? null)
+const readings = computed<any[]>({
+  get: () => data.value?.readings ?? [],
+  set: (list) => {
+    if (data.value) data.value = { ...data.value, readings: list }
+  },
+})
+const fuelLogs = computed(() => data.value?.fuelLogs ?? [])
 // The readings plus the fill-ups that carry a mileage: both feed the monthly smoothing and the estimates
 const history = computed(() => mergeOdometerHistory(readings.value, fuelLogs.value))
 // The latest mileage of the history, and what the vehicle has driven since: the figures the page opens on
@@ -62,7 +88,6 @@ const sections = computed(() => {
     return { ...s, label: monthSectionLabel(s.month, today, intlLocale()), subtotal: km === undefined ? null : `+${formatDistance(km)}` }
   })
 })
-const loading = ref(false)
 const { explainStaleWrite } = useStaleWrite()
 const editingId = ref<string | null>(null)
 const editingVersion = ref<number | undefined>(undefined)
@@ -75,23 +100,8 @@ const form = ref({
   notes: '',
 })
 
-// `silent` reloads behind the list that is already shown (pull to refresh) instead of swapping it for the loading state.
-async function load(silent = false) {
-  if (!silent) loading.value = true
-  try {
-    const refuels = capabilitiesOf(props.vehicle).refuels
-    const [list, fuel] = await Promise.all([
-      api.getOdometerCheckpoints(props.vehicle.id),
-      refuels ? api.getFuelLogs(props.vehicle.id).catch((err: any) => { console.error('Failed to load fill-ups', err); return null }) : Promise.resolve(null),
-    ])
-    readings.value = list
-    fuelLogs.value = fuel?.logs ?? []
-  } catch (err: any) {
-    void showAlert(t('manual.odometerReadingsPanel.loadError', { message: err.message }), t('shell.confirm.error'), 'danger')
-  } finally {
-    loading.value = false
-  }
-}
+// Reloads behind the rows on screen (pull to refresh, after a write); with nothing shown yet, through the skeleton
+const reload = () => load(data.value !== null)
 
 function resetForm() {
   editingId.value = null
@@ -101,6 +111,11 @@ function resetForm() {
     odometer: props.vehicle?.current_odometer ? String(Math.round(props.vehicle.current_odometer)) : '',
     notes: '',
   }
+}
+
+function openAddForm() {
+  resetForm()
+  formOpen.value = true
 }
 
 function startEdit(r: any) {
@@ -135,7 +150,7 @@ async function saveAction() {
     }
     formOpen.value = false
     resetForm()
-    await load(true)
+    await reload()
     // A reading raises the odometer of a combustion vehicle and reshapes the monthly smoothing
     await vehicleStore.fetchVehicles()
     vehicleStore.lastSyncTimestamp = Date.now()
@@ -143,7 +158,7 @@ async function saveAction() {
     if (await explainStaleWrite(err)) {
       formOpen.value = false
       resetForm()
-      await load(true)
+      await reload()
       return
     }
     void showAlert(t('common.errorWithMessage', { message: err.message }), t('shell.confirm.error'), 'danger')
@@ -167,7 +182,7 @@ function remove(r: any) {
     },
     commit: () => api.deleteOdometerCheckpoint(props.vehicle.id, r.id),
     committed: () => {
-      void load(true)
+      void reload()
       vehicleStore.lastSyncTimestamp = Date.now()
     },
     onError: (err: any) => void showAlert(t('common.errorWithMessage', { message: err.message }), t('shell.confirm.error'), 'danger'),
@@ -184,7 +199,7 @@ function removeMany(items: any[]) {
     message: t('manual.odometerReadingsPanel.readingsDeleted', { count: items.length }),
     remove: (r) => api.deleteOdometerCheckpoint(props.vehicle.id, r.id),
     committed: () => {
-      void load(true)
+      void reload()
       vehicleStore.lastSyncTimestamp = Date.now()
     },
     onError: (err: any) => void showAlert(t('common.errorWithMessage', { message: err.message }), t('shell.confirm.error'), 'danger'),
@@ -222,7 +237,7 @@ onMounted(() => {
   resetForm()
   void load()
 })
-useRefreshHandler(() => load(true))
+useRefreshHandler(reload)
 </script>
 
 <template>
@@ -291,14 +306,25 @@ useRefreshHandler(() => load(true))
         <div v-if="isMobile">
           <slot name="tools" />
         </div>
-        <span v-else class="text-xs text-slate-400">{{ $t('manual.odometerReadingsPanel.pointS', { length: history.length }) }}</span>
+        <span v-else-if="data && !loading && (history.length > 0 || loadError === null)" class="text-xs text-slate-400">{{ $t('manual.odometerReadingsPanel.pointS', { length: history.length }) }}</span>
       </div>
 
-      <div v-if="loading" class="py-8 text-center text-xs text-slate-400">{{ $t('manual.odometerReadingsPanel.loadingTheReadings') }}</div>
+      <LoadError v-if="!loading && loadError !== null" :message="loadError" @retry="load()" />
 
-      <EmptyState v-else-if="history.length === 0" compact :title="$t('manual.odometerReadingsPanel.noManualReadingYet')" />
+      <ListSkeleton v-if="loading || (!data && loadError === null)" :label="$t('manual.odometerReadingsPanel.loadingTheReadings')" />
 
-      <div v-else class="space-y-2">
+      <EmptyState v-else-if="history.length === 0 && loadError === null" :icon="Gauge" :title="$t('manual.odometerReadingsPanel.noManualReadingYet')">
+        {{ $t('manual.odometerReadingsPanel.noReadingHint') }}
+        <!-- A wide screen has the form on the page already -->
+        <template v-if="canEdit && isMobile" #actions>
+          <button type="button" class="btn btn-secondary" @click="openAddForm">
+            <Plus class="w-4 h-4" aria-hidden="true" />
+            {{ $t('manual.odometerReadingsPanel.add') }}
+          </button>
+        </template>
+      </EmptyState>
+
+      <div v-else-if="history.length > 0" class="space-y-2">
         <BulkSelectionBar v-if="canEdit" :count="selectedIds.length" :actions="actions" @clear="clear" />
         <SelectionHint v-if="canEdit && manualReadings.length > 0" />
         <MonthSection v-for="section in sections" :key="section.month" :label="section.label" :subtotal="section.subtotal">

@@ -73,6 +73,7 @@
   },
   "odometerReadingsPanel": {
     "noManualReadingYet": "Aucun relevé pour l'instant",
+    "noReadingHint": "Les kilométrages relevés au compteur s'affichent ici, mois par mois.",
     "fromHomeAssistant": "Home Assistant",
     "fromHomeAssistantHint": "Relevé remonté par l'intégration Home Assistant, un point par jour. Il ne peut pas être modifié, seulement supprimé.",
     "loadingTheReadings": "Chargement des relevés...",
@@ -88,7 +89,6 @@
     "add": "Ajouter le relevé",
     "editReading": "Modifier le relevé de {km} {unit}",
     "deleteReading": "Supprimer le relevé de {km} {unit}",
-    "loadError": "Erreur de chargement des relevés : {message}",
     "validOdometer": "Veuillez saisir un kilométrage d'odomètre valide",
     "readingsDeleted": "{count} relevés supprimés",
     "readingDeleted": "Relevé supprimé",
