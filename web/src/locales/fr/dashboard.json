@@ -434,7 +434,12 @@
       "carpools": "covoiturages",
       "tires": "pneus",
       "ownership": "achat ou contrat",
-      "tco": "coûts"
+      "tco": "coûts",
+      "driver_shares": "conducteurs"
     }
+  },
+  "driverShares": {
+    "title": "Conducteurs",
+    "subtitle": "Distance par conducteur sur les 12 derniers mois"
   }
 }

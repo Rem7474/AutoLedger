@@ -312,6 +312,12 @@ export function ownershipStepError(f: OwnershipForm, step: number): string | nul
   return null
 }
 
+// The name of who drove a drive when it is not the default driver of the vehicle, whose drives go without saying.
+export function otherDriverName(drive: { driver_id?: string | null; driver_name?: string | null }, defaultDriverId?: string | null): string | null {
+  if (!drive.driver_id || drive.driver_id === defaultDriverId) return null
+  return drive.driver_name || null
+}
+
 // The default driver of a vehicle among its people: the chosen one, else the one flagged by the server.
 export function defaultDriver<T extends { id: string; is_default?: boolean }>(people: T[], defaultDriverId?: string | null): T | undefined {
   return people.find((p) => p.id === defaultDriverId) ?? people.find((p) => p.is_default)

@@ -128,7 +128,9 @@
     "removePersonMessage": "Les trajets de {name} redeviennent non assignés.",
     "takeOverDriver": "Associer à un conducteur existant",
     "noExistingDriver": "Nouveau conducteur",
-    "takeOverDriverOption": "Reprendre l'historique de {name}"
+    "takeOverDriverOption": "Reprendre l'historique de {name}",
+    "rename": "Renommer",
+    "renameDriver": "Renommer {name}"
   },
   "vehiclesView": {
     "deleteTitle": "Supprimer le véhicule",

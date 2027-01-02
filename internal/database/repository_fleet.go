@@ -3,7 +3,6 @@ package database
 import (
 	"context"
 	"fmt"
-	"math"
 	"time"
 
 	"github.com/teslacost/teslacost/internal/apierror"
@@ -56,7 +55,7 @@ func (r *Repository) GetFleetSummary(ctx context.Context, userID, timezone strin
 	}
 	now := time.Now().In(loc)
 	startOfMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loc)
-	startOfHistory := startOfMonth.AddDate(0, -11, 0)
+	startOfHistory := driverHistoryStart(now)
 	res.CurrentMonth = now.Format("2006-01")
 
 	// 1. Per-vehicle current month distance
@@ -234,51 +233,9 @@ func (r *Repository) GetFleetSummary(ctx context.Context, userID, timezone strin
 	}
 
 	// 5. Member Km Shares
-	// A drive counts for its driver, else for the default driver of its vehicle. The same person
-	// is one line across vehicles: by account when linked, else by name.
-	driverSharesQuery := `
-		SELECT COALESCE(MIN(p.id::text), 'other') AS person_id,
-		       COALESCE(MIN(p.name), 'Other') AS driver_name,
-		       COALESCE(SUM(d.distance_km), 0) AS total_km
-		FROM drives d
-		JOIN vehicles v ON v.id = d.vehicle_id
-		LEFT JOIN vehicle_people p ON p.id = COALESCE(d.driver_id, v.default_driver_id)
-		WHERE v.id::text = ANY($1)
-		  AND d.deleted_upstream_at IS NULL
-		  AND d.start_time >= $2
-		GROUP BY COALESCE(p.user_id::text, LOWER(p.name))
-		ORDER BY total_km DESC;
-	`
-	totalFleetKm := 0.0
-	rows, err = r.pool.Query(ctx, driverSharesQuery, vehicleIDs, startOfHistory)
-	if err == nil {
-		type driverRaw struct {
-			id   string
-			name string
-			km   float64
-		}
-		var rawList []driverRaw
-		for rows.Next() {
-			var dr driverRaw
-			if err := rows.Scan(&dr.id, &dr.name, &dr.km); err == nil {
-				totalFleetKm += dr.km
-				rawList = append(rawList, dr)
-			}
-		}
-		rows.Close()
-
-		for _, dr := range rawList {
-			pct := 0.0
-			if totalFleetKm > 0 {
-				pct = math.Round((dr.km/totalFleetKm)*1000) / 10.0 // 1 decimal place
-			}
-			res.MemberKmShares = append(res.MemberKmShares, models.MemberKmShare{
-				PersonID:    dr.id,
-				DisplayName: dr.name,
-				DistanceKm:  math.Round(dr.km*10) / 10.0,
-				Percentage:  pct,
-			})
-		}
+	// A split that cannot be read leaves the list empty, the rest of the summary stands
+	if shares, err := r.driverKmShares(ctx, vehicleIDs, startOfHistory); err == nil {
+		res.MemberKmShares = shares
 	}
 
 	return res, nil

@@ -19,6 +19,12 @@ type fakeDashboardStore struct {
 	carpoolErr   error
 	tires        []models.Tire
 	tiresErr     error
+	shares       []models.MemberKmShare
+	sharesErr    error
+}
+
+func (f *fakeDashboardStore) ListDriverShares(_ context.Context, _, _ string) ([]models.MemberKmShare, error) {
+	return f.shares, f.sharesErr
 }
 
 func (f *fakeDashboardStore) ListMaintenanceReminders(_ context.Context, _ string, _ float64) ([]models.MaintenanceReminder, error) {
@@ -61,6 +67,7 @@ func TestDashboardServiceGetDashboardEV(t *testing.T) {
 		tco:    &TCOSummary{CurrentMonth: "2026-12"},
 		alerts: []DataAlert{{Kind: "amount_outlier", Category: "TOLL"}},
 	}
+	store.shares = []models.MemberKmShare{{DisplayName: "Léa", DistanceKm: 10, Percentage: 100}}
 	res := fakeSheetResidual{
 		health:   &models.BatteryHealthSummary{HealthPercent: &healthPct},
 		residual: &models.ResidualValue{CurrentValue: resale},
@@ -87,6 +94,9 @@ func TestDashboardServiceGetDashboardEV(t *testing.T) {
 	if out.CarpoolSummary == nil || out.CarpoolSummary.TotalTrips != 3 {
 		t.Fatalf("expected carpool summary, got %+v", out.CarpoolSummary)
 	}
+	if len(out.DriverShares) != 1 || out.DriverShares[0].DisplayName != "Léa" {
+		t.Fatalf("expected the driver shares, got %+v", out.DriverShares)
+	}
 	if len(out.Tires) != 2 {
 		t.Fatalf("expected 2 mounted tires (ignoring STORAGE), got %d", len(out.Tires))
 	}
@@ -100,7 +110,7 @@ func TestDashboardServiceHandlesNilICEAndOptionalErrors(t *testing.T) {
 	}
 
 	boom := errors.New("boom")
-	store := &fakeDashboardStore{remindersErr: boom, carpoolErr: boom, tiresErr: boom}
+	store := &fakeDashboardStore{remindersErr: boom, carpoolErr: boom, tiresErr: boom, sharesErr: boom}
 	tco := &fakeDashboardTCO{tco: &TCOSummary{}, alertsErr: boom}
 	res := fakeSheetResidual{healthErr: boom, residualErr: boom}
 	svc := NewDashboardService(store, tco, res, fakeSheetTireWear{})
@@ -113,7 +123,7 @@ func TestDashboardServiceHandlesNilICEAndOptionalErrors(t *testing.T) {
 	if out.BatteryHealthPct != nil || out.ResaleValue != nil || out.CarpoolSummary != nil || len(out.Tires) != 0 {
 		t.Fatalf("expected empty optional fields, got %+v", out)
 	}
-	if want := []string{"carpools", "data_alerts", "reminders", "resale_value", "tires"}; !slices.Equal(out.Unavailable, want) {
+	if want := []string{"carpools", "data_alerts", "driver_shares", "reminders", "resale_value", "tires"}; !slices.Equal(out.Unavailable, want) {
 		t.Fatalf("unavailable sections: got %v, want %v", out.Unavailable, want)
 	}
 

@@ -102,7 +102,7 @@ func newAPIHandlers(cfg *config.Config, repo *database.Repository, encryptor *cr
 	tariffService := services.NewTariffServiceIn(cfg.ReportingTimezone)
 	residualService := services.NewResidualService(repo, svc.energyStats)
 	vehicleSheetService := services.NewVehicleSheetService(repo, svc.tco, svc.energyStats, residualService, svc.tireWear)
-	dashboardService := services.NewDashboardService(repo, svc.tco, residualService, svc.tireWear)
+	dashboardService := services.NewDashboardService(repo, svc.tco, residualService, svc.tireWear).WithTimezone(cfg.ReportingTimezone)
 
 	h := &apiHandlers{
 		auth:            handlers.NewAuthHandler(repo, cfg, oidcService),

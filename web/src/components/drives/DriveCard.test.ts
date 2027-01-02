@@ -4,7 +4,7 @@ import { renderToString } from '@vue/server-renderer'
 import { i18n } from '@/i18n'
 import DriveCard from './DriveCard.vue'
 
-const vehicleStore = reactive<{ canEdit: boolean; currency: string; capabilities: { sync: boolean } }>({
+const vehicleStore = reactive<{ canEdit: boolean; currency: string; capabilities: { sync: boolean }; activeVehicle?: { default_driver_id: string } }>({
   canEdit: true,
   currency: 'EUR',
   capabilities: { sync: false },
@@ -30,6 +30,13 @@ describe('DriveCard', () => {
     vehicleStore.capabilities = { sync: true }
     expect(await render()).toContain('Manuel')
     expect(await render({ ...drive, is_manual: false })).not.toContain('Manuel')
+  })
+
+  it('nomme le conducteur seulement quand ce n\'est pas le conducteur par défaut du véhicule', async () => {
+    vehicleStore.activeVehicle = { default_driver_id: 'me' }
+    expect(await render({ ...drive, driver_id: 'me', driver_name: 'Camille' })).not.toContain('Camille')
+    expect(await render({ ...drive, driver_id: 'lea', driver_name: 'Léa' })).toContain('Léa')
+    vehicleStore.activeVehicle = undefined
   })
 
   it('n\'a pas de case à cocher : le glyphe devient la coche de la sélection, annoncée sur le bouton de la ligne', async () => {

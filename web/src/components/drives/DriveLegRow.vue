@@ -14,6 +14,7 @@ import { formatDayTime } from '@/utils/dates'
 import { formatAmount } from '@/currency'
 import { formatDistance } from '@/units'
 import { formatCostPerDistance, NO_VALUE } from '@/utils/costPerDistance'
+import { otherDriverName } from '@/utils/vehicles'
 
 // One leg of a trip, in the trip's list and in its detail: the route, when and how far, what it cost. The row is the card of the
 // drives list one step smaller (same places and glyph, indented under its trip) and opens the cost breakdown of the leg; it carries no menu and no
@@ -35,6 +36,7 @@ const carpools = computed(() => summarizeDriveCarpools(props.leg.carpools))
 // A vehicle fed by TeslaMate mixes synced and manual legs: the label tells them apart
 const glyph = computed(() => driveGlyph(props.leg, !!carpools.value, prefs.proPersoEnabled))
 const showManual = computed(() => !!props.leg.is_manual && vehicleStore.capabilities.sync)
+const driver = computed(() => otherDriverName(props.leg, vehicleStore.activeVehicle?.default_driver_id))
 </script>
 
 <template>
@@ -51,6 +53,7 @@ const showManual = computed(() => !!props.leg.is_manual && vehicleStore.capabili
     <template #subtitle>
       <QuietLine>
         <span><span>{{ formatDayTime(leg.start_time) }}</span><span>{{ formatDistance(leg.distance_km, 1) }}</span></span>
+        <span v-if="driver"><span>{{ driver }}</span></span>
         <span v-if="carpools" data-plain>
           <StatusLabel tone="info">{{ $t('drives.driveCard.carpooledSummary', { passengers: carpools.passengers }, carpools.passengers) }}</StatusLabel>
         </span>

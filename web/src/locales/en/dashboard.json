@@ -434,7 +434,12 @@
       "carpools": "carpools",
       "tires": "tires",
       "ownership": "purchase or contract",
-      "tco": "costs"
+      "tco": "costs",
+      "driver_shares": "drivers"
     }
+  },
+  "driverShares": {
+    "title": "Drivers",
+    "subtitle": "Distance per driver over the last 12 months"
   }
 }

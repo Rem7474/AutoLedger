@@ -28,6 +28,7 @@ import {
   tariffSettingsPayload,
   vehicleSavePayload,
   defaultDriver,
+  otherDriverName,
 } from './vehicles'
 
 const form = (over: Record<string, any> = {}) => ({ ...emptyOwnership(), ...over })
@@ -328,5 +329,15 @@ describe('TeslaMate connection', () => {
   it('drops the electric settings of a vehicle that cannot plug in', () => {
     const p = vehicleSavePayload({ ...vehicleFormFrom({ ...connected, powertrain: 'ICE', is_home_charger_default: true }) })
     expect(p).toMatchObject({ tariff_plan_id: null, is_home_charger_default: false, estimated_kwh_100km: null, teslamate_api_url: '' })
+  })
+})
+
+describe('otherDriverName', () => {
+  it('ne nomme que le conducteur qui n\'est pas celui par défaut', () => {
+    expect(otherDriverName({ driver_id: 'lea', driver_name: 'Léa' }, 'me')).toBe('Léa')
+    expect(otherDriverName({ driver_id: 'me', driver_name: 'Camille' }, 'me')).toBeNull()
+    expect(otherDriverName({ driver_id: null, driver_name: null }, 'me')).toBeNull()
+    expect(otherDriverName({ driver_id: 'lea' }, 'me')).toBeNull()
+    expect(otherDriverName({ driver_id: 'lea', driver_name: 'Léa' }, null)).toBe('Léa')
   })
 })
