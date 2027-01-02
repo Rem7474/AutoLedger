@@ -27,7 +27,7 @@
     "odometerGap": "Odometer gap before this drive",
     "odometerRegression": "Odometer lower than at the previous drive",
     "distanceMismatch": "Distance differs from the odometer reading",
-    "complete": "Complete ({count})",
+    "toComplete": "{count} item to complete | {count} items to complete",
     "noScore": "Not enough data to score the TCO yet",
     "noScoreHint": "Enter a drive, a charge or an expense and the score appears.",
     "enterTheResale": "Enter the expected resale value",
@@ -36,7 +36,6 @@
     "enterThePrice": "Enter the purchase price",
     "capped": "Capped below the ranking threshold: the depreciation is missing.",
     "showDimensions": "What the score covers",
-    "hideDimensions": "Hide the score details",
     "notApplicable": "nothing to evaluate",
     "dimensions": {
       "energy": "Charges with a cost (kWh)",
@@ -66,9 +65,7 @@
         "PARKING": "Parking fee",
         "TRAVEL_OTHER": "Travel expense"
       }
-    },
-    "alertsTitle": "Entries to check",
-    "alertCheck": "Check"
+    }
   },
   "energyBatterySection": {
     "teslamateGrafana": "TeslaMate Grafana",
