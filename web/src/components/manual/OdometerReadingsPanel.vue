@@ -319,7 +319,7 @@ useRefreshHandler(reload)
         <template v-if="canEdit && isMobile" #actions>
           <button type="button" class="btn btn-secondary" @click="openAddForm">
             <Plus class="w-4 h-4" aria-hidden="true" />
-            {{ $t('manual.odometerReadingsPanel.add') }}
+            {{ $t('manual.odometerReadingsPanel.addReading') }}
           </button>
         </template>
       </EmptyState>
@@ -348,7 +348,7 @@ useRefreshHandler(reload)
             <!-- A reading that cannot be selected (a fill-up, one sent by Home Assistant) shows a lock in the column of the checkbox -->
             <span
               v-else-if="showBox"
-              class="grid w-8 shrink-0 place-items-center text-slate-500 max-sm:hidden"
+              class="grid w-8 shrink-0 place-items-center text-slate-400 max-sm:hidden"
               :title="r.kind === 'FUEL' ? $t('manual.odometerReadingsPanel.fromFillUpHint') : r.source === 'HA' ? $t('manual.odometerReadingsPanel.fromHomeAssistantHint') : undefined"
               aria-hidden="true"
             >

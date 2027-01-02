@@ -86,6 +86,7 @@
     "cancelTheEdit": "Annuler modification",
     "odometerReadingsSpreadTheUntracked": "Les relevés au compteur, et le kilométrage saisi sur les pleins, répartissent la distance non suivie mois par mois, et servent à estimer le kilométrage des pleins saisis sans compteur.",
     "new": "Nouveau relevé kilométrique",
+    "addReading": "Ajouter un relevé",
     "add": "Ajouter le relevé",
     "editReading": "Modifier le relevé de {km} {unit}",
     "deleteReading": "Supprimer le relevé de {km} {unit}",

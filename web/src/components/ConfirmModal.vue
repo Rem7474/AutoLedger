@@ -81,8 +81,9 @@ watch(isOpen, async (open) => {
                     'bg-success-500/10 text-success-400 border-success-500/20': options.type === 'success',
                   }"
                 >
-                  <Trash2 v-if="options.type === 'danger'" class="w-5 h-5" />
-                  <AlertTriangle v-else-if="options.type === 'warning'" class="w-5 h-5" />
+                  <!-- A "danger" confirmation deletes; a "danger" alert reports a failure -->
+                  <Trash2 v-if="options.type === 'danger' && !options.isAlert" class="w-5 h-5" />
+                  <AlertTriangle v-else-if="options.type === 'danger' || options.type === 'warning'" class="w-5 h-5" />
                   <CheckCircle2 v-else-if="options.type === 'success'" class="w-5 h-5" />
                   <Info v-else class="w-5 h-5" />
                 </div>

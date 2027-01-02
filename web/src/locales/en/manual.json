@@ -86,6 +86,7 @@
     "cancelTheEdit": "Cancel the edit",
     "odometerReadingsSpreadTheUntracked": "Odometer readings, and the mileage typed on fill-ups, spread the untracked distance month by month, and are used to estimate the mileage of fill-ups entered without one.",
     "new": "New odometer reading",
+    "addReading": "Add a reading",
     "add": "Add the reading",
     "editReading": "Edit the {km} {unit} reading",
     "deleteReading": "Delete the {km} {unit} reading",

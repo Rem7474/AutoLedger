@@ -156,7 +156,7 @@ onMounted(() => {
           <select
             id="public-preset-select"
             v-model="selectedPresetId"
-            class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-slate-400 focus:outline-none"
+            class="field"
           >
             <option value="">{{ t('tariffs.publicModal.customPricing') }}</option>
             <option v-for="p in presets" :key="p.id" :value="p.id">
@@ -216,7 +216,7 @@ onMounted(() => {
                 v-model="connectionFee"
                 min="0"
                 placeholder="0.00"
-                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white focus:border-slate-400 focus:outline-none"
+                class="field"
               />
             </div>
             <div>
@@ -226,7 +226,7 @@ onMounted(() => {
                 v-model="costPerKwh"
                 min="0"
                 placeholder="0.00"
-                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white focus:border-slate-400 focus:outline-none"
+                class="field"
               />
             </div>
             <div>
@@ -236,7 +236,7 @@ onMounted(() => {
                 v-model="costPerMinute"
                 min="0"
                 placeholder="0.00"
-                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white focus:border-slate-400 focus:outline-none"
+                class="field"
               />
             </div>
             <div>
@@ -246,7 +246,7 @@ onMounted(() => {
                 v-model="idleFeePerMinute"
                 min="0"
                 placeholder="0.00"
-                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white focus:border-slate-400 focus:outline-none"
+                class="field"
               />
             </div>
           </div>
@@ -260,7 +260,7 @@ onMounted(() => {
               step="1"
               min="0"
               placeholder="ex: 5 min"
-              class="w-1/2 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white focus:border-slate-400 focus:outline-none"
+              class="field w-1/2!"
             />
           </div>
         </div>
@@ -284,7 +284,7 @@ onMounted(() => {
               v-model="savePresetName"
               type="text"
               placeholder="ex: Ionity Direct"
-              class="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white focus:border-slate-400 focus:outline-none"
+              class="field flex-1"
             />
             <button
               type="button"
