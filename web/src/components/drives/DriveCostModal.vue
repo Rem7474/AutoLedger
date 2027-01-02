@@ -13,7 +13,7 @@ import { formatDayTime } from '@/utils/dates'
 import { buildDriveBreakdown } from '@/utils/costBreakdown'
 import { formatAmount } from '@/currency'
 import { formatQuantity } from '@/utils/numbers'
-import CostDonut from '@/components/costs/CostDonut.vue'
+import ShareBar from '@/components/ShareBar.vue'
 import ModalShell from '@/components/ModalShell.vue'
 import DetailDeleteButton from '@/components/DetailDeleteButton.vue'
 import CostTotalBar from '@/components/CostTotalBar.vue'
@@ -288,22 +288,11 @@ async function handleDriverChange(event: Event) {
         @open="openCarpool"
       />
 
-      <!-- Same layout as the monthly detail: donut on the left, itemized costs on the right -->
-      <div class="grid grid-cols-1 md:grid-cols-5 gap-6 items-start">
-      <div class="md:col-span-2 bg-slate-800/30 border border-slate-800 rounded-xl p-4 flex flex-col items-center justify-center">
-        <h4 class="text-xs font-bold text-white mb-2 self-start">{{ $t('drives.driveCostModal.breakdownTitle') }}</h4>
-        <div class="w-full h-56 sm:h-64 relative">
-          <CostDonut
-            :items="breakdown.items"
-            :empty-label="$t('drives.driveCostModal.noCost')"
-            :chart-label="$t('drives.driveCostModal.breakdownAria')"
-            :currency="vehicleCurrency"
-          />
-        </div>
-      </div>
+      <!-- The parts of the cost: a bar, then the itemized list -->
+      <div class="space-y-2.5">
+        <h4 class="text-xs font-bold text-white">{{ $t('drives.driveCostModal.breakdownTitle') }}</h4>
+        <ShareBar :parts="breakdown.items" :label="$t('drives.driveCostModal.breakdownAria')" :empty-label="$t('drives.driveCostModal.noCost')" />
 
-      <!-- Cost Breakdown List -->
-      <div class="md:col-span-3 space-y-2.5">
         <DriveCostRows :drive="selectedCostDrive" :breakdown="breakdown" :currency="vehicleCurrency" />
 
         <DriveCostTolls
@@ -321,7 +310,6 @@ async function handleDriverChange(event: Event) {
           :total-label="$t('drives.driveCostModal.totalCostPrice')"
           :per-distance-label="$t('drives.driveCostModal.costPerKilometre', { unit: distanceUnit() })"
         />
-      </div>
       </div>
 
       <div v-if="canManage || canManageTrip || canRemoveFromTrip" class="flex flex-wrap items-center justify-center gap-x-2">

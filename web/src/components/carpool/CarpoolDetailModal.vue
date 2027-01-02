@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useVehicleStore } from '@/stores/vehicle'
 import { Users, MapPin, Navigation, Pencil, RotateCw, Link2, Lock, LockOpen, ChevronRight, Zap, Disc, Wrench, Shield, Receipt } from '@/icons'
-import CostDonut from '@/components/costs/CostDonut.vue'
+import ShareBar from '@/components/ShareBar.vue'
 import CostItemRow from '@/components/costs/CostItemRow.vue'
 import { buildCarpoolBreakdown } from '@/utils/costBreakdown'
 import CarpoolRecap from '@/components/carpool/CarpoolRecap.vue'
@@ -139,34 +139,23 @@ const gap = computed(() => driveCostGapCents(props.trip?.legs || []) / 100)
           </component>
         </div>
 
-        <!-- Same layout as the drive detail: donut on the left, itemized costs on the right -->
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-6 items-start">
-          <div class="md:col-span-2 bg-slate-800/30 border border-slate-800 rounded-xl p-4 flex flex-col items-center justify-center">
-            <h4 class="text-xs font-bold text-white mb-2 self-start">{{ $t('drives.driveCostModal.breakdownTitle') }}</h4>
-            <div class="w-full h-56 sm:h-64 relative">
-              <CostDonut
-                :items="breakdown.items"
-                :empty-label="$t('drives.driveCostModal.noCost')"
-                :chart-label="$t('drives.driveCostModal.breakdownAria')"
-                :currency="vehicleStore.currency"
-              />
-            </div>
-          </div>
+        <!-- The parts of the cost: a bar, then the itemized list, as in the drive detail -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-bold text-white">{{ $t('drives.driveCostModal.breakdownTitle') }}</h4>
+          <ShareBar :parts="breakdown.items" :label="$t('drives.driveCostModal.breakdownAria')" :empty-label="$t('drives.driveCostModal.noCost')" />
 
-          <div class="md:col-span-3 space-y-2.5">
-            <template v-for="item in breakdown.items" :key="item.key">
-              <CostItemRow
-                v-if="item.amount > 0 || item.key !== 'other'"
-                :icon="ROWS[item.key as keyof typeof ROWS].icon"
-                :label="$t(ROWS[item.key as keyof typeof ROWS].label)"
-                :amount="item.amount"
-                :share-pct="item.sharePct"
-                :cost-per-km="item.costPerKm"
-                :color="item.color"
-                :currency="vehicleStore.currency"
-              />
-            </template>
-          </div>
+          <template v-for="item in breakdown.items" :key="item.key">
+            <CostItemRow
+              v-if="item.amount > 0 || item.key !== 'other'"
+              :icon="ROWS[item.key as keyof typeof ROWS].icon"
+              :label="$t(ROWS[item.key as keyof typeof ROWS].label)"
+              :amount="item.amount"
+              :share-pct="item.sharePct"
+              :cost-per-km="item.costPerKm"
+              :color="item.color"
+              :currency="vehicleStore.currency"
+            />
+          </template>
         </div>
 
         <CostTotalBar

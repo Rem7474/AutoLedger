@@ -9,7 +9,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { Coins, Zap, Receipt, Disc, Wrench, Briefcase, ArrowRight, Activity, Shield, Users, ChevronLeft, ChevronRight, PieChart, Info, SlidersHorizontal, TrendingDown } from '@/icons'
 import { monthSwipeDirection, startsAtScreenEdge } from '@/utils/monthSwipe'
 import { buildMonthBreakdown, formatMonthName, type MonthDetailMode } from '@/utils/dashboard'
-import CostDonut from '@/components/costs/CostDonut.vue'
+import ShareBar from '@/components/ShareBar.vue'
 import { currencySymbol, formatAmount } from '@/currency'
 import { useVehicleStore } from '@/stores/vehicle'
 import ModalShell from '@/components/ModalShell.vue'
@@ -17,7 +17,7 @@ import { distanceUnit, formatDistanceValue, perDistance } from '@/units'
 import { contributionCategory } from '@/utils/monthContributions'
 import MonthContributions from './MonthContributions.vue'
 
-// Cost detail of one month with a donut chart and the itemized list; ← / → move between months, Esc closes.
+// Cost detail of one month with a bar of its parts and the itemized list; ← / → move between months, Esc closes.
 // The modal is open while a month is selected.
 const props = defineProps<{ monthlyCosts: any[] }>()
 const selectedMonth = defineModel<any | null>('month', { required: true })
@@ -254,103 +254,90 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         />
       </div>
 
-      <!-- Content: Donut Chart (Left) + Itemized Breakdown List (Right) -->
-      <div class="grid grid-cols-1 md:grid-cols-5 gap-6 items-start">
-        <!-- Left (2 cols): Donut Chart -->
-        <div class="md:col-span-2 bg-slate-800/30 border border-slate-800 rounded-xl p-4 flex flex-col items-center justify-center">
-          <h4 class="text-xs font-bold text-white mb-2 self-start flex items-center gap-1.5">
-            <PieChart class="w-3.5 h-3.5 text-sky-400" />
-            <span>{{ $t('dashboard.monthDetailModal.breakdownOfTheMonth') }}</span>
-          </h4>
-          <div class="w-full h-56 sm:h-64 relative">
-            <CostDonut
-              :items="selectedMonthBreakdown.items.map((it) => ({ label: it.label, color: it.color, amount: it.displayAmount }))"
-              :empty-label="$t('dashboard.monthDetailModal.noExpense')"
-              :chart-label="$t('dashboard.monthDetailModal.costBreakdownOfTheSelected')"
-              :currency="currency"
-            />
-          </div>
-        </div>
+      <!-- The parts of the month: a bar, then the itemized list -->
+      <div class="space-y-2">
+        <h4 class="text-xs font-bold text-white mb-2 flex items-center justify-between">
+          <span>{{ $t('dashboard.monthDetailModal.figuresByExpenseCategory') }}</span>
+          <span class="text-xs text-slate-400 font-normal">
+            {{ monthDetailViewMode === 'economic' ? realCostBasis : $t('dashboard.monthDetailModal.cashAmounts') }}
+          </span>
+        </h4>
 
-        <!-- Right (3 cols): Itemized Table / List -->
-        <div class="md:col-span-3 space-y-2">
-          <h4 class="text-xs font-bold text-white mb-2 flex items-center justify-between">
-            <span>{{ $t('dashboard.monthDetailModal.figuresByExpenseCategory') }}</span>
-            <span class="text-xs text-slate-400 font-normal">
-              {{ monthDetailViewMode === 'economic' ? realCostBasis : $t('dashboard.monthDetailModal.cashAmounts') }}
-            </span>
-          </h4>
+        <ShareBar
+          :parts="selectedMonthBreakdown.items.map((it) => ({ label: it.label, color: it.color, amount: it.displayAmount }))"
+          :label="$t('dashboard.monthDetailModal.costBreakdownOfTheSelected')"
+          :empty-label="$t('dashboard.monthDetailModal.noExpense')"
+        />
 
-          <div class="space-y-1.5">
-            <div v-for="item in selectedMonthBreakdown.items" :key="item.key">
-              <CostItemRow
-                :icon="item.icon"
-                :label="item.label"
-                :sub="item.note || undefined"
-                :amount="item.displayAmount"
-                :share-pct="item.sharePct"
-                :cost-per-km="monthDetailViewMode === 'economic' ? item.costPerKm : undefined"
-                :color="item.color"
-                :currency="currency"
-              >
-                <template v-if="item.subLabel && monthDetailViewMode === 'economic'" #badge>
-                  <span class="text-xs px-1.5 py-0.5 bg-slate-700 text-slate-300 rounded font-normal">{{ item.subLabel }}</span>
-                </template>
-                <template v-if="contributionCategory(item.key) && item.displayAmount !== 0" #aside>
-                  <button
-                    type="button"
-                    class="text-xs text-sky-300 hover:text-sky-200 underline-offset-2 hover:underline"
-                    :aria-expanded="expandedKey === item.key"
-                    :aria-controls="`month-contrib-${item.key}`"
-                    @click="toggleContributions(item.key)"
-                  >
-                    {{ expandedKey === item.key ? $t('dashboard.monthDetailModal.contributions.hide') : $t('dashboard.monthDetailModal.contributions.show') }}
-                  </button>
-                </template>
-              </CostItemRow>
-              <div v-if="expandedKey === item.key && contributionCategory(item.key) && vehicleStore.activeVehicle" :id="`month-contrib-${item.key}`">
-                <MonthContributions
-                  :vehicle-id="vehicleStore.activeVehicle.id"
-                  :month="selectedMonthBreakdown.month"
-                  :category="contributionCategory(item.key)!"
-                  :currency="currency"
-                />
-              </div>
-            </div>
-            <!-- What the passengers paid: a credit against the month, listed apart from the costs it reduces -->
+        <div class="space-y-1.5">
+          <div v-for="item in selectedMonthBreakdown.items" :key="item.key">
             <CostItemRow
-              v-if="selectedMonthBreakdown.carpoolRevenue > 0"
-              :icon="Users"
-              :label="$t('dashboard.monthDetailModal.carpoolRevenue')"
-              :sub="$t('dashboard.monthDetailModal.carpoolRevenueSub')"
-              :amount="-selectedMonthBreakdown.carpoolRevenue"
+              :icon="item.icon"
+              :label="item.label"
+              :sub="item.note || undefined"
+              :amount="item.displayAmount"
+              :share-pct="item.sharePct"
+              :cost-per-km="monthDetailViewMode === 'economic' ? item.costPerKm : undefined"
+              :color="item.color"
               :currency="currency"
-              color="#34d399"
-              credit
-              data-testid="month-carpool-credit"
-            />
-          </div>
-
-          <!-- Total Row: the net of the carpools first when there are some, the gross month under it -->
-          <CostTotalBar
-            class="mt-2"
-            :total-label="selectedMonthBreakdown.carpoolRevenue > 0 ? $t('dashboard.monthDetailModal.netOfCarpooling') : $t('dashboard.monthDetailModal.monthTotal')"
-            :total="formatAmount(selectedMonthBreakdown.carpoolRevenue > 0 ? selectedMonthBreakdown.netTotal : selectedMonthBreakdown.activeTotal, currency)"
-            :per-distance-label="$t('dashboard.monthDetailModal.realCostPerKm', { unit: distanceUnit() })"
-            :per-distance="perKmText(selectedMonthBreakdown.economicNetPerKm)"
-          >
-            <div v-if="selectedMonthBreakdown.carpoolRevenue > 0" class="flex items-center justify-between gap-3 pt-3 border-t border-slate-700 text-slate-300" data-testid="month-gross-total">
-              <div>
-                <span class="text-xs font-semibold">{{ $t('dashboard.monthDetailModal.beforeCarpooling') }}</span>
-                <div class="text-base font-bold tabular-nums">{{ formatAmount(selectedMonthBreakdown.activeTotal, currency) }}</div>
-              </div>
-              <div class="text-right">
-                <span class="text-xs font-semibold">{{ $t('dashboard.monthDetailModal.realCostPerKm', { unit: distanceUnit() }) }}</span>
-                <div class="text-base font-bold tabular-nums">{{ perKmText(selectedMonthBreakdown.economicPerKm) }}</div>
-              </div>
+            >
+              <template v-if="item.subLabel && monthDetailViewMode === 'economic'" #badge>
+                <span class="text-xs px-1.5 py-0.5 bg-slate-700 text-slate-300 rounded font-normal">{{ item.subLabel }}</span>
+              </template>
+              <template v-if="contributionCategory(item.key) && item.displayAmount !== 0" #aside>
+                <button
+                  type="button"
+                  class="text-xs text-sky-300 hover:text-sky-200 underline-offset-2 hover:underline"
+                  :aria-expanded="expandedKey === item.key"
+                  :aria-controls="`month-contrib-${item.key}`"
+                  @click="toggleContributions(item.key)"
+                >
+                  {{ expandedKey === item.key ? $t('dashboard.monthDetailModal.contributions.hide') : $t('dashboard.monthDetailModal.contributions.show') }}
+                </button>
+              </template>
+            </CostItemRow>
+            <div v-if="expandedKey === item.key && contributionCategory(item.key) && vehicleStore.activeVehicle" :id="`month-contrib-${item.key}`">
+              <MonthContributions
+                :vehicle-id="vehicleStore.activeVehicle.id"
+                :month="selectedMonthBreakdown.month"
+                :category="contributionCategory(item.key)!"
+                :currency="currency"
+              />
             </div>
-          </CostTotalBar>
+          </div>
+          <!-- What the passengers paid: a credit against the month, listed apart from the costs it reduces -->
+          <CostItemRow
+            v-if="selectedMonthBreakdown.carpoolRevenue > 0"
+            :icon="Users"
+            :label="$t('dashboard.monthDetailModal.carpoolRevenue')"
+            :sub="$t('dashboard.monthDetailModal.carpoolRevenueSub')"
+            :amount="-selectedMonthBreakdown.carpoolRevenue"
+            :currency="currency"
+            color="#34d399"
+            credit
+            data-testid="month-carpool-credit"
+          />
         </div>
+
+        <!-- Total Row: the net of the carpools first when there are some, the gross month under it -->
+        <CostTotalBar
+          class="mt-2"
+          :total-label="selectedMonthBreakdown.carpoolRevenue > 0 ? $t('dashboard.monthDetailModal.netOfCarpooling') : $t('dashboard.monthDetailModal.monthTotal')"
+          :total="formatAmount(selectedMonthBreakdown.carpoolRevenue > 0 ? selectedMonthBreakdown.netTotal : selectedMonthBreakdown.activeTotal, currency)"
+          :per-distance-label="$t('dashboard.monthDetailModal.realCostPerKm', { unit: distanceUnit() })"
+          :per-distance="perKmText(selectedMonthBreakdown.economicNetPerKm)"
+        >
+          <div v-if="selectedMonthBreakdown.carpoolRevenue > 0" class="flex items-center justify-between gap-3 pt-3 border-t border-slate-700 text-slate-300" data-testid="month-gross-total">
+            <div>
+              <span class="text-xs font-semibold">{{ $t('dashboard.monthDetailModal.beforeCarpooling') }}</span>
+              <div class="text-base font-bold tabular-nums">{{ formatAmount(selectedMonthBreakdown.activeTotal, currency) }}</div>
+            </div>
+            <div class="text-right">
+              <span class="text-xs font-semibold">{{ $t('dashboard.monthDetailModal.realCostPerKm', { unit: distanceUnit() }) }}</span>
+              <div class="text-base font-bold tabular-nums">{{ perKmText(selectedMonthBreakdown.economicPerKm) }}</div>
+            </div>
+          </div>
+        </CostTotalBar>
       </div>
     </div>
 
