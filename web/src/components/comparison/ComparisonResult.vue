@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusLabel from '@/components/StatusLabel.vue'
 import { currencyDisplayOf } from '@/currency'
 import { computed } from 'vue'
 import { intlLocale, t } from '@/i18n'
@@ -176,15 +177,15 @@ function printResult() {
       <div class="grid gap-4 md:grid-cols-2">
         <KpiCard :label="$t(sk('comparison.comparisonView.electric'))" :value="fmtMoney(result.tracked.total)">
           <template #badge>
-            <span class="text-xs px-2 py-0.5 rounded-full border" :class="result.mode === 'RETROSPECTIVE' ? 'border-success-500/40 text-success-300' : 'border-slate-600 text-slate-400'">
+            <StatusLabel :tone="result.mode === 'RETROSPECTIVE' ? 'info' : 'neutral'">
               {{ result.mode === 'RETROSPECTIVE' ? $t('comparison.comparisonView.projected') : $t('comparison.comparisonView.estimated') }}
-            </span>
+            </StatusLabel>
           </template>
           <p class="mt-1 text-xs text-slate-400">{{ $t('comparison.comparisonView.monthKm', { unit: distanceUnit(), per_month: fmtMoney(result.tracked.per_month), cost_per_km: fmtMoney(perDistance(result.tracked.cost_per_km), 3) }) }}</p>
         </KpiCard>
         <KpiCard :label="$t('comparison.comparisonView.combustion')" :value="fmtMoney(result.ice.total)">
           <template #badge>
-            <span class="text-xs px-2 py-0.5 rounded-full border border-slate-600 text-slate-400">{{ $t('comparison.comparisonView.estimated') }}</span>
+            <StatusLabel>{{ $t('comparison.comparisonView.estimated') }}</StatusLabel>
           </template>
           <p class="mt-1 text-xs text-slate-400">{{ $t('comparison.comparisonView.monthKm', { unit: distanceUnit(), per_month: fmtMoney(result.ice.per_month), cost_per_km: fmtMoney(perDistance(result.ice.cost_per_km), 3) }) }}</p>
         </KpiCard>

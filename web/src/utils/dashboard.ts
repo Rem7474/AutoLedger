@@ -190,13 +190,13 @@ export function buildLeaseSummary(tco: any, now = new Date()) {
   }
 
   // Status
-  let status = { label: t('dashboard.lease.inProgress'), class: 'bg-slate-700/50 text-slate-200 border-slate-600/40' }
+  let status: { label: string; tone: 'neutral' | 'info' | 'attention' } = { label: t('dashboard.lease.inProgress'), tone: 'neutral' }
   if (c.option_exercised_date) {
-    status = { label: t('dashboard.lease.optionExercised'), class: 'bg-success-500/15 text-success-400 border-success-500/30' }
+    status = { label: t('dashboard.lease.optionExercised'), tone: 'info' }
   } else if (isEnded) {
-    status = { label: t('dashboard.lease.finished'), class: 'bg-slate-800 text-slate-400 border-slate-700' }
+    status = { label: t('dashboard.lease.finished'), tone: 'neutral' }
   } else if (remainingMonths <= 3 && !isNotStarted) {
-    status = { label: t('dashboard.lease.endingSoon'), class: 'bg-warning-500/15 text-warning-300 border-warning-500/30' }
+    status = { label: t('dashboard.lease.endingSoon'), tone: 'attention' }
   }
 
   // Color for mileage bar

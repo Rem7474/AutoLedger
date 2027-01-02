@@ -3,7 +3,7 @@ import CardOpenButton from '@/components/CardOpenButton.vue'
 import { computed, ref } from 'vue'
 import { formatDistance } from '@/units'
 import { intlLocale } from '@/i18n'
-import { Sparkles, Zap, Timer } from '@/icons'
+import { Sparkles } from '@/icons'
 import { formatTripDates } from '@/utils/drives'
 import { useVehicleStore } from '@/stores/vehicle'
 import QualifyActions from '@/components/drives/QualifyActions.vue'
@@ -40,21 +40,11 @@ const route = (s: any) => [s.start_address, s.end_address].filter(Boolean).join(
     >
       <CardOpenButton :label="$t('common.openItem', { item: route(s) || formatTripDates({ start_time: s.start_time, end_time: s.end_time }) })" @click="emit('open', s)" />
       <div class="min-w-0">
-        <div class="flex items-center gap-2 flex-wrap mb-1">
-          <span class="text-xs font-semibold text-slate-400">{{ formatTripDates({ start_time: s.start_time, end_time: s.end_time }) }}</span>
-          <span class="text-xs px-2.5 py-0.5 rounded-full font-bold bg-slate-800 text-slate-200 border border-slate-700/60">
-            {{ formatDistance(s.distance_km) }}
-          </span>
-          <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-sky-500/10 text-sky-300 border border-sky-500/30">
-            {{ $t('drives.tripGroupsPanel.legS', { length: s.drive_ids.length }) }}
-          </span>
-          <span
-            class="text-xs px-2.5 py-0.5 rounded-full font-semibold border flex items-center gap-1"
-            :class="s.reason === 'CHARGE' ? 'bg-info-500/10 text-info-300 border-info-500/30' : 'bg-warning-500/10 text-warning-300 border-warning-500/30'"
-          >
-            <component :is="s.reason === 'CHARGE' ? Zap : Timer" class="w-3 h-3" />
-            {{ s.reason === 'CHARGE' ? $t('drives.tripSuggestions.reasonCharge') : $t('drives.tripSuggestions.reasonPause') }}
-          </span>
+        <div class="flex items-center gap-x-3 gap-y-1 flex-wrap mb-1 text-xs text-slate-400">
+          <span class="font-semibold">{{ formatTripDates({ start_time: s.start_time, end_time: s.end_time }) }}</span>
+          <span class="font-semibold text-slate-200">{{ formatDistance(s.distance_km) }}</span>
+          <span>{{ $t('drives.tripGroupsPanel.legS', { length: s.drive_ids.length }) }}</span>
+          <span>{{ s.reason === 'CHARGE' ? $t('drives.tripSuggestions.reasonCharge') : $t('drives.tripSuggestions.reasonPause') }}</span>
         </div>
         <div class="text-sm font-bold text-white truncate">{{ route(s) || $t('drives.tripSuggestions.unnamed') }}</div>
       </div>

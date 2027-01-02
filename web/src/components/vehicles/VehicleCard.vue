@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusLabel from '@/components/StatusLabel.vue'
 import { intlLocale } from '@/i18n'
 import { ref } from 'vue'
 import { distanceUnit, formatDistance, formatDistanceValue, formatPerDistanceValue, perDistance } from '@/units'
@@ -7,7 +8,7 @@ import { useVehicleStore } from '@/stores/vehicle'
 import ActionMenu from '@/components/ActionMenu.vue'
 import CardOpenButton from '@/components/CardOpenButton.vue'
 import { api, type Vehicle } from '@/services/api'
-import { Car, Plus, Trash2, Edit2, CheckCircle2, AlertCircle, X, Gauge, Link2, FileText, Zap, Users, Pencil, Database, Check } from '@/icons'
+import { Car, Plus, Trash2, Edit2, CheckCircle2, AlertCircle, X, Gauge, Link2, FileText, Zap, Users, Pencil, Database } from '@/icons'
 import { capabilitiesOf } from '@/utils/capabilities'
 import { hasEnergyEstimate, ownershipSummary, roleLabel } from '@/utils/vehicles'
 
@@ -61,23 +62,8 @@ function clearCardTestResult() {
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
             <h3 class="text-base font-bold text-white">{{ v.name }}</h3>
-            <span
-              v-if="v.role"
-              class="rounded-full border px-2 py-0.5 text-xs font-semibold"
-              :class="{
-                'border-slate-600/40 bg-slate-700/60 text-slate-200': v.role === 'OWNER',
-                'border-slate-600/30 bg-slate-800 text-slate-300': v.role === 'EDITOR',
-                'border-slate-700/40 bg-slate-800/60 text-slate-400': v.role === 'VIEWER',
-              }"
-            >
-              {{ roleLabel(v.role) }}
-            </span>
-            <span
-              v-if="vehicleStore.activeVehicleId === v.id"
-              class="inline-flex items-center gap-1 rounded-full border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-xs font-semibold text-rose-300"
-            >
-              <Check class="h-3 w-3" aria-hidden="true" />{{ $t('vehicles.vehicleCard.active') }}
-            </span>
+            <StatusLabel v-if="v.role">{{ roleLabel(v.role) }}</StatusLabel>
+            <StatusLabel v-if="vehicleStore.activeVehicleId === v.id" tone="info">{{ $t('vehicles.vehicleCard.active') }}</StatusLabel>
           </div>
           <p v-if="v.vin" class="break-all font-mono text-xs text-slate-400">{{ v.vin }}</p>
         </div>

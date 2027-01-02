@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import StatusLabel from '@/components/StatusLabel.vue'
 import { computed, ref } from 'vue'
 import { useVehicleStore } from '@/stores/vehicle'
 import type { MaintenanceReminder } from '@/services/api'
-import { Pencil, CheckCircle2, Radio, CircleDashed, ChevronDown } from '@/icons'
+import { Pencil, CheckCircle2, CircleDashed, ChevronDown } from '@/icons'
 import { formatDate, formatCalendarDay, hasReminderSchedule, reminderDaysLabel, reminderDaysOver, reminderDueTile } from '@/utils/expenses'
 import { distanceUnit, formatDistanceValue } from '@/units'
 
@@ -48,33 +49,19 @@ const tile = computed(() => reminderDueTile(r.value))
           <span class="flex items-center gap-2 flex-wrap">
             <span class="text-sm font-bold text-white">{{ r.title }}</span>
             <!-- Maintenance is what this list is about: only the other category is named -->
-            <span v-if="r.category === 'TIRES'" class="rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs font-semibold text-slate-300">
-              {{ $t('expenses.remindersPanel.tires') }}
-            </span>
-            <span
-              v-if="r.webhook_enabled"
-              class="text-xs px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20 flex items-center gap-1"
-              :title="$t('expenses.remindersPanel.webhookNotificationEnabledForThis')"
-            >
-              <Radio class="w-2.5 h-2.5" />
-              {{ $t('expenses.remindersPanel.webhook') }}
-            </span>
+            <span v-if="r.category === 'TIRES'" class="text-xs font-semibold text-slate-400">{{ $t('expenses.remindersPanel.tires') }}</span>
+            <StatusLabel v-if="r.webhook_enabled" tone="info" :title="$t('expenses.remindersPanel.webhookNotificationEnabledForThis')">{{ $t('expenses.remindersPanel.webhook') }}</StatusLabel>
           </span>
-          <span class="flex items-center gap-2 flex-wrap text-xs font-semibold">
-            <span
-              v-if="r.remaining_km !== null && r.remaining_km !== undefined"
-              class="px-2 py-0.5 rounded-lg"
-              :class="r.remaining_km <= 0 ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : r.remaining_km <= r.lead_km ? 'bg-warning-500/20 text-warning-300 border border-warning-500/30' : 'text-slate-300 bg-slate-800 border border-slate-700'"
-            >
+          <span class="flex items-center gap-x-3 gap-y-1 flex-wrap text-xs font-semibold">
+            <StatusLabel v-if="r.remaining_km !== null && r.remaining_km !== undefined" :tone="r.remaining_km <= 0 ? 'danger' : r.remaining_km <= r.lead_km ? 'attention' : 'neutral'">
               {{ r.remaining_km <= 0 ? $t('expenses.remindersPanel.kmOver', { unit: distanceUnit(), km: formatDistanceValue(Math.abs(Math.round(r.remaining_km))) }) : $t('expenses.remindersPanel.kmLeft', { unit: distanceUnit(), km: formatDistanceValue(r.remaining_km) }) }}
-            </span>
-            <span
+            </StatusLabel>
+            <StatusLabel
               v-if="r.remaining_days !== null && r.remaining_days !== undefined"
-              class="px-2 py-0.5 rounded-lg"
-              :class="reminderDaysOver({ remaining_days: r.remaining_days, scheduled_date: r.scheduled_date }) ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : r.remaining_days <= r.lead_days ? 'bg-warning-500/20 text-warning-300 border border-warning-500/30' : 'text-slate-300 bg-slate-800 border border-slate-700'"
+              :tone="reminderDaysOver({ remaining_days: r.remaining_days, scheduled_date: r.scheduled_date }) ? 'danger' : r.remaining_days <= r.lead_days ? 'attention' : 'neutral'"
             >
               {{ reminderDaysLabel({ remaining_days: r.remaining_days, scheduled_date: r.scheduled_date }) }}
-            </span>
+            </StatusLabel>
             <span v-if="!hasReminderSchedule(r)" class="text-slate-400 font-medium">{{ $t('expenses.remindersPanel.withoutSchedule') }}</span>
           </span>
         </span>
