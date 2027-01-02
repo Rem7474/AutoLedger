@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { effectScope, nextTick, ref } from 'vue'
+import { effectScope, nextTick, ref, shallowRef } from 'vue'
 import { coveredHeight, useKeyboardInset } from './useKeyboardInset'
 
 describe('coveredHeight', () => {
@@ -20,6 +20,22 @@ describe('coveredHeight', () => {
 describe('useKeyboardInset', () => {
   afterEach(() => vi.unstubAllGlobals())
 
+  const flush = () => nextTick()
+
+  // A focused element of the given kind, and a panel that holds it or not
+  function focused({ field = true, inside = true } = {}) {
+    const element = { matches: vi.fn(() => field), scrollIntoView: vi.fn() }
+    vi.stubGlobal('document', { activeElement: element })
+    const panel = shallowRef({ contains: () => inside } as unknown as HTMLElement)
+    return { element, panel }
+  }
+
+  function openLayer(panel: ReturnType<typeof focused>['panel']) {
+    const scope = effectScope()
+    const inset = scope.run(() => useKeyboardInset(() => true, panel))!
+    return { scope, inset }
+  }
+
   function fakeWindow() {
     const viewport = Object.assign(new EventTarget(), { height: 844, offsetTop: 0, scale: 1 })
     const add = vi.spyOn(viewport, 'addEventListener')
@@ -29,7 +45,7 @@ describe('useKeyboardInset', () => {
       viewport.height = height
       viewport.dispatchEvent(new Event('resize'))
     }
-    return { add, remove, open }
+    return { add, remove, open, viewport }
   }
 
   it('listens only while the layer is open', async () => {
@@ -59,5 +75,72 @@ describe('useKeyboardInset', () => {
     scope.run(() => useKeyboardInset(() => true))
     scope.stop()
     expect(remove).toHaveBeenCalledTimes(2)
+  })
+
+  it('scrolls the focused field back into view each time the keyboard takes more room', async () => {
+    const { open } = fakeWindow()
+    const { element, panel } = focused()
+    const { scope } = openLayer(panel)
+
+    open(508)
+    await flush()
+    expect(element.matches).toHaveBeenCalledWith('input, select, textarea')
+    expect(element.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest' })
+
+    open(460)
+    await flush()
+    expect(element.scrollIntoView).toHaveBeenCalledTimes(2)
+    scope.stop()
+  })
+
+  it('does not scroll when the keyboard closes', async () => {
+    const { open } = fakeWindow()
+    const { element, panel } = focused()
+    const { scope } = openLayer(panel)
+    open(508)
+    await flush()
+    element.scrollIntoView.mockClear()
+
+    open(844)
+    await flush()
+    expect(element.scrollIntoView).not.toHaveBeenCalled()
+    scope.stop()
+  })
+
+  it.each([
+    ['outside the panel', { inside: false }],
+    ['a button', { field: false }],
+  ])('does not scroll a focused element that is %s', async (_, kind) => {
+    const { open } = fakeWindow()
+    const { element, panel } = focused(kind)
+    const { scope, inset } = openLayer(panel)
+
+    open(508)
+    await flush()
+    expect(inset.covered.value).toBe(336)
+    expect(element.scrollIntoView).not.toHaveBeenCalled()
+    scope.stop()
+  })
+
+  it('covers nothing once the open layer is pinch zoomed', () => {
+    const { open, viewport } = fakeWindow()
+    const scope = effectScope()
+    const inset = scope.run(() => useKeyboardInset(() => true))!
+    open(508)
+
+    viewport.scale = 2
+    open(422)
+    expect(inset.covered.value).toBe(0)
+    expect(inset.visibleHeight.value).toBeNull()
+    scope.stop()
+  })
+
+  it('covers nothing in a browser without a visual viewport', () => {
+    vi.stubGlobal('window', { innerHeight: 844 })
+    const scope = effectScope()
+    const inset = scope.run(() => useKeyboardInset(() => true))!
+    expect(inset.covered.value).toBe(0)
+    expect(inset.visibleHeight.value).toBeNull()
+    expect(() => scope.stop()).not.toThrow()
   })
 })

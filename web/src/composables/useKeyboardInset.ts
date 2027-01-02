@@ -56,7 +56,7 @@ export function useKeyboardInset(active: () => boolean, panel?: Ref<HTMLElement 
   watch(
     covered,
     (now, before) => {
-      const field = typeof document !== 'undefined' ? document.activeElement : null
+      const field = document.activeElement
       if (now > before && field?.matches('input, select, textarea') && panel?.value?.contains(field)) {
         field.scrollIntoView({ block: 'nearest' })
       }
