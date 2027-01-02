@@ -4,12 +4,13 @@ import { formatDistance } from '@/units'
 import { ref, computed, watch } from 'vue'
 import { api } from '@/services/api'
 import { useVehicleStore } from '@/stores/vehicle'
-import { AlertTriangle, CheckCircle2, ChevronDown } from '@/icons'
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight } from '@/icons'
 import { formatAmount } from '@/currency'
 import { orderActionsByGap, type CompletenessGap } from '@/utils/completenessGaps'
 import { dataAlertLine, type DataAlert } from '@/utils/dataAlerts'
 
-// TCO completeness score with the reasons it is not 100 %, and the odometer inconsistencies on demand
+// What of the vehicle's records needs a look, as rows like those of what is coming up: the completeness score, which
+// opens on what is missing and on what the score covers, then one row per entry that looks mistyped.
 const props = defineProps<{ tco: any | null; vehicleId: string; initialAlerts?: DataAlert[] | null }>()
 const vehicleStore = useVehicleStore()
 
@@ -58,11 +59,13 @@ const issueLabels: Record<string, () => string> = {
 
 const RING_LENGTH = 2 * Math.PI * 15.5
 
-// Below half the card turns amber: that is when the figures above are really unreliable. Above, it is a to-do, not an alert.
+// Below half the score is amber: that is when the figures above are really unreliable. Above, it is a to-do, not an alert.
 const score = computed(() => props.tco?.completeness?.score_pct ?? 0)
 const scored = computed(() => props.tco?.completeness?.score_available !== false)
 const low = computed(() => scored.value && score.value < 50)
-const ringColor = computed(() => (low.value ? 'stroke-amber-400' : score.value >= 90 ? 'stroke-emerald-400' : 'stroke-sky-400'))
+const complete = computed(() => scored.value && !!props.tco?.completeness?.is_complete)
+const ringColor = computed(() => (low.value ? 'stroke-warning-400' : score.value >= 90 ? 'stroke-success-400' : 'stroke-slate-300'))
+const scoreTint = computed(() => (complete.value ? 'bg-success-500/15 text-success-400' : low.value ? 'bg-warning-500/15 text-warning-400' : 'bg-slate-800 text-slate-300'))
 
 // The action names what the depreciation lacks instead of asking to enter the whole acquisition again
 function acquisitionLabel(fields: string[]): string {
@@ -88,7 +91,6 @@ const dimensions = computed<Dimension[]>(() =>
     value: d.applicable ? `${d.score_pct} %` : t('dashboard.dataQualityCard.notApplicable'),
   })),
 )
-const showDimensions = ref(false)
 const cappedByDepreciation = computed(() => props.tco?.completeness?.acquisition_missing && props.tco?.depreciation_known === false && score.value < 60)
 
 interface Action {
@@ -143,7 +145,17 @@ const actions = computed<Action[]>(() => {
 })
 const hasOdometerIssues = computed(() => (props.tco?.completeness?.odometer_gaps ?? 0) > 0 || (props.tco?.completeness?.odometer_anomalies ?? 0) > 0)
 const todoCount = computed(() => actions.value.length + (hasOdometerIssues.value ? 1 : 0))
-const showTodo = ref(false)
+const open = ref(false)
+const expandable = computed(() => todoCount.value > 0 || (scored.value && dimensions.value.length > 0))
+// The line under the score: why there is none or why it is capped, else how the vehicle is tracked and what is left to do
+const summary = computed(() => {
+  if (!scored.value) return t('dashboard.dataQualityCard.noScoreHint')
+  if (cappedByDepreciation.value) return t('dashboard.dataQualityCard.capped')
+  const parts: string[] = []
+  if (!vehicleStore.capabilities.sync) parts.push(t('dashboard.dataQualityCard.manualTrackingNotice'))
+  if (todoCount.value > 0) parts.push(t('dashboard.dataQualityCard.toComplete', { count: todoCount.value }, todoCount.value))
+  return parts.length ? parts.join(' · ') : t('dashboard.dataQualityCard.showDimensions')
+})
 // The card is for what needs a look: it stays out of the page while the figures are complete and no entry looks mistyped
 const needsAttention = computed(() => !!props.tco?.completeness && (!props.tco.completeness.is_complete || alertLines.value.length > 0))
 </script>
@@ -151,87 +163,73 @@ const needsAttention = computed(() => !!props.tco?.completeness && (!props.tco.c
 <template>
   <section v-if="needsAttention" aria-labelledby="today-to-check" data-testid="to-check">
     <h2 id="today-to-check" class="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">{{ $t('dashboard.today.toCheck') }}</h2>
-  <div
-    class="p-4 rounded-2xl space-y-2 border"
-    :class="tco.completeness.is_complete && scored ? 'bg-emerald-500/5 border-emerald-500/20' : low ? 'bg-amber-500/10 border-amber-500/30' : 'bg-slate-900 border-slate-800'"
-  >
-    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <div class="flex items-center gap-2.5 text-sm font-bold min-w-0" :class="tco.completeness.is_complete && scored ? 'text-emerald-400' : low ? 'text-amber-400' : 'text-slate-200'">
-        <CheckCircle2 v-if="tco.completeness.is_complete && scored" class="w-5 h-5 shrink-0 text-emerald-400" />
-        <svg v-else-if="scored" class="w-7 h-7 shrink-0 -rotate-90" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <circle cx="18" cy="18" r="15.5" stroke-width="3.5" class="stroke-slate-800" />
-          <circle cx="18" cy="18" r="15.5" stroke-width="3.5" stroke-linecap="round" :stroke-dasharray="RING_LENGTH" :stroke-dashoffset="RING_LENGTH * (1 - score / 100)" :class="ringColor" />
-        </svg>
-        <AlertTriangle v-if="low && !tco.completeness.is_complete" class="w-4 h-4 shrink-0" />
-        <span v-if="scored">{{ $t('dashboard.dataQualityCard.tcoComplete', { score_pct: tco.completeness.score_pct }) }}</span>
-        <span v-else data-testid="completeness-no-score">{{ $t('dashboard.dataQualityCard.noScore') }}</span>
-        <span
-          v-if="!vehicleStore.capabilities.sync"
-          class="ml-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700"
+    <ul class="card divide-y divide-slate-800/70 overflow-hidden">
+      <li>
+        <component
+          :is="expandable ? 'button' : 'div'"
+          :type="expandable ? 'button' : undefined"
+          :aria-expanded="expandable ? open : undefined"
+          class="flex w-full min-h-14 items-center gap-3 px-4 py-3 text-left"
+          :class="{ 'transition-colors active:bg-slate-800/60': expandable }"
+          data-testid="completeness-row"
+          @click="expandable && (open = !open)"
         >
-          {{ $t('dashboard.dataQualityCard.manualTrackingNotice') }}
-        </span>
-      </div>
-      <button
-        v-if="todoCount > 0"
-        type="button"
-        class="btn btn-secondary tap-text"
-        :aria-expanded="showTodo"
-        @click="showTodo = !showTodo"
-      >
-        {{ $t('dashboard.dataQualityCard.complete', { count: todoCount }) }}
-        <ChevronDown class="w-3.5 h-3.5 transition-transform" :class="{ 'rotate-180': showTodo }" aria-hidden="true" />
-      </button>
-    </div>
-    <ul v-if="alertLines.length" class="space-y-1" :aria-label="$t('dashboard.dataQualityCard.alertsTitle')" data-testid="data-alerts">
-      <li v-for="line in alertLines" :key="line.key" class="flex items-center justify-between gap-3 text-xs text-warning-100/90 bg-slate-950/40 rounded-lg px-2.5 py-1.5">
-        <span class="min-w-0">{{ line.text }}</span>
-        <router-link :to="line.to" class="underline underline-offset-2 shrink-0 font-semibold text-slate-100 tap-text">{{ $t('dashboard.dataQualityCard.alertCheck') }}</router-link>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" :class="scoreTint">
+            <CheckCircle2 v-if="complete" class="h-5 w-5" aria-hidden="true" />
+            <svg v-else-if="scored" class="h-6 w-6 -rotate-90" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <circle cx="18" cy="18" r="15.5" stroke-width="4.5" class="stroke-slate-700" />
+              <circle cx="18" cy="18" r="15.5" stroke-width="4.5" stroke-linecap="round" :stroke-dasharray="RING_LENGTH" :stroke-dashoffset="RING_LENGTH * (1 - score / 100)" :class="ringColor" />
+            </svg>
+            <AlertTriangle v-else class="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span class="min-w-0 flex-1">
+            <span v-if="scored" class="block text-sm font-semibold text-white">{{ $t('dashboard.dataQualityCard.tcoComplete', { score_pct: tco.completeness.score_pct }) }}</span>
+            <span v-else class="block text-sm font-semibold text-white" data-testid="completeness-no-score">{{ $t('dashboard.dataQualityCard.noScore') }}</span>
+            <span class="block text-xs" :class="low ? 'text-warning-400' : 'text-slate-400'" :data-testid="cappedByDepreciation ? 'completeness-capped' : undefined">{{ summary }}</span>
+          </span>
+          <ChevronDown v-if="expandable" class="h-5 w-5 shrink-0 text-slate-500 transition-transform" :class="{ 'rotate-180': open }" aria-hidden="true" />
+        </component>
+
+        <div v-if="expandable && open" class="space-y-3 border-t border-slate-800/70 px-4 py-3">
+          <div v-if="todoCount > 0">
+            <p v-if="actions.some((a) => a.note)" class="mb-1 text-xs text-slate-400">{{ $t('dashboard.dataQualityCard.gapsHint') }}</p>
+            <router-link v-for="action in actions" :key="action.key" :to="action.to" :title="action.hint" class="flex min-h-11 items-center gap-3 text-sm font-semibold text-slate-100">
+              <span class="min-w-0 flex-1">{{ action.label }}</span>
+              <span v-if="action.note" class="shrink-0 text-xs font-normal text-slate-400">{{ action.note }}</span>
+              <ChevronRight class="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+            </router-link>
+            <button v-if="hasOdometerIssues" type="button" class="flex w-full min-h-11 items-center gap-3 text-left text-sm font-semibold text-slate-100" :aria-expanded="showDataQuality" @click="toggleDataQuality">
+              <span class="min-w-0 flex-1">{{ showDataQuality ? $t('dashboard.dataQualityCard.hideIssues') : $t('dashboard.dataQualityCard.showIssues') }}</span>
+              <ChevronDown class="h-4 w-4 shrink-0 text-slate-500 transition-transform" :class="{ 'rotate-180': showDataQuality }" aria-hidden="true" />
+            </button>
+            <ul v-if="showDataQuality && dataQuality" class="max-h-64 space-y-1 overflow-y-auto">
+              <li v-for="issue in dataQuality.issues" :key="issue.type + issue.drive_id" class="flex items-center justify-between gap-3 rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs text-slate-200">
+                <span>{{ new Date(issue.date).toLocaleString(intlLocale(), { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) }} — {{ issueLabels[issue.type]?.() || issue.type }}</span>
+                <span class="shrink-0 tabular-nums">{{ issue.km > 0 ? '+' : '' }}{{ formatDistance(issue.km, 1) }}</span>
+              </li>
+            </ul>
+          </div>
+          <div v-if="scored && dimensions.length">
+            <p class="text-xs font-semibold text-slate-400">{{ $t('dashboard.dataQualityCard.showDimensions') }}</p>
+            <ul class="mt-1 space-y-1 text-xs text-slate-300" data-testid="completeness-dimensions">
+              <li v-for="d in dimensions" :key="d.key" class="flex items-center justify-between gap-3">
+                <span>{{ d.label }}</span>
+                <span class="tabular-nums text-slate-400">{{ d.value }}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </li>
+
+      <li v-for="line in alertLines" :key="line.key" data-testid="data-alert">
+        <router-link :to="line.to" class="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors active:bg-slate-800/60">
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning-500/15 text-warning-400">
+            <AlertTriangle class="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span class="min-w-0 flex-1 text-xs text-slate-200">{{ line.text }}</span>
+          <ChevronRight class="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
+        </router-link>
       </li>
     </ul>
-    <p v-if="!scored" class="text-xs text-slate-400">{{ $t('dashboard.dataQualityCard.noScoreHint') }}</p>
-    <p v-else-if="cappedByDepreciation" class="text-xs text-slate-400" data-testid="completeness-capped">{{ $t('dashboard.dataQualityCard.capped') }}</p>
-    <div v-if="scored && dimensions.length" class="pt-1">
-      <button type="button" class="text-xs font-semibold text-sky-400 tap-text" :aria-expanded="showDimensions" @click="showDimensions = !showDimensions">
-        {{ showDimensions ? $t('dashboard.dataQualityCard.hideDimensions') : $t('dashboard.dataQualityCard.showDimensions') }}
-      </button>
-      <ul v-if="showDimensions" class="mt-2 space-y-1 text-xs text-slate-300" data-testid="completeness-dimensions">
-        <li v-for="d in dimensions" :key="d.key" class="flex items-center justify-between gap-3">
-          <span>{{ d.label }}</span>
-          <span class="tabular-nums text-slate-400">{{ d.value }}</span>
-        </li>
-      </ul>
-    </div>
-    <p v-if="showTodo && actions.some((a) => a.note)" class="text-xs text-slate-400">{{ $t('dashboard.dataQualityCard.gapsHint') }}</p>
-    <div v-if="showTodo" class="flex flex-wrap gap-2 pt-1">
-      <router-link
-        v-for="action in actions"
-        :key="action.key"
-        :to="action.to"
-        :title="action.hint"
-        class="btn btn-secondary tap-text"
-      >
-        {{ action.label }}<span v-if="action.note" class="text-slate-400 font-normal"> · {{ action.note }}</span>
-      </router-link>
-      <button
-        v-if="hasOdometerIssues"
-        type="button"
-        class="btn btn-secondary tap-text"
-        @click="toggleDataQuality"
-      >
-        {{ showDataQuality ? $t('dashboard.dataQualityCard.hideIssues') : $t('dashboard.dataQualityCard.showIssues') }}
-      </button>
-    </div>
-    <div v-if="showDataQuality && dataQuality" class="pt-2 max-h-64 overflow-y-auto space-y-1">
-      <div
-        v-for="issue in dataQuality.issues"
-        :key="issue.type + issue.drive_id"
-        class="text-xs text-warning-100/90 flex items-center justify-between gap-3 bg-slate-950/40 rounded-lg px-2.5 py-1.5"
-      >
-        <span>{{ new Date(issue.date).toLocaleString(intlLocale(), { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) }} — {{ issueLabels[issue.type]?.() || issue.type }}</span>
-        <span>{{ issue.km > 0 ? '+' : '' }}{{ formatDistance(issue.km, 1) }}</span>
-      </div>
-    </div>
-  </div>
-</section>
+  </section>
 </template>

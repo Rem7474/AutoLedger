@@ -27,7 +27,7 @@
     "odometerGap": "Trou d'odomètre avant ce trajet",
     "odometerRegression": "Odomètre en recul par rapport au trajet précédent",
     "distanceMismatch": "Distance différente du relevé d'odomètre",
-    "complete": "Compléter ({count})",
+    "toComplete": "{count} point à compléter | {count} points à compléter",
     "noScore": "Pas assez de données pour noter le TCO",
     "noScoreHint": "Saisissez un trajet, une recharge ou une dépense : la note apparaît.",
     "enterTheResale": "Saisir la valeur de revente estimée",
@@ -36,7 +36,6 @@
     "enterThePrice": "Saisir le prix d'achat",
     "capped": "Plafonné sous le seuil de classement : la dépréciation manque.",
     "showDimensions": "Ce que couvre la note",
-    "hideDimensions": "Masquer le détail de la note",
     "notApplicable": "rien à évaluer",
     "dimensions": {
       "energy": "Recharges avec un coût (kWh)",
@@ -66,9 +65,7 @@
         "PARKING": "Stationnement",
         "TRAVEL_OTHER": "Frais de déplacement"
       }
-    },
-    "alertsTitle": "Saisies à vérifier",
-    "alertCheck": "Vérifier"
+    }
   },
   "energyBatterySection": {
     "teslamateGrafana": "Grafana TeslaMate",
