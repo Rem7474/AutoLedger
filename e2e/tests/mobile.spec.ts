@@ -1185,6 +1185,18 @@ test.describe('the period bar of the drives list', () => {
   })
 })
 
+test('the first line of the journal shows on a phone without a scroll', async ({ page }) => {
+  await useVehicle(page, ev.id, '/costs')
+  const row = page.getByTestId('cost-entry').first()
+  await expect(row).toBeVisible()
+  const bar = (await page.getByTestId('period-bar').boundingBox())!
+  const box = (await row.boundingBox())!
+  expect(box.y + box.height).toBeLessThan(bar.y)
+  // The title, the tabs, the figures and the themes leave the lines more than the lower half of the screen
+  expect(box.y).toBeLessThan(page.viewportSize()!.height * 0.55)
+  expect(await page.evaluate(() => document.querySelector('.app-scroll')!.scrollTop)).toBe(0)
+})
+
 test('the costs page lists the cost lines of the period under their figures, and a theme filters both', async ({ page }) => {
   await useVehicle(page, ev.id, '/costs')
   const headline = page.getByTestId('costs-headline')

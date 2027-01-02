@@ -334,61 +334,23 @@ const chipClass = (key: CostFilterKey) => {
 </script>
 
 <template>
-  <div v-if="vehicleStore.activeVehicle" class="space-y-6">
-    <PageHeader :title="$t('costs.title')" :icon="Wallet">
-      {{ $t('costs.subtitle') }}
-      <template v-if="vehicleStore.canEdit" #actions>
-        <PageAddButton v-if="tab === 'DOCUMENTS'" :label="$t('expenses.expensesView.addAReceipt')" @click="showUploadDocModal = true" />
-        <PageAddButton v-else data-testid="costs-add-btn" :label="$t('costs.addExpense')" :plus-label="filter === 'all' ? null : undefined" :kind="plusKind" @click="addForActiveFilter" />
-      </template>
-    </PageHeader>
+  <!-- A phone keeps the journal close under the tabs, so that rows show without a scroll -->
+  <div v-if="vehicleStore.activeVehicle" :class="tab === 'JOURNAL' ? 'space-y-3 md:space-y-6' : 'space-y-6'">
+    <div class="space-y-4 md:space-y-6">
+      <PageHeader :title="$t('costs.title')" :icon="Wallet">
+        {{ $t('costs.subtitle') }}
+        <template v-if="vehicleStore.canEdit" #actions>
+          <PageAddButton v-if="tab === 'DOCUMENTS'" :label="$t('expenses.expensesView.addAReceipt')" @click="showUploadDocModal = true" />
+          <PageAddButton v-else data-testid="costs-add-btn" :label="$t('costs.addExpense')" :plus-label="filter === 'all' ? null : undefined" :kind="plusKind" @click="addForActiveFilter" />
+        </template>
+      </PageHeader>
 
-    <TabBar :model-value="tab" :tabs="tabs" :label="$t('costs.tabsLabel')" id-prefix="costs-tab" @update:model-value="switchTab($event as CostsTab)" />
+      <TabBar :model-value="tab" :tabs="tabs" :label="$t('costs.tabsLabel')" id-prefix="costs-tab" @update:model-value="switchTab($event as CostsTab)" />
+    </div>
 
-    <div v-if="tab !== 'DOCUMENTS'" class="md:sticky md:top-[4.25rem] md:z-30 md:bg-slate-950/90 md:py-2 md:backdrop-blur-md">
+    <!-- The bar of a phone is fixed to the screen: its wrapper takes no place in the page there -->
+    <div v-if="tab !== 'DOCUMENTS'" class="max-md:contents md:sticky md:top-[4.25rem] md:z-30 md:bg-slate-950/90 md:py-2 md:backdrop-blur-md">
       <PeriodBar :period="period" :label="periodLabel" :rounded="rounded" :can-previous="canPrevious" :can-next="canNext" @step="stepPeriod" @pick="setPeriod" />
-    </div>
-
-    <!-- The figures of the lines kept by the filter -->
-    <div v-if="tab === 'JOURNAL'" class="card space-y-3 px-4 py-4" data-testid="costs-headline">
-      <div class="space-y-1">
-        <p class="text-xs font-semibold text-slate-400">{{ headlineLabel }}</p>
-        <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <p v-if="headlineReady" class="text-[min(1.875rem,12.5vw)] leading-[1.2] font-extrabold tabular-nums text-hero" data-testid="costs-total">{{ summary ? formatAmount(headline, currency) : UNKNOWN_AMOUNT }}</p>
-          <p v-else class="h-9 w-36 animate-pulse rounded-lg bg-slate-800" aria-hidden="true"></p>
-          <p v-if="headlineReady && perKm !== null" class="shrink-0 text-right text-sm font-semibold tabular-nums text-white" data-testid="costs-per-km">
-            <span class="block text-xs font-normal text-slate-400">{{ $t('dashboard.year.perKm', { unit: distanceUnit() }) }}</span>
-            {{ $t('costs.headline.perKm', { value: formatAmount(perDistance(perKm), currency, 3), unit: distanceUnit() }) }}
-          </p>
-        </div>
-        <p v-if="showBreakdown" class="text-xs tabular-nums text-slate-400">
-          {{ $t('costs.headline.paidLine', { amount: formatAmount(paid + estimated, currency) }) }} · {{ $t('costs.headline.receivedLine', { amount: formatAmount(received, currency) }) }}
-        </p>
-        <p v-if="headlineReady && estimated > 0" class="text-xs tabular-nums text-slate-400">{{ $t('dashboard.breakdown.energyNote', { amount: formatAmount(estimated, currency) }) }}</p>
-        <p v-if="headlineReady && perKm !== null && !real?.depreciationKnown" class="text-xs text-slate-400" data-testid="costs-no-depreciation">
-          {{ $t('dashboard.year.depreciationMissing', { unit: distanceUnit() }) }}
-          <router-link to="/vehicle" class="tap-text font-semibold text-slate-100 underline">{{ $t('dashboard.tcoMetricsGrid.depreciationMissingAction') }}</router-link>
-        </p>
-      </div>
-    </div>
-
-    <!-- The theme chips for the journal -->
-    <div v-if="tab === 'JOURNAL'" ref="chips" class="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" :aria-label="$t('costs.filtersLabel')">
-      <div class="flex w-max gap-2">
-        <button
-          v-for="f in COST_FILTERS"
-          :key="f.key"
-          type="button"
-          class="tap-text inline-flex items-center gap-1.5 rounded-full border px-3 text-sm font-semibold"
-          :class="chipClass(f.key)"
-          :aria-pressed="filter === f.key"
-          :data-testid="`costs-filter-${f.key}`"
-          @click="filter = f.key"
-        >
-          <component :is="f.icon" v-if="f.icon" class="size-4" :class="filter === f.key ? 'text-white' : THEME_STYLES[filterTheme(f.key) ?? 'other'].text" aria-hidden="true" />
-          {{ $t(`costs.filters.${f.key}`) }}
-        </button>
-      </div>
     </div>
 
     <DocumentsPanel
@@ -423,7 +385,49 @@ const chipClass = (key: CostFilterKey) => {
       </template>
     </template>
 
-    <template v-else>
+    <div v-else class="space-y-2 md:space-y-6">
+      <!-- The figures of the lines kept by the filter -->
+      <div class="card px-4 py-2.5 md:py-4" data-testid="costs-headline">
+        <div class="space-y-0.5 md:space-y-1">
+          <p class="text-xs font-semibold text-slate-400">{{ headlineLabel }}</p>
+          <div class="flex flex-wrap items-baseline-last justify-between gap-x-3 gap-y-1 md:items-baseline">
+            <p v-if="headlineReady" class="text-[min(1.875rem,12.5vw)] leading-none font-extrabold tabular-nums text-hero md:leading-[1.2]" data-testid="costs-total">{{ summary ? formatAmount(headline, currency) : UNKNOWN_AMOUNT }}</p>
+            <p v-else class="h-9 w-36 animate-pulse rounded-lg bg-slate-800" aria-hidden="true"></p>
+            <p v-if="headlineReady && perKm !== null" class="shrink-0 text-right text-sm font-semibold tabular-nums text-white" data-testid="costs-per-km">
+              <span class="block text-xs font-normal text-slate-400">{{ $t('dashboard.year.perKm', { unit: distanceUnit() }) }}</span>
+              {{ $t('costs.headline.perKm', { value: formatAmount(perDistance(perKm), currency, 3), unit: distanceUnit() }) }}
+            </p>
+          </div>
+          <p v-if="showBreakdown" class="text-xs tabular-nums text-slate-400">
+            {{ $t('costs.headline.paidLine', { amount: formatAmount(paid + estimated, currency) }) }} · {{ $t('costs.headline.receivedLine', { amount: formatAmount(received, currency) }) }}
+          </p>
+          <p v-if="headlineReady && estimated > 0" class="text-xs tabular-nums text-slate-400">{{ $t('dashboard.breakdown.energyNote', { amount: formatAmount(estimated, currency) }) }}</p>
+          <p v-if="headlineReady && perKm !== null && !real?.depreciationKnown" class="text-xs text-slate-400" data-testid="costs-no-depreciation">
+            {{ $t('dashboard.year.depreciationMissing', { unit: distanceUnit() }) }}
+            <router-link to="/vehicle" class="tap-text font-semibold text-slate-100 underline">{{ $t('dashboard.tcoMetricsGrid.depreciationMissingAction') }}</router-link>
+          </p>
+        </div>
+      </div>
+
+      <!-- The theme chips for the journal -->
+      <div ref="chips" class="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" :aria-label="$t('costs.filtersLabel')">
+        <div class="flex w-max gap-2">
+          <button
+            v-for="f in COST_FILTERS"
+            :key="f.key"
+            type="button"
+            class="tap-text inline-flex items-center gap-1.5 rounded-full border px-3 text-sm font-semibold"
+            :class="chipClass(f.key)"
+            :aria-pressed="filter === f.key"
+            :data-testid="`costs-filter-${f.key}`"
+            @click="filter = f.key"
+          >
+            <component :is="f.icon" v-if="f.icon" class="size-4" :class="filter === f.key ? 'text-white' : THEME_STYLES[filterTheme(f.key) ?? 'other'].text" aria-hidden="true" />
+            {{ $t(`costs.filters.${f.key}`) }}
+          </button>
+        </div>
+      </div>
+
       <router-link
         v-if="filter === 'energy'"
         to="/energy"
@@ -464,23 +468,32 @@ const chipClass = (key: CostFilterKey) => {
         :can-edit="vehicleStore.canEdit"
         @edit="actions.openMaintenanceRecord"
       />
-      <ListSkeleton v-if="loading" :rows="6" />
+      <div v-if="loading" class="space-y-2">
+        <!-- Where the month and the day of the first line go, so that the first card does not move once read -->
+        <div class="animate-pulse space-y-3 px-1 pb-1 pt-3 md:hidden" aria-hidden="true">
+          <div class="h-4 w-32 rounded bg-slate-800"></div>
+          <div class="h-3 w-24 rounded bg-slate-800"></div>
+        </div>
+        <ListSkeleton :rows="6" />
+      </div>
       <LoadError v-else-if="error !== null" :message="error" @retry="load()" />
       <EmptyState v-else-if="!items.length" :icon="Wallet" :title="$t('costs.empty.title')">{{ $t('costs.empty.body') }}</EmptyState>
       <div v-else class="space-y-3">
-        <p v-if="hasMore" class="px-1 text-xs text-slate-400">{{ $t('costs.list.shownOf', { count: items.length, total }) }}</p>
+        <p v-if="hasMore" class="px-1 text-xs text-slate-400 max-md:hidden">{{ $t('costs.list.shownOf', { count: items.length, total }) }}</p>
         <MonthSection v-for="month in months" :key="month.month" :label="month.label" :subtotal="month.subtotal !== null ? formatAmount(month.subtotal, currency) : null">
           <div v-for="group in month.days" :key="group.day" class="space-y-2">
-            <h3 class="px-1 pt-1 text-xs font-semibold text-slate-400">{{ group.label }}</h3>
+            <h3 class="px-1 text-xs md:pt-1 font-semibold text-slate-400">{{ group.label }}</h3>
             <SwipeToDelete v-for="e in group.items" :key="e.id" :disabled="!swipeable(e)" @delete="actions.remove(e, e.id)">
               <CostEntryRow :entry="e" :currency="currency" :readonly="!vehicleStore.canEdit" @open="actions.open" />
             </SwipeToDelete>
           </div>
         </MonthSection>
+        <!-- On a phone the count sits with the loader: above the list it would push the lines down -->
+        <p v-if="hasMore" class="px-1 text-center text-xs text-slate-400 md:hidden">{{ $t('costs.list.shownOf', { count: items.length, total }) }}</p>
         <InfiniteSentinel v-if="hasMore" :loading="loadingMore" :error="moreError" :label="$t('costs.list.loadMore')" @more="loadMore" />
         <p v-if="filter === 'all'" class="px-1 text-xs text-slate-400">{{ $t('costs.estimateNote') }}</p>
       </div>
-    </template>
+    </div>
 
     <TollInvoiceModal v-model:open="showTollInvoice" :vehicle-id="vehicleStore.activeVehicle.id" :row="invoiceRow" :currency="currency" :can-edit="vehicleStore.canEdit" @saved="onInvoiceSaved" @delete="removeInvoice" />
     <TollModal v-model:open="showToll" :vehicle-id="vehicleStore.activeVehicle.id" :editing="editing" :documents="documents" @saved="load(true)" @document-added="onDocumentAdded" @view-document="viewOrDownloadDocument" />
