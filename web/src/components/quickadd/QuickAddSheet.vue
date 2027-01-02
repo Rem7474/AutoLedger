@@ -20,6 +20,7 @@ import { currentPageAdd } from '@/utils/pageAdd'
 import { currentRefresh } from '@/utils/refreshRegistry'
 import { useQuickAddLeave } from '@/composables/useQuickAddLeave'
 import { useSheetSwipe } from '@/composables/useSheetSwipe'
+import { useKeyboardInset } from '@/composables/useKeyboardInset'
 
 const route = useRoute()
 const router = useRouter()
@@ -97,9 +98,7 @@ watch(() => quickAdd.isOpen, async (open) => {
     void loadPending()
     await nextTick()
     if (activeKind.value === null) focusList()
-    trackViewport()
   } else {
-    untrackViewport()
     previouslyFocused?.focus?.()
     previouslyFocused = null
   }
@@ -198,32 +197,11 @@ async function runPageAdd() {
   action?.run()
 }
 
-// The on-screen keyboard does not shrink the layout viewport on iOS: the sheet is lifted by the covered height.
-const keyboardOffset = ref(0)
-const visibleHeight = ref<number | null>(null)
-
-function syncViewport() {
-  const vv = window.visualViewport
-  if (!vv) return
-  keyboardOffset.value = Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
-  visibleHeight.value = vv.height
-}
-
-function trackViewport() {
-  window.visualViewport?.addEventListener('resize', syncViewport)
-  window.visualViewport?.addEventListener('scroll', syncViewport)
-  syncViewport()
-}
-
-function untrackViewport() {
-  window.visualViewport?.removeEventListener('resize', syncViewport)
-  window.visualViewport?.removeEventListener('scroll', syncViewport)
-  keyboardOffset.value = 0
-  visibleHeight.value = null
-}
+// The on-screen keyboard does not shrink the layout viewport: the sheet is lifted by the covered height.
+const { covered, visibleHeight } = useKeyboardInset(() => quickAdd.isOpen, panel)
 
 const panelStyle = computed(() => ({
-  bottom: `${keyboardOffset.value}px`,
+  bottom: `${covered.value}px`,
   maxHeight: visibleHeight.value ? `${Math.floor(visibleHeight.value * 0.94)}px` : '92dvh',
 }))
 
@@ -252,7 +230,6 @@ useSheetSwipe(panel, () => quickAdd.close(), 767)
 onMounted(() => document.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown)
-  untrackViewport()
   clearTimeout(toastTimer)
 })
 </script>
