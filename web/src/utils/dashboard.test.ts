@@ -92,6 +92,7 @@ describe('buildLeaseSummary', () => {
     expect(s.durationProgressPct).toBeLessThan(50)
     expect(s.isEnded).toBe(false)
     expect(s.status.label).toBe('En cours')
+    expect(s.status.tone).toBe('neutral')
   })
 
   it('compares mileage with the allowance to date', () => {
@@ -111,11 +112,14 @@ describe('buildLeaseSummary', () => {
 
   it('flags an ended contract, an approaching end, an unstarted contract and an exercised option', () => {
     expect(buildLeaseSummary(lease, new Date('2029-01-01T00:00:00Z'))!.status.label).toBe('Terminé')
+    expect(buildLeaseSummary(lease, new Date('2029-01-01T00:00:00Z'))!.status.tone).toBe('neutral')
     expect(buildLeaseSummary(lease, new Date('2028-01-15T00:00:00Z'))!.status.label).toBe('Échéance proche')
+    expect(buildLeaseSummary(lease, new Date('2028-01-15T00:00:00Z'))!.status.tone).toBe('attention')
     const early = buildLeaseSummary(lease, new Date('2025-01-01T00:00:00Z'))!
     expect(early.isNotStarted).toBe(true)
     expect(early.durationProgressPct).toBe(0)
     expect(buildLeaseSummary({ ...lease, option_exercised_date: '2026-05-01' }, now)!.status.label).toBe("Option d'achat levée")
+    expect(buildLeaseSummary({ ...lease, option_exercised_date: '2026-05-01' }, now)!.status.tone).toBe('info')
   })
 
   it('derives the end date from the duration when none is set', () => {

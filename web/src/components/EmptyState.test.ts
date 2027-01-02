@@ -29,4 +29,9 @@ describe('empty state', () => {
     expect(compact).not.toContain('the-icon')
     expect(compact).toContain('py-6')
   })
+
+  it('hides actions that only repeat the page add button on a phone', async () => {
+    expect(await render({ title: 'T', addOnly: true }, { actions: 'Add' })).toContain('max-md:hidden')
+    expect(await render({ title: 'T' }, { actions: 'Add' })).not.toContain('max-md:hidden')
+  })
 })
