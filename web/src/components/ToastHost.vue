@@ -7,7 +7,7 @@ const { toasts, dismissToast } = useToast()
 
 <template>
   <Teleport to="body">
-    <div class="fixed inset-x-0 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] md:bottom-4 z-[9998] flex flex-col items-center gap-2 px-4 pointer-events-none" role="status" aria-live="polite">
+    <div class="fixed inset-x-0 bottom-(--above-fab) md:bottom-4 z-[9998] flex flex-col items-center gap-2 px-4 pointer-events-none" role="status" aria-live="polite">
       <TransitionGroup
         enter-active-class="transition duration-200 ease-out"
         enter-from-class="opacity-0 translate-y-2"

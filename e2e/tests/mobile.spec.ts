@@ -634,7 +634,7 @@ test('the account sheet opens from the top bar, with sign out last and set apart
   await expect(sheet.getByText(/\bdev$/)).toHaveCount(0)
 })
 
-test('the bottom bar has five tabs and quick add sits in the top bar on a phone', async ({ page, request }) => {
+test('the bottom bar has five tabs and quick add floats above it on a phone', async ({ page, request }) => {
   await useVehicle(page, ev.id, '/')
   const bar = page.getByRole('navigation', { name: 'Main navigation' }).last()
   await expect(bar.getByRole('link')).toHaveText(['Home', 'Drives', 'Energy', 'Expenses', 'Vehicle'])
@@ -643,6 +643,19 @@ test('the bottom bar has five tabs and quick add sits in the top bar on a phone'
   const ice = (await vehicles(request)).find((v) => v.powertrain === 'ICE')!
   await useVehicle(page, ice.id, '/')
   await expect(bar.getByRole('link')).toHaveText(['Home', 'Drives', 'Energy', 'Expenses', 'Vehicle'])
+})
+
+test('the "+" stays on screen while a long page scrolls, and opens the list', async ({ page }) => {
+  await useVehicle(page, ev.id, '/drives')
+  const plus = page.getByTestId('mobile-quick-add-button')
+  await expect(page.getByRole('main').locator('.card-open').first()).toBeVisible()
+  const before = (await plus.boundingBox())!
+  await page.locator('.app-scroll').evaluate((el) => { el.scrollTop = 2000 })
+  await expect.poll(() => page.locator('.app-scroll').evaluate((el) => el.scrollTop)).toBeGreaterThan(1000)
+  await expect(plus).toBeInViewport({ ratio: 1 })
+  expect(await plus.boundingBox()).toEqual(before)
+  await plus.click()
+  await expect(page.getByTestId('add-list')).toBeVisible()
 })
 
 test('controls of the interface are not selectable text, values are', async ({ page }) => {

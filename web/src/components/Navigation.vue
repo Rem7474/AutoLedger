@@ -124,7 +124,7 @@ const linkTone = (active: boolean) =>
     </div>
   </aside>
 
-  <!-- Mobile Bottom Navigation Bar (5 direct destinations; Quick Add lives in the TopBar on mobile) -->
+  <!-- Mobile Bottom Navigation Bar (5 direct destinations; Quick Add floats above it on mobile) -->
   <nav :aria-label="$t('shell.navigation.mainNavigation')" class="md:hidden fixed bottom-0 left-0 right-0 z-50 [view-transition-name:bottom-bar] bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-1 safe-area-pb">
     <ul class="flex items-stretch">
       <li v-for="item in destinations" :key="item.name" class="@container flex-1 min-w-0">
