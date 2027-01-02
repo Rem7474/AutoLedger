@@ -370,7 +370,7 @@ function onDeleteEditedLog() {
         <TireQuickRotationBar :has-mounted-tires="hasMountedTires" :tires="tires" @layout="tires = $event" @rotated="loadTires" />
       </div>
 
-      <EmptyState v-if="tires.length === 0" add-only :icon="Disc" :title="$t('tires.tiresView.noTireYet')">
+      <EmptyState v-if="tires.length === 0" :icon="Disc" :title="$t('tires.tiresView.noTireYet')">
         {{ $t('tires.tiresView.noTireYetHint') }}
         <template v-if="vehicleStore.canEdit" #actions>
           <button type="button" @click="openAddModal()" class="btn btn-secondary">
@@ -401,7 +401,6 @@ function onDeleteEditedLog() {
     <div v-if="ready && activeTab === 'storage'" class="space-y-4">
       <EmptyState
         v-if="storageTires.length === 0"
-        add-only
         :icon="Package"
         :title="$t('tires.tiresView.noTireInGarageStorage')"
       >

@@ -624,7 +624,7 @@ async function toggleDriveTag(drive: any, tagToToggle: string) {
     <EmptyState v-else-if="!drives.length" :icon="PageIcon" :title="hasActiveFilters ? $t('drives.drivesView.noDriveFoundForThis') : $t('drives.drivesView.noDriveYet')">
       <template v-if="!hasActiveFilters">{{ $t('drives.drivesView.noDriveYetHint') }}</template>
       <template #actions>
-      <button v-if="!hasActiveFilters && vehicleStore.canEdit" type="button" class="btn btn-secondary max-md:hidden" data-testid="empty-add-trip" @click="openManualDriveModal()">
+      <button v-if="!hasActiveFilters && vehicleStore.canEdit" type="button" class="btn btn-secondary" data-testid="empty-add-trip" @click="openManualDriveModal()">
         <Plus class="w-3.5 h-3.5" />
         {{ $t('drives.drivesView.addATrip') }}
       </button>

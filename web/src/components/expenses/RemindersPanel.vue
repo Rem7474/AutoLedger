@@ -102,7 +102,7 @@ const groups = computed(() => groupRemindersByDue(props.reminders))
     <EmptyState v-else-if="!reminders.length" :icon="Bell" :title="$t('expenses.remindersPanel.noMaintenanceReminderConfigured')">
       {{ $t('expenses.remindersPanel.trackTireWearCabinFilter') }}
       <template v-if="vehicleStore.canEdit" #actions>
-        <button type="button" @click="emit('add', null)" class="btn btn-secondary max-md:hidden">
+        <button type="button" @click="emit('add', null)" class="btn btn-secondary">
           <Plus class="w-4 h-4" />
           {{ $t('expenses.remindersPanel.createACustomReminder') }}
         </button>

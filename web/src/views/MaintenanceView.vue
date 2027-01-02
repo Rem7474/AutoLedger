@@ -246,7 +246,7 @@ onMounted(() => {
     <!-- TAB 2: SERVICE HISTORY -->
     <div v-else-if="activeTab === 'HISTORY' && (loadError === null || serviceRecords.length > 0)" class="space-y-3">
       <ListSkeleton v-if="loadingHistory" :rows="4" />
-      <EmptyState v-else-if="!serviceRecords.length" add-only :icon="Wrench" :title="$t('expenses.maintenancePanel.noMaintenanceExpense')">
+      <EmptyState v-else-if="!serviceRecords.length" :icon="Wrench" :title="$t('expenses.maintenancePanel.noMaintenanceExpense')">
         {{ $t('expenses.maintenancePanel.noMaintenanceExpenseHint') }}
         <template v-if="vehicleStore.canEdit" #actions>
           <button type="button" class="btn btn-secondary" @click="openAddMaintenance">
