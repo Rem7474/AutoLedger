@@ -165,7 +165,7 @@ func (c *Client) Seed(ds demodata.Dataset, apiToken string) error {
 	}
 	for _, r := range ds.Reminders {
 		err := c.Do("POST", "/api/vehicles/"+v.ID+"/reminders", map[string]any{
-			"title": r.Title, "due_date": day(r.Due),
+			"title": r.Title, "scheduled_date": day(r.Due),
 		}, nil, "")
 		if err != nil {
 			return err
