@@ -7,6 +7,7 @@
     "fuel": "Fill-up",
     "expense": "Toll, parking, other",
     "drive": "Drive",
+    "carpool": "Carpool",
     "odometer": "Odometer reading",
     "maintenance": "Maintenance, insurance…",
     "pending": "Charges without a cost",
