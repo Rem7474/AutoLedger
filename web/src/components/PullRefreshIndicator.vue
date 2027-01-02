@@ -13,7 +13,7 @@ const progress = computed(() => Math.min(1, props.offset / PULL_THRESHOLD))
 <template>
   <div
     v-if="visible"
-    class="pointer-events-none fixed left-1/2 top-16 z-30 -ml-5 flex h-10 w-10 items-center justify-center rounded-full border border-slate-700 bg-slate-800 shadow-lg"
+    class="pointer-events-none fixed left-1/2 top-[calc(4rem+env(safe-area-inset-top))] z-30 -ml-5 flex h-10 w-10 items-center justify-center rounded-full border border-slate-700 bg-slate-800 shadow-lg"
     :class="{ 'transition-transform duration-200': !pulling }"
     :style="{ transform: `translateY(${offset - 48}px)`, opacity: refreshing ? 1 : progress }"
     role="status"

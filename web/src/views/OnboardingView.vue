@@ -132,7 +132,7 @@ async function addFirstEntry() {
 </script>
 
 <template>
-  <div class="min-h-screen flex items-center justify-center p-4 bg-slate-950">
+  <div class="min-h-dvh flex items-center justify-center p-4 bg-slate-950">
     <div class="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-10 shadow-2xl">
       <div class="flex justify-end mb-2">
         <LanguageSwitcher />

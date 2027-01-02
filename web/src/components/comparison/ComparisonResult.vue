@@ -251,7 +251,7 @@ function printResult() {
   .no-print {
     display: none !important;
   }
-  .h-screen,
+  .h-dvh,
   .overflow-y-auto,
   .overflow-hidden {
     height: auto !important;
