@@ -57,7 +57,8 @@ const groups = computed(() => groupRemindersByDue(props.reminders))
         @click="showSettings = !showSettings"
       >
         <Settings class="w-3.5 h-3.5" />
-        <span class="max-sm:sr-only">{{ $t('expenses.remindersPanel.settings') }}</span>
+        <!-- Beside the counts a phone has room for the glyph only; alone, the button says what it is -->
+        <span :class="{ 'max-sm:sr-only': reminders.length }">{{ $t('expenses.remindersPanel.settings') }}</span>
         <span v-if="vehicleWebhook?.enabled" class="w-1.5 h-1.5 rounded-full bg-emerald-400" :title="$t('expenses.remindersPanel.active', { type: vehicleWebhook.type })"></span>
       </button>
     </div>
