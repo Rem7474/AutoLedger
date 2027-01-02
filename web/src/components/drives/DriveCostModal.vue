@@ -252,7 +252,7 @@ async function handleDriverChange(event: Event) {
             id="drive-driver-select"
             :value="selectedCostDrive.driver_id || ''"
             @change="handleDriverChange($event)"
-            class="field focus:border-sky-500"
+            class="field focus:border-sky-500 max-sm:appearance-auto!"
           >
             <option value="">{{ defaultDriverOption }}</option>
             <option v-for="p in vehiclePeople" :key="p.id" :value="p.id">

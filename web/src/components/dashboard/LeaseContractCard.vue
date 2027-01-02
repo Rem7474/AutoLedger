@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusLabel from '@/components/StatusLabel.vue'
 import { formatPercent } from '@/utils/numbers'
 import { intlLocale } from '@/i18n'
 import { computed } from 'vue'
@@ -23,16 +24,11 @@ const leaseContract = computed(() => buildLeaseSummary(props.tco))
     <!-- Card Header: the contract state and the rent -->
     <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
       <div class="flex items-center gap-2.5 flex-wrap">
-        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 flex items-center gap-1.5">
-          <FileText class="w-3.5 h-3.5" />
+        <span class="text-sm font-bold text-white flex items-center gap-1.5">
+          <FileText class="w-4 h-4 text-slate-400" aria-hidden="true" />
           {{ $t('dashboard.leaseContractCard.contract', { acquisitionType: leaseContract.acquisitionType }) }}
         </span>
-        <span
-          class="px-2.5 py-0.5 rounded-full text-xs font-semibold border"
-          :class="leaseContract.status.class"
-        >
-          {{ leaseContract.status.label }}
-        </span>
+        <StatusLabel :tone="leaseContract.status.tone">{{ leaseContract.status.label }}</StatusLabel>
       </div>
 
       <!-- Monthly rent / downpayment -->

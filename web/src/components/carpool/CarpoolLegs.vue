@@ -104,11 +104,11 @@ function restore(leg: LegForm, key: CostKey) {
         @click="toggle(i)"
       >
         <span class="font-bold text-sky-300">{{ $t('carpool.carpoolTripModal.leg', { i: i + 1 }) }}</span>
-        <span class="min-w-0 flex-1 truncate text-slate-200">{{ leg.start_label || $t('carpool.carpoolTripModal.start') }} → {{ leg.end_label || $t('carpool.carpoolTripModal.destination') }}</span>
-        <span class="shrink-0 text-slate-400 tabular-nums">{{ formatDistanceValue(Number(leg.distance_km) || 0, 1) }} {{ distanceUnit() }}</span>
+        <span class="min-w-0 flex-1 truncate text-slate-200 max-sm:order-last max-sm:basis-full max-sm:whitespace-normal max-sm:break-words">{{ leg.start_label || $t('carpool.carpoolTripModal.start') }} → {{ leg.end_label || $t('carpool.carpoolTripModal.destination') }}</span>
+        <span class="shrink-0 text-slate-400 tabular-nums max-sm:ml-auto">{{ formatDistanceValue(Number(leg.distance_km) || 0, 1) }} {{ distanceUnit() }}</span>
         <span class="shrink-0 font-semibold tabular-nums text-white">{{ fmt(euros(live.legDetails[i]?.total || 0)) }}</span>
         <ChevronDown class="h-4 w-4 shrink-0 text-slate-400 transition-transform" :class="isOpen(leg, i) ? 'rotate-180' : ''" aria-hidden="true" />
-        <span v-if="legState(leg, followDrives)" class="flex items-center gap-1 rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 font-semibold text-slate-300">
+        <span v-if="legState(leg, followDrives)" class="flex items-center max-sm:order-last gap-1 rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 font-semibold text-slate-300">
           <Lock v-if="legState(leg, followDrives) === 'frozen'" class="h-3 w-3" aria-hidden="true" />
           <Link2 v-else-if="legState(leg, followDrives) === 'synced'" class="h-3 w-3 text-sky-400" aria-hidden="true" />
           {{ $t(`carpool.linked.state.${legState(leg, followDrives)}`) }}

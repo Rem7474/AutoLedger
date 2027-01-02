@@ -373,7 +373,7 @@ function onDeleteEditedLog() {
       <EmptyState v-if="tires.length === 0" :icon="Disc" :title="$t('tires.tiresView.noTireYet')">
         {{ $t('tires.tiresView.noTireYetHint') }}
         <template v-if="vehicleStore.canEdit" #actions>
-          <button type="button" @click="openAddModal()" class="btn btn-primary">
+          <button type="button" @click="openAddModal()" class="btn btn-secondary">
             {{ $t('tires.tiresView.addTires') }}
           </button>
         </template>
@@ -406,7 +406,7 @@ function onDeleteEditedLog() {
       >
         {{ $t('tires.tiresView.youCanRecordYourWinter') }}
         <template v-if="vehicleStore.canEdit" #actions>
-          <button type="button" @click="openAddModal()" class="btn btn-primary">
+          <button type="button" @click="openAddModal()" class="btn btn-secondary">
             {{ $t('tires.tiresView.addTires') }}
           </button>
         </template>

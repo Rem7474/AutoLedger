@@ -236,6 +236,7 @@
     "count": "{n} expense | {n} expenses",
     "noMatch": "No expense matches these filters.",
     "noMaintenanceExpense": "No maintenance expense recorded",
+    "noMaintenanceExpenseHint": "Enter a service, repair or inspection to find it here.",
     "noFixedExpense": "No fixed cost recorded",
     "serviceBook": "Service book (PDF)",
     "serviceBookWithProofs": "Attach proofs (pictures)",

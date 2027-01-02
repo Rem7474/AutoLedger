@@ -20,7 +20,7 @@
     "recalcSelectedDone": "{count} covoiturage(s) recalculé(s) avec succès.",
     "carpoolsDeleted": "{count} covoiturages supprimés",
     "noCarpoolInPeriod": "Aucun covoiturage sur cette période",
-    "pickAnotherPeriod": "Choisissez une autre période dans la barre ci-dessus, ou ajoutez un covoiturage."
+    "pickAnotherPeriod": "Choisissez une autre période, ou ajoutez un covoiturage."
   },
   "shareSuggestions": {
     "title": "Trajets récents à partager",

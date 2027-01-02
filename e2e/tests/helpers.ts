@@ -49,7 +49,8 @@ export async function login(page: Page) {
 
 // Opens the app as the signed-in demo user with the given vehicle active (the key is read at startup).
 export async function useVehicle(page: Page, vehicleId: string, route = '/') {
-  await page.goto('/login')
+  // A same-origin page without the app: a running app replaces a stored vehicle it does not find with the first one.
+  await page.goto('/api/health')
   await page.evaluate(([id]) => {
     localStorage.setItem('teslacost_locale', 'en')
     localStorage.setItem('teslacost_active_vehicle', id)

@@ -20,7 +20,7 @@
     "recalcSelectedDone": "{count} carpool(s) recalculated.",
     "carpoolsDeleted": "{count} carpools deleted",
     "noCarpoolInPeriod": "No carpool in this period",
-    "pickAnotherPeriod": "Pick another period on the bar above, or add a carpool."
+    "pickAnotherPeriod": "Pick another period, or add a carpool."
   },
   "shareSuggestions": {
     "title": "Recent drives to share",
